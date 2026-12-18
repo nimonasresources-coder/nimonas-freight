@@ -1,0 +1,28 @@
+{
+  "id": "/app/",
+  "name": "NIMONAS LIBRARY",
+  "short_name": "NIMONAS",
+  "description": "13,000+ free books in English and Bangla. Search, save and read anywhere. জ্ঞানের দরজা সবার জন্য খোলা।",
+  "start_url": "/app/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f6f1e6",
+  "theme_color": "#173d31",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["books", "education"],
+  "icons": [
+    { "src": "/app/icons/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/app/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Search books", "short_name": "Search", "url": "/app/#/search", "icons": [{ "src": "/app/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "My Library", "short_name": "Library", "url": "/app/#/library", "icons": [{ "src": "/app/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "বাংলা বই", "short_name": "বাংলা", "url": "/app/#/search?l=bn", "icons": [{ "src": "/app/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "The Holy Quran", "short_name": "Quran", "url": "/quran/", "icons": [{ "src": "/app/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

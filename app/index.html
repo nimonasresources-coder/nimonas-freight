@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NIMONAS LIBRARY App</title>
+<meta name="description" content="The NIMONAS LIBRARY app: 13,000+ free books in English and Bangla. Search, save and read in your browser. Install it on any phone or computer, no app store needed.">
+<meta name="theme-color" content="#173d31">
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="icon" href="/app/icons/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/app/icons/favicon-48.png" sizes="48x48">
+<link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NIMONAS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="canonical" href="https://nimonaslibrary.com/app/">
+<link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/literata-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/data/catalog.json" as="fetch" crossorigin="anonymous">
+<script>
+// Apply theme before first paint (same settings keys as the website).
+(function () {
+  var h = document.documentElement, g = function (k) { try { return localStorage.getItem('nwl:s:' + k); } catch (e) { return null; } };
+  var d = g('dark');
+  if (d === '1' || (d === null && matchMedia('(prefers-color-scheme: dark)').matches)) h.classList.add('dark');
+  if (g('contrast') === '1') h.classList.add('contrast');
+  if (g('lowbw') === '1' || (g('lowbw') === null && navigator.connection && navigator.connection.saveData)) h.classList.add('lowbw');
+  var l = g('app-lang') || ((navigator.language || '').toLowerCase().indexOf('bn') === 0 ? 'bn' : 'en');
+  h.lang = l; h.dataset.lang = l;
+})();
+</script>
+<link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+<a class="skip" href="#view">Skip to content</a>
+<header class="bar">
+  <a class="logo" href="#/" aria-label="NIMONAS LIBRARY home">
+    <img src="/app/icons/logo.svg" alt="" width="34" height="34">
+    <span><b>NIMONAS</b><small>LIBRARY</small></span>
+  </a>
+  <nav class="tabs" aria-label="App">
+    <a href="#/" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span data-t="home">Home</span></a>
+    <a href="#/search" data-tab="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span data-t="search">Search</span></a>
+    <a href="#/categories" data-tab="categories"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span data-t="categories">Categories</span></a>
+    <a href="#/library" data-tab="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg><span data-t="library">My Library</span></a>
+    <a href="#/more" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span data-t="more">More</span></a>
+  </nav>
+  <button class="icon-btn" id="langBtn" type="button" aria-label="Language">বাং</button>
+</header>
+<div id="offline" class="offline" role="status" hidden></div>
+<main id="view" tabindex="-1">
+  <div class="loading"><span class="spin"></span></div>
+  <noscript><p class="pad">This app needs JavaScript. <a href="/">Open the NIMONAS LIBRARY website</a>.</p></noscript>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="/app/app.js" defer></script>
+</body>
+</html>
