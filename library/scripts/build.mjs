@@ -10,7 +10,7 @@ import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES, FREE_SIT
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist');
-const SITE = process.env.SITE_URL || 'https://library.nimonas.com.bd';
+const SITE = process.env.SITE_URL || 'https://nimonaslibrary.com';
 const BUILT = new Date().toISOString().slice(0, 10);
 
 rmSync(out, { recursive: true, force: true });

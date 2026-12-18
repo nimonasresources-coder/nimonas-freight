@@ -6,7 +6,7 @@ pages_build_output_dir = "dist"
 compatibility_date = "2026-11-01"
 
 [vars]
-SITE_URL = "https://library.nimonas.com.bd"
+SITE_URL = "https://nimonaslibrary.com"
 # Where the reader fetches public-domain HTML editions. Can be pointed at a
 # Project Gutenberg mirror.
 GUTENBERG_ORIGIN = "https://www.gutenberg.org"

@@ -172,7 +172,7 @@ async function readGutenberg(env, ctx, id) {
   const hit = cache && (await cache.match(cacheKey));
   if (hit) return hit;
   const src = `${origin}/cache/epub/${id}/pg${id}-images.html`;
-  const r = await fetch(src, { headers: { 'user-agent': 'NIMONAS-World-Library-Reader/1.0 (+https://library.nimonas.com.bd/about/)' }, redirect: 'follow' });
+  const r = await fetch(src, { headers: { 'user-agent': 'NIMONAS-World-Library-Reader/1.0 (+https://nimonaslibrary.com/about/)' }, redirect: 'follow' });
   if (!r.ok) return err(502, `Source returned ${r.status}`);
   const raw = await r.text();
   if (raw.length > 15e6) return err(413, 'Book too large for the online reader');
