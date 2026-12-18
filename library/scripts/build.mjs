@@ -183,6 +183,7 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
       <a href="/journeys/">${t.navJourneys}</a>
       <a href="/explorer/">${t.navExplorer}</a>
       <a href="/free-books-online/">${t.navFree}</a>
+      <a href="/app/" class="nav-app">📱 ${lang === 'bn' ? 'অ্যাপ নিন' : lang === 'ar' ? 'التطبيق' : 'Get the app'}</a>
     </nav>
     <form class="header-search" action="/search/" role="search" aria-label="${t.search} (header)">
       <label class="sr" for="hq">${t.search}</label>
@@ -220,6 +221,7 @@ ${body}
     <div>
       <a href="/about/sources/">Sources &amp; licences</a><br>
       <a href="/about/report/">${t.reportIssue}</a><br>
+      <a href="/app/">📱 Get the app · অ্যাপ নিন</a><br>
       <a href="/advertise/">Advertise · বিজ্ঞাপন</a><br>
       <a href="/about/privacy/">Privacy</a>
     </div>

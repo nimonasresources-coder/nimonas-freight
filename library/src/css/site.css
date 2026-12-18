@@ -480,3 +480,5 @@ html.dark .ad-empty b { color: var(--gold-2); }
 .nowrap { white-space: nowrap; }
 .wc-table.ad-table { min-width: 0; }
 @media (max-width: 600px) { .ad-table td, .ad-table th { padding: 8px 6px; } .ad-table td:first-child, .ad-table th:first-child, .ad-table td:last-child, .ad-table th:last-child { display: none; } }
+.main-nav a.nav-app { color: var(--gold); font-weight: 600; }
+html.dark .main-nav a.nav-app { color: var(--gold-2); }

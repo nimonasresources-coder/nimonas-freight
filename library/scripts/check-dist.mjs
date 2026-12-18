@@ -6,7 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
-const DYNAMIC = [/^\/api\//, /^\/ebook\//]; // served by Pages Functions
+// /app/ is served by the separate Worker "nimonas-library-app" (see deploy/worker on branch claude/gracious-dirac-a5xd2h).
+const DYNAMIC = [/^\/app\//, /^\/api\//, /^\/ebook\//]; // served by Pages Functions
 const NO_H1 = new Set(['/admin/', '/account/', '/r/', '/data/eb/template.html']); // filled in by scripts
 const files = [];
 (function walk(d) { for (const f of readdirSync(d)) { const p = path.join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html')) files.push(p); } })(dist);
