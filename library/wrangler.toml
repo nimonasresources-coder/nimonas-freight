@@ -15,5 +15,5 @@ GUTENBERG_ORIGIN = "https://www.gutenberg.org"
 binding = "DB"
 database_name = "nimonas-world-library"
 # Replace with the id printed by: wrangler d1 create nimonas-world-library
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "e4b24d7b-6cb4-47cf-b841-1fa1d63a17bb"
 migrations_dir = "migrations"
