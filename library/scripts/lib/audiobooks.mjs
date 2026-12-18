@@ -6,6 +6,10 @@ import { slugify } from './catalog.mjs';
 
 // Shelves, checked in this order: each audiobook sits on the first shelf it fits.
 export const AB_SHELVES = [
+  { key: 'bangla', en: 'Bangla & Bengal', bn: 'বাংলা অডিওবই ও বাংলার লেখক', ar: 'البنغالية',
+    rx: /tagore|sarojini|toru dutt|bengal|rokeya/ },
+  { key: 'islam', en: 'Islam & the Muslim World', bn: 'ইসলাম ও মুসলিম বিশ্ব', ar: 'الإسلام والعالم الإسلامي',
+    rx: /koran|quran|ibn bat|alhambra|hajji baba|saladin|gulistan|saadi|\brumi\b|moors/ },
   { key: 'business', en: 'Business, Money & Success', bn: 'ব্যবসা, অর্থ ও সাফল্য', ar: 'التجارة والمال والنجاح',
     rx: /econom|wealth|money|business|success|self-?help|advice|thrift|getting rich|public speaking|salesman|acres of diamonds|way to wealth|poor richard|efficiency|personal development|leisure class|as a man thinketh|science of being|game of life|analyze people|majesty of calmness|twenty-four hours|\bmemory\b|influence of sea power/ },
   { key: 'science', en: 'Science & Discovery', bn: 'বিজ্ঞান ও আবিষ্কার', ar: 'العلوم والاكتشاف',
@@ -27,14 +31,18 @@ export const AB_SHELVES = [
 
 // Devotional recordings of other faiths are left out of this curated collection, as are
 // works against religion; the general catalogue still lists such books for study.
-const LEAVE_OUT = /\bbible\b|christian|sermon|theolog|catholic|\bchurch\b|gospel|\bsaints?\b|\bprayers?\b|hymn|psalm|devotion|missionar|atheis|occult|witch|demon|ghost stor|lovecraft|cthulhu|augustine|kempis|brother lawrence|loyola|athanasius|mangasarian|nietzsche|mormon|coy mistress|king james|world english bible|american standard version|9\/11|gentlemen prefer blondes|beyond good and evil/;
+const LEAVE_OUT = /\bbible\b|\bsex\b|vampire|horror|book of jasher|\bkjv\b|\basv\b|summa theologica|virginity|christian|sermon|theolog|catholic|\bchurch\b|gospel|\bsaints?\b|\bprayers?\b|hymn|psalm|devotion|missionar|atheis|occult|witch|demon|ghost stor|lovecraft|cthulhu|augustine|kempis|brother lawrence|loyola|athanasius|mangasarian|nietzsche|mormon|coy mistress|king james|world english bible|american standard version|9\/11|gentlemen prefer blondes|beyond good and evil/;
 
 // Copyright: LibriVox recordings are public domain in the USA, but in Bangladesh and India a book
 // stays protected until 60 years after its author's death. We keep only authors who died in 1965
 // or earlier (dates from the Project Gutenberg catalogue), plus ancient and classic authors.
 // These modern authors are missing from that catalogue, so they are named here.
-const MODERN = /forster|rickenbacker|melvin powers|wirt|victor appleton|knerr|meek|mcgibney|laura lee hope/;
+const MODERN = /forster|silverberg|rickenbacker|melvin powers|wirt|victor appleton|knerr|meek|mcgibney|laura lee hope/;
 const CUTOFF = 1965;
+
+// Past the most-listened TOP recordings we keep only famous writers and famous books.
+const TOP = 650;
+const FAMOUS = /dickens|austen|twain|doyle|verne|h\. ?g\. wells|tolstoy|dostoevsk|dostoyevsk|hugo|dumas|kipling|stevenson|jack london|hardy|bront|george eliot|shakespeare|tagore|wilde|alcott|burnett|montgomery|carroll|baum|barrie|grahame|defoe|swift|walter scott|fenimore cooper|melville|hawthorne|chekhov|turgenev|gogol|balzac|flaubert|cervantes|homer|vergil|virgil|plato|aristotle|marcus aurelius|seneca|confucius|sun tzu|machiavelli|rousseau|locke|stuart mill|adam smith|darwin|franklin|lincoln|thoreau|emerson|whitman|dickinson|robert frost|fitzgerald|wharton|cather|gaskell|wodehouse|jerome k|kafka|ibsen|bernard shaw|chesterton|james allen|wattles|gibran|saadi|rumi|rice burroughs|john muir|shackleton|gandhi|fabre|aesop|grimm|andersen|beatrix potter|kingsley|lofting|jean webster|collodi|sewell|spyri|wyss|rider haggard|orczy|o\. henry|tennyson|longfellow|wordsworth|keats|shelley|byron|milton|chaucer|goethe|tocqueville|hobbes|clausewitz|plutarch|herodotus|thucydides|suetonius|josephus|ibn|irving|bulfinch|kingston|ballantyne|marryat|sarojini|toru dutt|rokeya|pickthall|arabian nights|thousand nights|sindbad|aladdin|gulliver|crusoe|marco polo|hajji|alhambra|ibn battuta|panchatantra|hitopadesa/;
 
 const fmt = (s) => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
 export const clock = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
@@ -68,22 +76,26 @@ export function deathYears(agents) {
   return m;
 }
 
-export function loadAudiobooks(file, deaths = new Map()) {
+export function loadAudiobooks(file, deaths = new Map(), extraFile = null) {
   const raw = JSON.parse(readFileSync(file, 'utf8'));
+  // Hand-checked Bangla recordings come first, so they lead every list.
+  const extra = extraFile ? JSON.parse(readFileSync(extraFile, 'utf8')).items : [];
+  raw.items = [...extra.map((x) => ({ ...x, extra: true })), ...raw.items];
   const slugs = new Set();
   const items = [];
-  for (const x of raw.items) {
+  for (const [rank, x] of raw.items.entries()) {
+    if (!x.extra && rank - extra.length >= TOP && !FAMOUS.test(`${x.creator} ${x.title}`.toLowerCase())) continue;
     const text = `${x.title} ${x.creator} ${x.subjects.join(' ')}`.toLowerCase();
     if (LEAVE_OUT.test(text)) continue;
     const author = x.creator.split(/;| tr\.| transl| translated|, ed\./i)[0].replace(/\s*\(.*$/, '').replace(/,\s*$/, '').trim() || 'Anonymous';
-    const died = deaths.get(nameKey(author));
+    const died = x.died || deaths.get(nameKey(author));
     if ((died && died > CUTOFF) || MODERN.test(author.toLowerCase())) continue;
     const head = `${x.title} ${author}`.toLowerCase().replace(/science[ -]fiction|sci-fi/g, '');
     const tags = x.subjects.map((t) => t.toLowerCase());
-    const shelf = (AB_SHELVES.find((s) => s.key !== 'novels' && s.rx.test(head))
+    const shelf = x.lang === 'bn' ? 'bangla' : (AB_SHELVES.find((s) => s.key !== 'novels' && s.rx.test(head))
       || AB_SHELVES.find((s) => (TAGS[s.key] || []).some((t) => tags.includes(t)))
       || AB_SHELVES[AB_SHELVES.length - 1]).key;
-    let slug = slugify(`${x.title} ${author.split(' ').pop()}`).slice(0, 80).replace(/-+$/, '');
+    let slug = x.slug || slugify(`${x.title} ${author.split(' ').pop()}`).slice(0, 80).replace(/-+$/, '');
     for (let n = 2; slugs.has(slug); n++) slug = `${slug.replace(/-\d+$/, '')}-${n}`;
     slugs.add(slug);
     const secs = x.chapters.reduce((a, c) => a + (c.s || 0), 0);

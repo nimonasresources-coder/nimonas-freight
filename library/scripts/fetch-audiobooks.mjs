@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'data', 'librivox_audiobooks.json');
-const WANT = Number(process.env.AUDIOBOOKS || 600);
+const WANT = Number(process.env.AUDIOBOOKS || 1100);
 
 // Things a halal family library should not promote.
 const BLOCK = /erotic|sexual|sexuality|kama sutra|kamasutra|occult|witchcraft|demonolog|black magic|necronomicon|spiritualism|séance|seance|drinking song|wine|brandy|whisk(e)?y|cocktail|bacchanal|satan|lucifer|vampire lovers|courtesan|harlot|fanny hill|decameron|lysistrata|atheism|atheist|antichrist|age of reason|god delusion|twilight of the idols|thousand nights and a night|perfumed garden|ananga ranga/i;
@@ -59,6 +59,23 @@ const MUST = [
   'Common Sense Paine', 'Democracy in America', 'Leviathan', 'Second Treatise of Government', 'Utilitarianism', 'Nicomachean Ethics', 'Apology Plato',
   'Elements of Euclid', 'Opticks Newton', 'Voyage of the Beagle', 'Story of Mankind', 'Outline of History', 'Decline and Fall of the Roman Empire',
   'Lives Plutarch', 'Histories Herodotus', 'Peloponnesian War', 'Book of the Thousand Nights', 'Sindbad', 'Aladdin', 'Hamlet', 'Macbeth', 'Odyssey', 'Iliad',
+  // Bengal's own writers, in English translation
+  'Home and the World Tagore', 'Crescent Moon Tagore', 'Stories from Tagore', 'Hungry Stones Tagore', 'Mashi Tagore', 'Gardener Tagore',
+  'Reminiscences Tagore', 'Glimpses of Bengal', 'Creative Unity Tagore', 'Fruit-Gathering', 'Stray Birds', 'Nationalism Tagore', 'Chitra Tagore', 'Post Office Tagore',
+  'Sultana Dream', 'Toru Dutt', 'Sarojini Naidu', 'Bengal', 'Panchatantra', 'Hitopadesa',
+  // Muslim world classics
+  'Gulistan Saadi', 'Bustan Saadi', 'Masnavi Rumi', 'Prophet Gibran', 'Ibn Battuta', 'Hayy ibn Yaqzan', 'Saladin', 'Akbar', 'Moors in Spain',
+  // Famous world books
+  'Great Expectations', 'Tale of Two Cities', 'Hard Times', 'Pickwick', 'Count of Monte Cristo', 'Three Musketeers', 'Around the World in Eighty Days',
+  'Twenty Thousand Leagues', 'Journey to the Center of the Earth', 'Mysterious Island', 'Jungle Book', 'Black Beauty', 'Heidi', 'Anne of Green Gables',
+  'Secret Garden', 'Little Princess', 'Huckleberry Finn', 'Tom Sawyer', 'Prince and the Pauper', 'Call of the Wild', 'White Fang', 'Emma Austen',
+  'Persuasion Austen', 'Mansfield Park', 'Northanger Abbey', 'Great Gatsby', 'Metamorphosis Kafka', 'Trial Kafka', 'Idiot Dostoyevsky', 'War and Peace',
+  'Uncle Tom', 'Scarlet Letter', 'Silas Marner', 'Mill on the Floss', 'Tess', 'Far from the Madding Crowd', 'Time Machine', 'War of the Worlds',
+  'Invisible Man Wells', 'Kidnapped Stevenson', 'Treasure Island', 'Robinson Crusoe', 'Swiss Family Robinson', 'King Solomon', 'Hound of the Baskervilles',
+  'Sign of the Four', 'Study in Scarlet', 'Lost World Doyle', 'Peter Pan', 'Wind in the Willows', 'Wizard of Oz', 'Pinocchio', 'Alice Wonderland',
+  'Through the Looking-Glass', 'Aesop', 'Grimm', 'Andersen', 'Last of the Mohicans', 'Moby Dick', 'Walden', 'Self-Reliance Emerson', 'As a Man Thinketh',
+  'Art of War', 'Prince Machiavelli', 'Republic Plato', 'Meditations Marcus', 'Analects', 'Tao Teh King', 'Origin of Species', 'Relativity Einstein',
+  'Autobiography Mahatma Gandhi', 'Hind Swaraj', 'Story of My Experiments', 'Discovery of India', 'Lincoln', 'Napoleon', 'Washington',
 ];
 const mustDocs = [];
 for (const m of MUST) {

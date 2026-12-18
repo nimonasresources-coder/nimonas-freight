@@ -1,0 +1,106 @@
+{
+ "note": "Hand-checked Bangla recordings on the Internet Archive. Each recording was released by its narrator under the Public Domain Mark, and each story's author died more than 60 years ago (public domain in Bangladesh and India). Stories in the same Internet Archive item by authors still under copyright (Premendra Mitra, Lila Majumdar and others) are left out.",
+ "items": [
+  {
+   "id": "chander_pahar",
+   "slug": "chander-pahar-bibhutibhushan",
+   "lang": "bn",
+   "title": "চাঁদের পাহাড়",
+   "title_en": "Chander Pahar (The Mountain of the Moon)",
+   "creator": "বিভূতিভূষণ বন্দ্যোপাধ্যায়",
+   "author_en": "Bibhutibhushan Bandyopadhyay",
+   "died": 1950,
+   "reader": "Gaurav Das",
+   "downloads": 797,
+   "subjects": [
+    "adventure",
+    "Africa",
+    "Bangla novel",
+    "অভিযান"
+   ],
+   "about": "বাংলা সাহিত্যের সবচেয়ে প্রিয় অভিযানের উপন্যাস (১৯৩৭)। গ্রামের যুবক শঙ্কর আফ্রিকায় গিয়ে রিখটারসভেল্ড পর্বতে হীরার খনি খুঁজতে বেরোয়। Bibhutibhushan's adventure classic: young Shankar leaves his Bengal village for Africa and the search for a lost diamond mine.",
+   "rights": "Public domain. The narrator released this recording under the Public Domain Mark; Bibhutibhushan Bandyopadhyay died in 1950, so the novel is out of copyright in Bangladesh and India.",
+   "chapters": [
+    {
+     "f": "cp1.mp3",
+     "t": "পর্ব ১ · Part 1",
+     "s": 2422
+    },
+    {
+     "f": "cp2.mp3",
+     "t": "পর্ব ২ · Part 2",
+     "s": 3164
+    },
+    {
+     "f": "cp3.mp3",
+     "t": "পর্ব ৩ · Part 3",
+     "s": 2246
+    },
+    {
+     "f": "cp4.mp3",
+     "t": "পর্ব ৪ · Part 4",
+     "s": 3253
+    },
+    {
+     "f": "cp5.mp3",
+     "t": "পর্ব ৫ · Part 5",
+     "s": 2803
+    },
+    {
+     "f": "cp6.mp3",
+     "t": "পর্ব ৬ · Part 6",
+     "s": 3296
+    }
+   ],
+   "keywords": "chander pahar chader pahar chander pahar audio shankar bibhutibhushan"
+  },
+  {
+   "id": "gaurav_das_all_works",
+   "slug": "bangla-golpo-tagore-sukumar-ray",
+   "lang": "bn",
+   "title": "সেরা বাংলা গল্প: কাবুলিওয়ালা, হেশোরাম হুশিয়ারের ডায়েরি ও আরও",
+   "title_en": "Classic Bangla stories: Kabuliwala, Heshoram Hushiarer Diary and more",
+   "creator": "রবীন্দ্রনাথ ঠাকুর, সুকুমার রায়, পরশুরাম",
+   "author_en": "Rabindranath Tagore, Sukumar Ray, Parashuram (Rajshekhar Basu)",
+   "died": 1960,
+   "reader": "Gaurav Das",
+   "downloads": 298,
+   "subjects": [
+    "short stories",
+    "humour",
+    "children",
+    "ছোটগল্প"
+   ],
+   "about": "পাঁচটি অমর বাংলা গল্প: রবীন্দ্রনাথের কাবুলিওয়ালা; সুকুমার রায়ের হেশোরাম হুশিয়ারের ডায়েরি, দাশুর কীর্তি ও দ্রিঘাংচু; পরশুরামের পরশপাথর। Five beloved Bangla stories by Tagore, Sukumar Ray and Parashuram.",
+   "rights": "Public domain. The narrator released these recordings under the Public Domain Mark; Rabindranath Tagore died in 1941, Sukumar Ray in 1923 and Rajshekhar Basu (Parashuram) in 1960, so the stories are out of copyright in Bangladesh and India.",
+   "chapters": [
+    {
+     "f": "Kabuliwala.mp3",
+     "t": "কাবুলিওয়ালা · রবীন্দ্রনাথ ঠাকুর",
+     "s": 1499
+    },
+    {
+     "f": "Heshoram Hushier Diary.mp3",
+     "t": "হেশোরাম হুশিয়ারের ডায়েরি · সুকুমার রায়",
+     "s": 1269
+    },
+    {
+     "f": "Dashurkirti.mp3",
+     "t": "দাশুর কীর্তি · সুকুমার রায়",
+     "s": 783
+    },
+    {
+     "f": "Drighangchu.mp3",
+     "t": "দ্রিঘাংচু · সুকুমার রায়",
+     "s": 772
+    },
+    {
+     "f": "Porosh pathor.mp3",
+     "t": "পরশপাথর · পরশুরাম",
+     "s": 1733
+    }
+   ],
+   "keywords": "kabuliwala kabuliwalah heshoram hushiyar hushiarer diary dashur kirti pagla dashu drighangchu porosh pathor parashpathar sukumar ray tagore rabindranath parashuram golpo"
+  }
+ ]
+}

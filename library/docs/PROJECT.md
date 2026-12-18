@@ -231,3 +231,10 @@ list on /advertise/#halal). The build fails unless each booked ad in `scripts/li
 - Audiobooks are up front: 2nd nav link, a "Listen free" pill in the home hero, the audiobook band right after the hero, and a 🎧 badge on book cards that have a recording.
 - `/audiobooks/#bangla-youtube`: YouTube search links for public-domain Bangla classics only (FAMOUS_BANGLA authors, all died 1965 or earlier). Modern writers (Humayun Ahmed etc.) are under copyright and are not linked.
 - Copyrighted translations (e.g. Stephen Mitchell's Tao Te Ching, 1988) are not added; the public-domain Legge translation (PG 216) and its LibriVox recording are.
+
+## More audiobooks (Bangla shelf, famous-only rule)
+
+- `node scripts/fetch-audiobooks.mjs` now fetches up to 1100 (+80) LibriVox recordings, with a longer MUST list (Tagore, Sarojini Naidu, Toru Dutt, Saadi, Gibran, Ibn Battuta, the best-known world classics).
+- `loadAudiobooks` keeps the 650 most-listened recordings, and past that only famous writers or famous titles (`FAMOUS` in `scripts/lib/audiobooks.mjs`), so the list stays "famous and popular".
+- `data/bangla_audiobooks.json`: hand-checked Bangla recordings on the Internet Archive (narrator released them under the Public Domain Mark, author died 60+ years ago). Currently Chander Pahar and five stories (Kabuliwala, Heshoram Hushiarer Diary, Dashur Kirti, Drighangchu, Porosh Pathor). Stories in the same item by authors still under copyright are left out. Before adding more, check both the recording's licence and the author's death year.
+- New shelves: "Bangla & Bengal" (first) and "Islam & the Muslim World".
