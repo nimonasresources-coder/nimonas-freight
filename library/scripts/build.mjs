@@ -124,6 +124,7 @@ function layout({ lang = 'en', title, desc, pathname, alternates, body, noindex 
 <html lang="${lang}" dir="${L.dir}">
 <head>
 <meta charset="utf-8">
+<script src="/host-redirect.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
@@ -847,6 +848,9 @@ sitemap.pop();
 write('data/eb/template.html', shell);
 
 // ---------- 404, robots, sitemap, headers, manifest ----------
+// Old and alternate addresses forward to the canonical domain (same path), until a
+// Cloudflare redirect rule does it at the edge.
+write('host-redirect.js', `(function(){var c=${JSON.stringify(new URL(SITE).host)},h=location.hostname,o=['library.nimonas.com.bd','www.nimonaslibrary.com'];if(h!==c&&o.indexOf(h)>-1){location.replace('https://'+c+location.pathname+location.search+location.hash);}})();\n`);
 write('404.html', layout({ pathname: '/404', noindex: true, title: 'Page not found | NIMONAS LIBRARY', desc: 'Not found', body: `<div class="wrap narrow"><h1>Page not found</h1><p>Try searching the library instead.</p><form class="big-search" action="/search/"><input name="q" type="search" aria-label="Search"><button class="btn-gold">Search</button></form></div>` }));
 write('robots.txt', `User-agent: *\nDisallow: /api/\nDisallow: /admin/\nDisallow: /search/\nDisallow: /account/\nDisallow: /library/\nDisallow: /read/\nSitemap: ${SITE}/sitemap.xml\n`);
 const urls = sitemap.filter((u) => !u.loc.endsWith('/404'));
