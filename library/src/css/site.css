@@ -447,3 +447,33 @@ html.dark .wc-caution { color: #ffd98a; background: rgba(255,200,80,.1); }
 html.dark .wc-shelf h4, html.dark .wc-bned summary { color: var(--gold-2); }
 html.dark .ayah-num, html.dark .ar .end { color: #7fc9c1; }
 [data-search-results] { min-height: 80vh; }
+/* Famous Bangla books */
+.fb-nav { margin-top: 18px; }
+.fb-author { margin: 2rem 0; scroll-margin-top: 7rem; }
+.fb-author h2 small { font-size: .55em; font-weight: 400; }
+.fb-works { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.fb-work { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; line-height: 1.5; }
+.fb-work a { font: 600 1.05rem/1.5 'Noto Sans Bengali', var(--sans); text-decoration: none; }
+.fb-work a:hover { text-decoration: underline; }
+.fb-tag { display: inline-block; font-size: .72rem; border-radius: 999px; padding: 1px 8px; background: var(--ivory); border: 1px solid var(--line); color: var(--green); white-space: nowrap; }
+html.dark .fb-tag { color: var(--gold-2); }
+.fb-ia .fb-tag { color: var(--gold); }
+.fb-none > :not(.small) { opacity: .75; }
+/* Advertising spaces (scripts/lib/ads.mjs). Size is reserved so pages never jump when an ad loads. */
+.ad { margin: 22px auto; width: 100%; max-width: calc(var(--w) * 1px); aspect-ratio: var(--w) / var(--h); position: relative; }
+.ad img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+.ad picture, .ad > a { display: block; height: 100%; }
+.ad-lbl { position: absolute; top: -17px; inset-inline-start: 0; font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.ad-empty > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 100%; border: 1.5px dashed var(--line); border-radius: 10px; background: repeating-linear-gradient(135deg, var(--paper) 0 14px, var(--ivory) 14px 28px); color: var(--muted); text-decoration: none; text-align: center; padding: 6px 12px; line-height: 1.35; }
+.ad-empty > a:hover { border-color: var(--gold); color: var(--ink); }
+.ad-empty b { color: var(--green); font-size: .95rem; }
+html.dark .ad-empty b { color: var(--gold-2); }
+.ad-empty small { font-size: .72rem; }
+.ad-empty .ad-lbl { position: static; }
+.ad-empty [lang="bn"] { font-size: .85rem; }
+.bd-cover .ad { margin: 26px 0 0; }
+@media (max-width: 600px) {
+  .ad { max-width: calc(var(--mw, var(--w)) * 1px); aspect-ratio: var(--mw, var(--w)) / var(--mh, var(--h)); }
+  .ad-wide-only { display: none; }
+}
+@media (max-width: 760px) { .bd-cover .ad { display: none; } }

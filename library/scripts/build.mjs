@@ -7,6 +7,8 @@ import { gunzipSync } from 'node:zlib';
 import { loadGutenberg, loadGutenbergText, loadWikisourceBn, CATEGORIES, langName, slugify, wsUrl } from './lib/catalog.mjs';
 import { T, LANGS, num } from '../src/js/i18n.js';
 import { WORLD_CLASSICS, WORLD_CLASSICS_REGIONS, BANGLA_EDITIONS, BANGLA_SHELF } from './lib/world-classics.mjs';
+import { FAMOUS_BANGLA } from './lib/famous-bangla.mjs';
+import { AD_SLOTS } from './lib/ads.mjs';
 import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES, FREE_SITES, ISLAMIC_APPS } from './lib/directories.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -113,6 +115,18 @@ byCat.get('quran-islamic').quran = true;
 const BUILD_ID = Date.now().toString(36);
 const asset = (p) => `/assets/${BUILD_ID}/${p}`;
 const extLink = (u, label) => `<a href="${esc(u)}" rel="noopener external" target="_blank">${esc(label)} ↗</a>`;
+// ---------- advertising spaces (see scripts/lib/ads.mjs) ----------
+const adLive = (slot) => { const a = AD_SLOTS[slot]?.ad; return a && (!a.until || a.until >= BUILT) ? a : null; };
+for (const [k, v] of Object.entries(AD_SLOTS)) if (v.ad && !adLive(k)) console.warn(`Ad in slot "${k}" ended on ${v.ad.until}; showing the "Advertise here" panel instead.`);
+function adSlot(slot) {
+  const S = AD_SLOTS[slot]; if (!S) throw new Error('Unknown ad slot ' + slot);
+  const [w, h] = S.size, [mw, mh] = S.mobile || [0, 0];
+  const style = `--w:${w};--h:${h}${S.mobile ? `;--mw:${mw};--mh:${mh}` : ''}`;
+  const cls = `ad ad-${slot}${S.mobile ? '' : ' ad-wide-only'}`;
+  const a = adLive(slot);
+  if (a) return `<aside class="${cls}" style="${style}" aria-label="Advertisement (${slot})"><span class="ad-lbl">Advertisement · বিজ্ঞাপন</span><a href="${esc(a.href)}" rel="sponsored noopener" target="_blank"><picture>${a.imgMobile ? `<source media="(max-width: 600px)" srcset="/assets/img/ads/${esc(a.imgMobile)}">` : ''}<img src="/assets/img/ads/${esc(a.img)}" width="${w}" height="${h}" alt="${esc(a.alt || a.advertiser)}" loading="lazy" decoding="async"></picture></a></aside>`;
+  return `<aside class="${cls} ad-empty" style="${style}" aria-label="Advertising space (${slot})"><a href="/advertise/#${slot}"><span class="ad-lbl">Advertisement · বিজ্ঞাপন</span><b>Your ad here</b> <span lang="bn">এখানে আপনার বিজ্ঞাপন</span><small>${w} × ${h}${S.mobile ? ` · mobile ${mw} × ${mh}` : ''} · Advertise on NIMONAS LIBRARY →</small></a></aside>`;
+}
 function layout({ lang = 'en', title, desc, pathname, alternates, body, noindex = false, jsonld = [], scripts = [], bodyClass = '' }) {
   const t = T[lang], L = LANGS[lang];
   const canonical = SITE + pathname;
@@ -199,12 +213,14 @@ ${body}
       <a href="/free-books-online/">${t.navFree}</a><br>
       <a href="/magazines/" lang="bn">পত্রপত্রিকা</a><br>
       <a href="/world-classics/">50 World Classics</a><br>
+      <a href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><br>
       <a href="/journeys/">${t.navJourneys}</a><br>
       <a href="/about/">${t.navAbout}</a>
     </div>
     <div>
       <a href="/about/sources/">Sources &amp; licences</a><br>
       <a href="/about/report/">${t.reportIssue}</a><br>
+      <a href="/advertise/">Advertise · বিজ্ঞাপন</a><br>
       <a href="/about/privacy/">Privacy</a>
     </div>
     <div class="a11y-tools">
@@ -571,11 +587,12 @@ for (const b of books) {
     body: `<div class="wrap">
 ${crumbs([['Home', '/'], [cat.name.en, cat.slug === 'quran-islamic' ? '/quran/' : `/category/${cat.slug}/`], [short, null]])}
 <article class="book-detail">
-  <div class="bd-cover">${cover(b, 'lg')}</div>
+  <div class="bd-cover">${cover(b, 'lg')}${adSlot('sidebar')}</div>
   <div class="bd-main">
     <h1${L}>${esc(b.title)}</h1>
     <p class="bd-authors">${authorsHtml}</p>
     <div class="bd-actions">${actions}${reader}<a class="btn-ghost" href="${b.source.url}" rel="noopener external">VISIT ORIGINAL SOURCE<small>${esc(b.source.name)}</small></a><button type="button" class="btn-ghost" data-save="${b.id}" data-title="${esc(b.title)}" data-slug="${b.slug}">☆ Save to My Library</button></div>
+    ${adSlot('book')}
     <p class="muted small">${note}</p>
     <dl class="meta">${metaRows}
     </dl>
@@ -600,7 +617,7 @@ for (const a of authors.values()) {
     pathname, title: `${a.name}${a.dates ? ' (' + a.dates + ')' : ''}: ${isBn ? 'বাংলা বই · ' : ''}free books | NIMONAS LIBRARY`,
     desc: `Free, legally accessible works by or involving ${a.name}${a.dates ? ' (' + a.dates + ')' : ''}: ${works.length} title${works.length > 1 ? 's' : ''} in the NIMONAS catalogue${isBn ? ', from Bangla Wikisource' : ''}.`,
     jsonld: [{ '@context': 'https://schema.org', '@type': 'Person', name: a.name, url: SITE + pathname }],
-    body: `<div class="wrap">${crumbs([['Home', '/'], ['Authors', '/authors/'], [a.name, null]])}<h1${L}>${esc(a.name)}</h1><p class="muted">${esc(a.dates)}</p><p>${works.length} title${works.length > 1 ? 's' : ''} in the catalogue${roles.some((r) => r !== 'author') ? ` (as ${roles.map((r) => r === 'author' ? 'author' : ROLE_LABEL[r] || r).join(', ')})` : ''}.${isBn && a.ws ? ` <a href="https://bn.wikisource.org/wiki/লেখক:${encodeURIComponent(a.name.replace(/ /g, '_'))}" rel="noopener">Author page on Bangla Wikisource</a>.` : ''}</p><div class="shelf grid">${works.map(bookCard).join('')}</div></div>`,
+    body: `<div class="wrap">${crumbs([['Home', '/'], ['Authors', '/authors/'], [a.name, null]])}<h1${L}>${esc(a.name)}</h1><p class="muted">${esc(a.dates)}</p>${adSlot(isBn ? 'bangla' : 'listing')}<p>${works.length} title${works.length > 1 ? 's' : ''} in the catalogue${roles.some((r) => r !== 'author') ? ` (as ${roles.map((r) => r === 'author' ? 'author' : ROLE_LABEL[r] || r).join(', ')})` : ''}.${isBn && a.ws ? ` <a href="https://bn.wikisource.org/wiki/লেখক:${encodeURIComponent((a.sort || a.name).replace(/ /g, '_'))}" rel="noopener">Author page on Bangla Wikisource</a>.` : ''}</p><div class="shelf grid">${works.map(bookCard).join('')}</div></div>`,
   }));
 }
 const authorsSorted = [...authors.values()].sort((x, y) => x.sort.localeCompare(y.sort, 'en'));
@@ -643,6 +660,7 @@ for (const c of CATEGORIES) {
 <p class="muted">${list.length ? `${list.length} titles` : T.en.noTitlesYet}. Subcategories: ${c.subcategories.join(' · ')}</p>
 ${topSubjects.length ? `<p class="chips">${topSubjects.map(([s, n]) => `<a class="chip" href="/browse/?cat=${c.slug}&q=${encodeURIComponent(s)}">${esc(s)} <b>${n}</b></a>`).join('')}</p>` : ''}
 <p><a class="btn-outline" href="/browse/?cat=${c.slug}">Filter and sort these titles →</a></p>
+${list.length ? adSlot('listing') : ''}
 ${(() => { const en = list.filter((b) => b.origin === 'pg'), bnl = list.filter((b) => b.origin === 'bnws'); return `${en.length ? `<h2>Most read <span class="muted small">(Project Gutenberg, ${en.length} titles)</span></h2><div class="shelf grid">${en.slice(0, 48).map(bookCard).join('')}</div>` : ''}${bnl.length ? `<h2><span lang="bn">বাংলা বই</span> <span class="muted small">(Bangla Wikisource, ${bnl.length} editions)</span></h2><div class="shelf grid">${bnl.slice(0, 48).map(bookCard).join('')}</div>${bnl.length > 48 ? `<p><a href="/browse/?cat=${c.slug}&lang=bn" lang="bn">সব ${num(bnl.length, 'bn')}টি বাংলা বই দেখুন →</a></p>` : ''}` : ''}`; })()}
 ${list.length > 48 ? `<p><a href="/browse/?cat=${c.slug}&sort=popular">See all ${list.length} titles →</a></p>` : ''}</div>`,
   }));
@@ -652,7 +670,7 @@ ${list.length > 48 ? `<p><a href="/browse/?cat=${c.slug}&sort=popular">See all $
 for (const col of COLLECTIONS) {
   page(`/collections/${col.slug}/`, layout({
     pathname: `/collections/${col.slug}/`, title: `${col.title}${col.title_bn ? ' | ' + col.title_bn : ''} | NIMONAS LIBRARY`, desc: `${col.blurb} ${col.items.length} free titles.`,
-    body: `<div class="wrap">${crumbs([['Home', '/'], ['Collections', '/collections/'], [col.title, null]])}<h1>${esc(col.title)}${col.title_bn ? ` <small lang="bn">${esc(col.title_bn)}</small>` : ''}</h1><p class="lead">${esc(col.blurb)}</p><p class="muted small">${esc(col.note || 'Editor\'s selection from titles verified in the catalogue. Every item is public domain in the USA via Project Gutenberg.')} ${col.items.length} titles.</p><div class="shelf grid">${col.items.map(bookCard).join('')}</div></div>`,
+    body: `<div class="wrap">${crumbs([['Home', '/'], ['Collections', '/collections/'], [col.title, null]])}<h1>${esc(col.title)}${col.title_bn ? ` <small lang="bn">${esc(col.title_bn)}</small>` : ''}</h1><p class="lead">${esc(col.blurb)}</p>${adSlot(col.slug === 'bangla-classics' || col.slug === 'translated-into-bangla' ? 'bangla' : 'listing')}<p class="muted small">${esc(col.note || 'Editor\'s selection from titles verified in the catalogue. Every item is public domain in the USA via Project Gutenberg.')} ${col.items.length} titles.</p><div class="shelf grid">${col.items.map(bookCard).join('')}</div></div>`,
   }));
 }
 page('/collections/', layout({
@@ -731,6 +749,7 @@ page('/explorer/', layout({
 // ---------- browse, search, reader, account, library, admin, about ----------
 const app = (pathname, title, body, scripts, noindex = true) => page(pathname, layout({ pathname, title: `${title} | NIMONAS LIBRARY`, desc: title, body, scripts, noindex }));
 app('/browse/', 'Browse the catalogue', `<div class="wrap">${crumbs([['Home', '/'], ['Browse', null]])}<h1>Browse the catalogue</h1>
+${adSlot('listing')}
 <div class="browse"><form class="filters" data-filters aria-label="Filters">
 <label>Keyword <input name="q" type="search"></label>
 <label>Category <select name="cat"><option value="">All</option>${CATEGORIES.filter((c) => c.slug !== 'quran-islamic').map((c) => `<option value="${c.slug}">${esc(c.name.en)}</option>`).join('')}</select></label>
@@ -743,12 +762,14 @@ app('/browse/', 'Browse the catalogue', `<div class="wrap">${crumbs([['Home', '/
 </form><div><p class="muted" data-count aria-live="polite"></p><div class="shelf grid" data-results></div><button class="btn-outline" data-more hidden>Show more</button></div></div></div>`, ['browse.js']);
 app('/search/', 'Search', `<div class="wrap">${crumbs([['Home', '/'], ['Search', null]])}<h1>Search</h1>
 <form class="big-search" data-search-page role="search" aria-label="Search the library"><input name="q" type="search" aria-label="Search" placeholder="${esc(T.en.searchPlaceholder)}"><button class="btn-gold">Search</button></form>
+${adSlot('search')}
 <div data-search-results aria-live="polite"></div></div>`, ['search-page.js']);
 app('/read/', 'Reader', `<div class="reader" data-reader><div class="reader-top"><a href="javascript:history.back()" class="btn-ghost">←</a><h1 class="reader-title" data-r-title>Loading…</h1><div class="reader-ctrl"><button data-r="smaller" aria-label="Smaller text">A−</button><button data-r="bigger" aria-label="Larger text">A+</button><button data-r="theme" aria-label="Day or night">◐</button><button data-r="toc" aria-label="Contents">☰</button><button data-r="find" aria-label="Search in book">⌕</button><button data-r="mark" aria-label="Bookmark">☆</button></div></div><div class="reader-progress"><span data-r-progress></span></div><aside class="reader-toc" data-r-toc hidden></aside><form class="reader-find" data-r-find hidden><input type="search" placeholder="Search in this book"><span data-r-hits></span></form><article class="reader-body" data-r-body></article></div>`, ['reader.js']);
 app('/r/', 'Resource', `<div class="wrap">${crumbs([['Home', '/'], ['Resource', null]])}<div data-resource><p class="muted">Loading…</p></div></div>`, ['resource.js']);
 app('/account/', 'Sign in', `<div class="wrap narrow">${crumbs([['Home', '/'], ['Account', null]])}<div data-account></div></div>`, ['account.js']);
 app('/library/', 'My Library', `<div class="wrap">${crumbs([['Home', '/'], ['My Library', null]])}<h1>My Library</h1><div data-my-library></div></div>`, ['library.js']);
 app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading…</p></div>`, ['admin.js']);
+const IA_SEARCH = []; // old scans at Internet Archive, added to the site search (data/archive-bn.json)
 // ---------- 50 World Classics (curated, public domain, with a Persian section) ----------
 {
   const bnById = new Map(bnBooks.map((b) => [b.slug, b]));
@@ -778,7 +799,7 @@ app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading�
     ...items.flatMap((c) => c.bnEd.filter((x) => x.ia).map((x) => [x, c.title, c.author])),
     ...shelf.flatMap((g) => g.books.flatMap((bk) => bk.items.filter((x) => x.ia).map((x) => [x, bk.en, bk.author]))),
   ].map(([x, en, au]) => ({ t: x.title, b: x.by, y: x.year, k: x.kind, en, au, h: x.href }));
-  write('data/archive-bn.json', JSON.stringify(iaDocs));
+  IA_SEARCH.push(...iaDocs);
   const xa = (x) => (x.ext ? ' rel="noopener external"' : '');
   const src = (x) => (x.ext ? ' <span class="wc-src">Internet Archive ↗</span>' : '');
   const edLi = (x) => `<li><a href="${x.href}"${xa(x)} lang="bn">${esc(x.title)}</a>${src(x)} <span lang="bn">${esc(x.by)}</span> <span class="muted small">· ${esc(x.year)} · ${esc(x.kind)}${x.died ? ` · translator d. ${esc(x.died)}` : ''}</span>${x.caution ? ` <span class="wc-caution small">${esc(x.caution)}</span>` : ''}</li>`;
@@ -811,6 +832,7 @@ app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading�
   <nav class="chips wc-nav" aria-label="Regions">${WORLD_CLASSICS_REGIONS.map((r) => `<a class="chip" href="#${r.key}"><span lang="bn">${esc(r.bn)}</span> <b>${count(r.key)}</b></a>`).join('')}<a class="chip" href="#table">Full table</a><a class="chip" href="#bangla"><span lang="bn">বাংলা অনুবাদ</span></a></nav>
 </div></section>
 <div class="wrap wc-main">
+  ${adSlot('world-classics')}
   <aside class="notice wc-why"><b>Why these are free.</b> In most countries a book becomes public domain 70 years after its author's death; for a translation, the translator's death counts too. Every original author here died before 1955, and every translator we list died before 1956 (one exception is marked). A few countries protect works for longer (Mexico: 100 years), so authors who died after 1925 (Tagore, Doyle, Gibran, Iqbal) may still be protected there.</aside>
   ${WORLD_CLASSICS_REGIONS.map((r) => `<section id="${r.key}" class="wc-region${r.key === 'persian' ? ' wc-persian' : ''}">
     <div class="sec-head"><h2>${esc(r.en)} <span lang="bn" class="muted">${esc(r.bn)}</span></h2><span class="muted">${count(r.key)} books</span></div>
@@ -848,6 +870,55 @@ app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading�
   }));
 }
 
+// ---------- Famous Bangla books (বিখ্যাত বাংলা বই) ----------
+{
+  const N = (x) => x.replace(/[\s\-‐–—‌‍()।,.?!]/g, '').replace(/ড়/g, 'ড়').replace(/য়/g, 'য়');
+  const bnRank = (b) => ({ validated: 3, proofread: 2, scan: 1 }[b.status] || 0) + (b.work ? 2 : 0);
+  const authorsF = FAMOUS_BANGLA.map((a) => ({ ...a, works: a.works.map((w) => {
+    // The title must be the work's title, optionally followed by a volume, genre word, year or the author's name
+    // ("মেঘনাদবধ কাব্য (দ্বিতীয় খণ্ড)" is fine; "রাজা ও রাণী" is not "রাজা").
+    const OK_REST = /^(কাব্য|নাটক|কবিতাবলী|উপন্যাস|ইত্যাদি|প্রথম|দ্বিতীয়|তৃতীয়|চতুর্থ|পঞ্চম|ষষ্ঠ|সপ্তম|অষ্টম|নবম|দশম|খণ্ড|ভাগ|পর্ব|[০-৯0-9]|রবীন্দ্রনাথ|বঙ্কিম|শরৎ|ঈশ্বরচন্দ্র|অবনীন্দ্রনাথ|প্রবোধকুমার|সুকান্ত|মাইকেল|বিভূতিভূষণ|জীবনানন্দ|দ্বিজেন্দ্রলাল|দীনবন্ধু)/;
+    const fits = (b) => { const t = N(b.title), k = N(w.title); return t === k || (t.startsWith(k) && OK_REST.test(t.slice(k.length))); };
+    const hits = bnBooks.filter((b) => fits(b) && b.agents.some((g) => [].concat(a.match).some((m) => g.name.includes(m))));
+    const exact = (b) => (N(b.title) === N(w.title) ? 1 : 0);
+    hits.sort((x, y) => bnRank(y) - bnRank(x) || exact(y) - exact(x) || (x.year || '9999').localeCompare(y.year || '9999'));
+    const b = hits[0];
+    if (b) return { ...w, href: `/book/${b.slug}/`, kind: b.work && b.status !== 'scan' ? 'typed' : 'scan', year: b.year, editions: hits.length };
+    if (w.ia) return { ...w, href: `https://archive.org/details/${w.ia}`, kind: 'ia' };
+    return { ...w, kind: 'none' };
+  }) }));
+  const all = authorsF.flatMap((a) => a.works);
+  const n = (k) => all.filter((w) => w.kind === k).length;
+  for (const a of authorsF) for (const w of a.works) if (w.kind === 'ia') IA_SEARCH.push({ t: w.title, b: a.name, y: w.note || '', k: 'original Bangla edition', en: a.en, au: a.life, h: w.href });
+  const KIND = { typed: ['পূর্ণ পাঠ', 'Full text'], scan: ['স্ক্যান', 'Scan'], ia: ['Internet Archive ↗', 'Old scan'] };
+  const item = (w) => w.kind === 'none'
+    ? `<li class="fb-work fb-none"><span lang="bn">${esc(w.title)}</span> <span class="muted small">not yet free online</span></li>`
+    : `<li class="fb-work fb-${w.kind}"><a href="${w.href}"${w.kind === 'ia' ? ' rel="noopener external"' : ''} lang="bn">${esc(w.title)}</a> <span class="fb-tag" lang="${w.kind === 'ia' ? 'en' : 'bn'}">${KIND[w.kind][0]}</span>${w.editions > 1 ? ` <span class="muted small">${w.editions} editions</span>` : ''}${w.note ? ` <span class="muted small">${esc(w.note)}</span>` : ''}</li>`;
+  page('/famous-bangla-books/', layout({
+    pathname: '/famous-bangla-books/',
+    title: 'বিখ্যাত বাংলা বই: Famous Bangla books free to read | NIMONAS LIBRARY',
+    desc: `${all.length - n('none')} famous Bangla books free to read: Rabindranath, Bankim, Sarat Chandra, Bibhutibhushan, Jibanananda, Begum Rokeya, Mir Mosharraf Hossain, Sukumar Ray and more, from Bangla Wikisource and old library scans.`,
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Famous Bangla books', itemListElement: all.filter((w) => w.href).map((w, i) => ({ '@type': 'ListItem', position: i + 1, url: w.kind === 'ia' ? w.href : SITE + w.href, name: w.title })) }],
+    body: `<section class="hero fb-hero"><div class="wrap">
+  <p class="eyebrow">NIMONAS LIBRARY · CURATED</p>
+  <h1><span lang="bn">বিখ্যাত বাংলা বই</span> <small>Famous Bangla books</small></h1>
+  <p class="lead" lang="bn">রবীন্দ্রনাথ, বঙ্কিম, শরৎচন্দ্র থেকে বেগম রোকেয়া, জীবনানন্দ ও সুকুমার রায়: বাংলা সাহিত্যের শ্রেষ্ঠ বইগুলো, বিনামূল্যে।</p>
+  <p class="lead">${all.length - n('none')} of ${all.length} famous books by ${authorsF.length} great writers, free to read: <b>${n('typed')}</b> as full typed text, <b>${n('scan')}</b> as scans on Bangla Wikisource, and <b>${n('ia')}</b> as old library scans at Internet Archive.</p>
+  <nav class="chips fb-nav" aria-label="Writers">${authorsF.map((a, i) => `<a class="chip" href="#w${i}" lang="bn">${esc(a.name)}</a>`).join('')}</nav>
+</div></section>
+<div class="wrap fb-main">
+  ${adSlot('bangla')}
+  <aside class="notice"><b>Why these are free.</b> Every writer here died in 1965 or earlier, so their books are in the public domain in Bangladesh and India (60 years after the author's death). Kazi Nazrul Islam (died 1976) is not listed: his works are protected until 2037.</aside>
+  ${authorsF.map((a, i) => `<section id="w${i}" class="fb-author">
+    <div class="sec-head"><h2><span lang="bn">${esc(a.name)}</span> <small class="muted">${esc(a.en)} · ${esc(a.life)}</small></h2></div>
+    <ul class="plain fb-works">${a.works.map(item).join('')}</ul>
+  </section>`).join('')}
+  <p class="muted small">Matched against Bangla Wikisource (dump of ${esc(bnMeta.dump_date)}) and the Internet Archive catalogue, ${BUILT}. A book marked "not yet free online" has no public-domain copy we could find; volunteers at Bangla Wikisource add new books every month.</p>
+</div>`,
+  }));
+}
+write('data/archive-bn.json', JSON.stringify(IA_SEARCH));
+
 // ---------- Bangla magazines, newspapers and multi-volume series (Bangla Wikisource) ----------
 const PERIODICALS = bnMeta.periodicals || [];
 const PERIODICAL_ISSUES = PERIODICALS.reduce((n, x) => n + x.issues.length, 0);
@@ -858,6 +929,7 @@ page('/magazines/', layout({
   body: `<div class="wrap">${crumbs([['Home', '/'], ['Magazines & newspapers', null]])}
 <h1><span lang="bn">বাংলা পত্রপত্রিকা</span> <small>Magazines, newspapers &amp; series</small></h1>
 <p class="lead">${PERIODICAL_ISSUES.toLocaleString('en')} scanned issues of ${PERIODICALS.length} Bangla periodicals and multi-volume series, read free at Bangla Wikisource. Each issue opens the scan (or the typed text, where volunteers have finished it) on Wikisource.</p>
+${adSlot('bangla')}
 <div class="col-grid">${PERIODICALS.map((x) => `<a class="col-card" href="/magazines/${x.slug}/"><h2 lang="bn">${esc(x.title)}</h2><p>${yearsOf(x) ? esc(yearsOf(x)) : '&nbsp;'}</p><span>${x.issues.length.toLocaleString('en')} ${x.issues.length === 1 ? 'issue' : 'issues'}</span></a>`).join('')}</div>
 <p class="muted small">From the Bangla Wikisource dump of ${esc(bnMeta.dump_date)}. Bangla Wikisource accepts only public-domain or freely licensed material; the licence of each scan is on its file page there.</p></div>`,
 }));
@@ -936,9 +1008,42 @@ page('/about/report/', layout({
 <form class="form" data-report><label>Type <select name="type"><option value="copyright">Copyright concern</option><option value="metadata">Incorrect metadata</option><option value="broken">Broken link</option><option value="harmful">Harmful content</option><option value="suggest">Suggest a free resource</option></select></label>
 <label>Page or resource URL <input name="url" type="url"></label><label>Details <textarea name="details" required maxlength="4000" rows="6"></textarea></label><label>Your email (optional, so we can reply) <input name="email" type="email"></label><button class="btn-gold">Send</button><p data-msg aria-live="polite"></p></form></div>`,
 }));
+// ---------- advertise with us ----------
+page('/advertise/', layout({
+  pathname: '/advertise/',
+  title: 'Advertise on NIMONAS LIBRARY | বিজ্ঞাপন দিন',
+  desc: 'Advertise to readers of English and Bangla books on NIMONAS LIBRARY: banner spaces on the home page, on every book page and on Bangla pages. Direct bookings, no tracking.',
+  scripts: ['report.js'],
+  body: `<div class="wrap narrow prose">${crumbs([['Home', '/'], ['Advertise', null]])}
+<h1>Advertise with us <small lang="bn">বিজ্ঞাপন দিন</small></h1>
+<p class="lead">Reach readers of English and Bangla books, students and families in Bangladesh and around the world. NIMONAS LIBRARY has ${books.length.toLocaleString('en')} book pages, ${(55315).toLocaleString('en')} more on demand, the full Quran, and curated pages of famous Bangla and world classics.</p>
+<p lang="bn">বাংলা ও ইংরেজি বইয়ের পাঠক, ছাত্রছাত্রী ও পরিবারের কাছে পৌঁছান। নিচের যেকোনো জায়গায় আপনার ব্যানার দিতে পারেন।</p>
+<h2>Ad spaces <small lang="bn">বিজ্ঞাপনের জায়গা</small></h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Advertising spaces and sizes"><table class="wc-table ad-table"><thead><tr><th>Space</th><th>Where it appears</th><th>Size (desktop)</th><th>Size (mobile)</th><th>Status</th></tr></thead><tbody>
+${Object.entries(AD_SLOTS).map(([k, v]) => `<tr id="${k}"><td><b>${esc(k)}</b></td><td>${esc(v.where)}<br><span lang="bn" class="muted small">${esc(v.where_bn)}</span></td><td>${v.size.join(' × ')} px</td><td>${v.mobile ? v.mobile.join(' × ') + ' px' : 'not shown on phones'}</td><td>${adLive(k) ? 'Booked' : '<b>Available</b>'}</td></tr>`).join('')}
+</tbody></table></div>
+<h2>What we accept</h2>
+<ul>
+<li><b>Banner image and one link.</b> JPG, PNG, WebP or SVG, up to 150 KB, at the exact size above (send a separate mobile image for phones). We host the image ourselves.</li>
+<li><b>No tracking.</b> We do not run ad networks, tracking pixels or third-party scripts. Your link can carry your own campaign tag (for example <code>?utm_source=nimonas</code>) so you can count visits in your own analytics.</li>
+<li><b>Clearly labelled.</b> Every ad is marked “Advertisement · বিজ্ঞাপন” and its link is marked as sponsored.</li>
+<li><b>Suitable for families.</b> Good fits: books and publishers, education, courses, bookshops, apps, local businesses. We do not accept gambling, alcohol, tobacco, adult content, political or religious campaigns, get-rich schemes, or misleading claims.</li>
+<li><b>Quiet where it matters.</b> No ads ever appear on Quran and Islamic pages, inside the book reader, or on account pages.</li>
+</ul>
+<h2>Book a space <small lang="bn">যোগাযোগ করুন</small></h2>
+<p>Tell us which space you want, for how long, and a little about your business. We reply by email with prices and dates.</p>
+<form class="form" data-report>
+<input type="hidden" name="type" value="advertise">
+<label>Space you are interested in <select name="url">${Object.keys(AD_SLOTS).map((k) => `<option value="ad-space:${k}">${esc(k)}: ${esc(AD_SLOTS[k].where)}</option>`).join('')}<option value="ad-space:any">Not sure yet</option></select></label>
+<label>About your business and campaign <textarea name="details" required maxlength="4000" rows="5" placeholder="Business name, website, what you want to promote, preferred dates"></textarea></label>
+<label>Your email <input name="email" type="email" required></label>
+<button class="btn-gold">Send enquiry</button><p data-msg aria-live="polite"></p>
+</form>
+</div>`,
+}));
 page('/about/privacy/', layout({
   pathname: '/about/privacy/', title: 'Privacy | NIMONAS LIBRARY', desc: 'How NIMONAS LIBRARY handles your data.',
-  body: `<div class="wrap narrow prose">${crumbs([['Home', '/'], ['About', '/about/'], ['Privacy', null]])}<h1>Privacy</h1><ul><li>No advertising trackers and no third-party analytics scripts.</li><li>Without an account, your bookmarks, reading progress and settings stay in your browser's local storage.</li><li>With an account we store your email, a salted password hash, and the bookmarks, lists and progress you create. Your library is private to you.</li><li>Usage statistics (downloads, reads, searches) are counted without personal identifiers.</li><li>Recitation audio streams from EveryAyah.com and book covers load from Project Gutenberg; those sites receive your IP address when you load the files. Low-bandwidth mode turns covers off.</li></ul></div>`,
+  body: `<div class="wrap narrow prose">${crumbs([['Home', '/'], ['About', '/about/'], ['Privacy', null]])}<h1>Privacy</h1><ul><li>No advertising trackers and no third-party analytics scripts. Ads, where shown, are plain images hosted on this site with a link; they collect nothing about you.</li><li>Without an account, your bookmarks, reading progress and settings stay in your browser's local storage.</li><li>With an account we store your email, a salted password hash, and the bookmarks, lists and progress you create. Your library is private to you.</li><li>Usage statistics (downloads, reads, searches) are counted without personal identifiers.</li><li>Recitation audio streams from EveryAyah.com and book covers load from Project Gutenberg; those sites receive your IP address when you load the files. Low-bandwidth mode turns covers off.</li></ul></div>`,
 }));
 
 // ---------- home pages ----------
@@ -980,6 +1085,7 @@ for (const lang of ['en', 'bn', 'ar']) {
   </div>
 </section>
 <div class="wrap home-main">
+  ${lang === 'en' || lang === 'bn' ? adSlot('home-top') : ''}
   <section class="daily" data-daily>
     <article class="day-card islamic-card">
       <h2>${t.quranOfDay}</h2>
@@ -998,6 +1104,7 @@ for (const lang of ['en', 'bn', 'ar']) {
     <div class="sec-head"><h2>${t.collections}</h2><a href="/collections/">${t.exploreAll} →</a></div>
     ${homeShelves(lang)}
   </section>
+  ${lang === 'en' || lang === 'bn' ? adSlot('home-mid') : ''}
   <section>
     <div class="sec-head"><h2>${t.navJourneys}</h2><a href="/journeys/">${t.exploreAll} →</a></div>
     <div class="col-grid">${JOURNEYS.slice(0, 4).map((j) => `<a class="col-card" href="/journeys/${j.slug}/"><h3>${esc(j.title)}</h3><p>${esc(j.level)}</p><span>${j.steps.length} stages</span></a>`).join('')}</div>
@@ -1008,7 +1115,7 @@ for (const lang of ['en', 'bn', 'ar']) {
   </section>
   <section class="free-band">
     <div><h2>${t.navFree}</h2><p>${lang === 'bn' ? 'আমাদের লাইব্রেরিতে নেই? একবার খুঁজলেই ১৪টি বৈধ ফ্রি বইয়ের সাইটে একই বই খুঁজে দেখুন।' : lang === 'ar' ? 'لم تجده هنا؟ ابحث مرة واحدة في ١٤ موقعًا قانونيًا للكتب المجانية.' : 'Not in our library? Search 14 legal free-book websites at once.'}</p></div>
-    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a><a class="chip" href="/world-classics/">50 World Classics</a></div>
+    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a><a class="chip" href="/world-classics/">50 World Classics</a><a class="chip" href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a></div>
   </section>
   <p class="muted small">${t.honestCount}</p>
 </div>`,
