@@ -8,6 +8,7 @@ import { loadGutenberg, loadGutenbergText, loadWikisourceBn, CATEGORIES, langNam
 import { T, LANGS, num } from '../src/js/i18n.js';
 import { WORLD_CLASSICS, WORLD_CLASSICS_REGIONS, BANGLA_EDITIONS, BANGLA_SHELF } from './lib/world-classics.mjs';
 import { FAMOUS_BANGLA } from './lib/famous-bangla.mjs';
+import { MODERN_CLASSICS } from './lib/modern-classics.mjs';
 import { ARTICLE_SHELVES, NIMONAS_PATHS, NIMONAS_GUIDES, OFFICIAL_READING } from './lib/articles.mjs';
 import { AD_SLOTS, AD_DISCOUNTS } from './lib/ads.mjs';
 import { AB_SHELVES, loadAudiobooks, deathYears, clock } from './lib/audiobooks.mjs';
@@ -196,6 +197,7 @@ ${noindex ? '<meta name="robots" content="noindex, follow">' : ''}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#173d31">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="${asset('css/site.css')}">
 ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
@@ -205,12 +207,12 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
 <header class="site-header">
   <div class="wrap header-row">
     <a class="logo" href="${p}/" aria-label="${esc(t.brand)}">
-      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--green)"/><path d="M20 5.5c2.1 2.4 2.6 4.3 0 6.8c-2.6-2.5-2.1-4.4 0-6.8z" fill="var(--gold-2)"/><path d="M7 15.5c5-1.4 9.4-.9 13 1.8c3.6-2.7 8-3.2 13-1.8v15c-5-1.4-9.4-.9-13 1.8c-3.6-2.7-8-3.2-13-1.8z" fill="none" stroke="#f6efdc" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 17.3v15" stroke="var(--gold-2)" stroke-width="1.6"/></svg>
-      <span><b>NIMONAS</b><small>${lang === 'en' ? 'LIBRARY' : lang === 'bn' ? 'লাইব্রেরি' : 'مكتبة'}</small></span>
+      <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true" class="logo-mark"><defs><linearGradient id="nlBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f5543"/><stop offset="1" stop-color="#0e2a20"/></linearGradient><linearGradient id="nlGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc9b"/><stop offset=".55" stop-color="#d8ac52"/><stop offset="1" stop-color="#a97a2c"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#nlBg)"/><rect x="2.5" y="2.5" width="43" height="43" rx="9.8" fill="none" stroke="url(#nlGold)" stroke-opacity=".55" stroke-width=".8"/><path d="M12.5 39V23.5C12.5 16.5 18 12.2 24 8.8C30 12.2 35.5 16.5 35.5 23.5V39" fill="none" stroke="url(#nlGold)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M26.55 21.15L21.45 21.15L21.45 16.05L26.55 16.05ZM27.60 18.60L24.00 22.20L20.40 18.60L24.00 15.00Z" fill="url(#nlGold)"/><path d="M14.8 29.8c3.6-1 6.6-.55 9.2 1.3c2.6-1.85 5.6-2.3 9.2-1.3v8.2c-3.6-1-6.6-.55-9.2 1.3c-2.6-1.85-5.6-2.3-9.2-1.3z" fill="#fbf4e2"/><path d="M24 31.1V39.3" stroke="#c99a45" stroke-width="1.1"/><path d="M24 24.6v3M19.3 26.2l1.4 1.8M28.7 26.2l-1.4 1.8" stroke="url(#nlGold)" stroke-width="1.1" stroke-linecap="round"/></svg>
+      <span class="wordmark"><b>NIMONAS</b><small><i aria-hidden="true"></i>${lang === 'en' ? 'LIBRARY' : lang === 'bn' ? 'লাইব্রেরি' : 'مكتبة'}<i aria-hidden="true"></i></small></span>
     </a>
     <nav class="main-nav" aria-label="Main">
       <a href="${p}/quran/">${t.navQuran}</a>
-      <a href="/audiobooks/" class="nav-listen">🎧 ${lang === 'bn' ? 'অডিওবই' : lang === 'ar' ? 'كتب صوتية' : 'Audiobooks'}</a>
+      <a href="/audiobooks/" class="nav-listen">🎧 ${lang === 'bn' ? 'অডিওবুক' : lang === 'ar' ? 'كتب صوتية' : 'Audiobooks'}</a>
       <a href="/categories/">${t.navCategories}</a>
       <a href="/browse/">${t.navBrowse}</a>
       <a href="/journeys/">${t.navJourneys}</a>
@@ -248,9 +250,10 @@ ${body}
       <a href="/free-books-online/">${t.navFree}</a><br>
       <a href="/magazines/" lang="bn">পত্রপত্রিকা</a><br>
       <a href="/world-classics/">50 World Classics</a><br>
+      <a href="/modern-classics/">Modern Classics, now free</a><br>
       <a href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><br>
       <a href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a><br>
-      <a href="/audiobooks/">🎧 Free Audiobooks · <span lang="bn">অডিওবই</span></a><br>
+      <a href="/audiobooks/">🎧 Free Audiobooks · <span lang="bn">অডিওবুক</span></a><br>
       <a href="/journeys/">${t.navJourneys}</a><br>
       <a href="/about/">${t.navAbout}</a>
     </div>
@@ -957,6 +960,45 @@ const IA_SEARCH = []; // old scans at Internet Archive, added to the site search
   }));
 }
 
+// ---------- Modern Classics (1900–1930, free in the USA and in Bangladesh/India) ----------
+{
+  const pgAll = new Map([...pgBooks, ...longTail].map((b) => [String(b.source_id), b]));
+  const items = MODERN_CLASSICS.map((c) => {
+    const rec = pgAll.get(String(c.pg));
+    if (!rec) throw new Error('Modern Classics: Gutenberg number not in the catalogue: ' + c.pg);
+    return { ...c, rec, href: featuredPg.has(rec.source_id) ? `/book/${rec.slug}/` : `/ebook/${c.pg}/` };
+  });
+  const card = (c) => `<article class="wc-card">
+  <a class="wc-cover" href="${c.href}" tabindex="-1" aria-hidden="true">${cover(c.rec)}</a>
+  <div class="wc-body">
+    <h3><a href="${c.href}">${esc(c.title)}</a></h3>
+    <p class="wc-bn" lang="bn">${esc(c.bn)}</p>
+    <p class="wc-meta">${esc(c.author)} <span class="muted">· ${esc(c.nat)} · ${c.year} · d. ${c.died}</span></p>
+    <p class="wc-genre"><span class="chip">${esc(c.genre)}</span></p>
+    <p class="small">${esc(c.why)}</p>
+    <p class="wc-actions"><a class="btn-gold" href="${c.href}">Read free</a></p>
+  </div>
+</article>`;
+  page('/modern-classics/', layout({
+    pathname: '/modern-classics/',
+    title: `Modern Classics, now free: ${items.length} famous 20th-century books | আধুনিক ক্লাসিক | NIMONAS LIBRARY`,
+    desc: `Read free: The Great Gatsby, A Farewell to Arms, Mrs. Dalloway, The Maltese Falcon, Winnie-the-Pooh, The Prophet, Siddhartha and more famous books of 1900 to 1930, now out of copyright.`,
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Modern Classics', itemListElement: items.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + c.href, name: c.title })) }],
+    body: `<section class="hero wc-hero"><div class="wrap">
+  <p class="eyebrow">NIMONAS LIBRARY · NEWLY FREE</p>
+  <p class="hero-bn" lang="bn">আধুনিক ক্লাসিক: বিংশ শতকের বিখ্যাত বই, এখন সবার জন্য বিনামূল্যে</p>
+  <h1>Modern Classics, now free</h1>
+  <p class="lead">${items.length} of the most famous books of the 20th century. Each was published in 1930 or earlier and its author died in 1965 or earlier, so it is out of copyright in the USA <b>and</b> in Bangladesh and India.</p>
+</div></section>
+<div class="wrap wc-main">
+  ${adSlot('listing')}
+  <div class="wc-grid">${items.map(card).join('')}</div>
+  <aside class="notice"><b>Why not newer books?</b> Books stay under copyright for 60 years after the author's death in Bangladesh and India, and for 95 years after publication in the USA. Every year more famous books become free, and we add them here. <span lang="bn">নতুন বই কপিরাইটমুক্ত হলেই আমরা এখানে যোগ করব।</span></aside>
+  <p class="muted small">More: <a href="/world-classics/">50 World Classics</a> · <a href="/famous-bangla-books/">বিখ্যাত বাংলা বই</a> · <a href="/audiobooks/">Audiobooks</a></p>
+</div>`,
+  }));
+}
+
 // ---------- Famous Bangla books (বিখ্যাত বাংলা বই) ----------
 {
   const N = (x) => x.replace(/[\s\-‐–—‌‍()।,.?!]/g, '').replace(/ড়/g, 'ড়').replace(/য়/g, 'য়');
@@ -1083,13 +1125,13 @@ const abShelfName = (k, lang = 'en') => { const s = AB_SHELVES.find((x) => x.key
   const byShelf = AB_SHELVES.map((s) => ({ ...s, items: items.filter((x) => x.shelf === s.key) })).filter((s) => s.items.length);
   const hours = Math.round(items.reduce((a, x) => a + x.secs, 0) / 3600);
   const nCh = items.reduce((a, x) => a + x.chapters.length, 0);
-  for (const x of items) ARTICLE_SEARCH.push({ ty: 'Audiobook', t: x.title, s: `${x.author}${x.length ? ' · ' + x.length : ''} · free audiobook`, h: `/audiobooks/${x.slug}/`, k: `audiobook audio book listen অডিওবই অডিও শুনুন ${x.author} ${x.title_en || ''} ${x.author_en || ''} ${x.lang === 'bn' ? 'bangla bengali audio golpo বাংলা অডিও গল্প ' + BN_TITLE_ALIASES.filter(([rx]) => x.chapters.some((c) => rx.test(c.t)) || rx.test(x.title)).map(([, w]) => w).join(' ') + ' ' + (x.keywords || '') : ''} ${abShelfName(x.shelf)} ${abShelfName(x.shelf, 'bn')} ${x.subjects.join(' ')} ${TITLE_ALIASES.filter(([rx]) => rx.test(x.title)).map(([, w]) => w).join(' ')}` });
+  for (const x of items) ARTICLE_SEARCH.push({ ty: 'Audiobook', t: x.title, s: `${x.author}${x.length ? ' · ' + x.length : ''} · free audiobook`, h: `/audiobooks/${x.slug}/`, k: `audiobook audio book listen অডিওবই অডিওবুক অডিও শুনুন ${x.author} ${x.title_en || ''} ${x.author_en || ''} ${x.lang === 'bn' ? 'bangla bengali audio golpo বাংলা অডিও গল্প ' + BN_TITLE_ALIASES.filter(([rx]) => x.chapters.some((c) => rx.test(c.t)) || rx.test(x.title)).map(([, w]) => w).join(' ') + ' ' + (x.keywords || '') : ''} ${abShelfName(x.shelf)} ${abShelfName(x.shelf, 'bn')} ${x.subjects.join(' ')} ${TITLE_ALIASES.filter(([rx]) => rx.test(x.title)).map(([, w]) => w).join(' ')}` });
   const WHY = `<aside class="notice wc-why"><b>Why these are free.</b> The English recordings are from <a href="https://librivox.org/" rel="noopener external">LibriVox</a>, whose volunteers read public-domain books aloud and give their recordings to the public domain; the Bangla recordings are by narrators who released them to the public domain. The audio is hosted free by the <a href="https://archive.org/details/librivoxaudio" rel="noopener external">Internet Archive</a> and plays straight from there. We list only books whose authors died in ${1965} or earlier (or ancient and classic authors), so the books are out of copyright in Bangladesh and India as well as the USA. <span lang="bn">সব রেকর্ডিং স্বেচ্ছাসেবকদের পড়া, কপিরাইটমুক্ত বই থেকে; শুনতে কোনো টাকা লাগে না।</span></aside>`;
   // Bangla: LibriVox has no Bangla recordings, so we point to YouTube searches, only for public-domain classics
   // (authors who died in 1965 or earlier). Modern writers such as Humayun Ahmed are under copyright: no links.
   const ytQ = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
   const YT_BN = `<section id="bangla-youtube" class="wc-region yt-bn">
-    <div class="sec-head"><h2><span lang="bn">বাংলা অডিওবই</span> <small>Bangla audiobooks on YouTube</small></h2><span class="muted">public-domain classics</span></div>
+    <div class="sec-head"><h2><span lang="bn">ইউটিউবে আরও বাংলা অডিওবুক</span> <small>More Bangla audiobooks on YouTube</small></h2><span class="muted">public-domain classics</span></div>
     <p class="muted" lang="bn">কপিরাইটমুক্ত বিখ্যাত বাংলা বইয়ের পাঠ ইউটিউবে অনেকে করেছেন। নিচের প্রতিটি বোতাম ইউটিউবে সেই বইয়ের অডিও খোঁজে; পাঠগুলো অন্যদের তৈরি, আমরা প্রতিটি যাচাই করিনি। পড়তে চাইলে বইয়ের নামে চাপুন।</p>
     <div class="yt-authors">${FAMOUS_BANGLA.filter((a) => a.works.length >= 2).slice(0, 14).map((a) => `<div class="yt-author"><h3><span lang="bn">${esc(a.name)}</span> <small class="muted">${esc(a.en.replace(/ \(.*\)$/, ''))}</small></h3>
       <ul>${a.works.slice(0, 5).map((w) => `<li><span lang="bn">${esc(w.title)}</span> <a class="yt-link" href="${ytQ(`${w.title} ${a.name} অডিও গল্প`)}" rel="noopener external nofollow" target="_blank" aria-label="${esc(w.title)}: YouTube">▶ YouTube</a></li>`).join('')}</ul></div>`).join('')}</div>
@@ -1097,16 +1139,17 @@ const abShelfName = (k, lang = 'en') => { const s = AB_SHELVES.find((x) => x.key
   </section>`;
   page('/audiobooks/', layout({
     pathname: '/audiobooks/',
-    title: `Free Audiobooks: ${items.length} famous books to listen to | অডিওবই | NIMONAS LIBRARY`,
+    title: `Free Audiobooks: ${items.length} famous books to listen to | অডিওবুক | NIMONAS LIBRARY`,
     desc: `Listen free to ${items.length} of the world's most famous audiobooks, about ${num(hours)} hours: Sherlock Holmes, Pride and Prejudice, Moby Dick, The Art of War, Meditations, The Wealth of Nations and more. Public-domain LibriVox recordings, no sign-up.`,
     jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Free Audiobooks', itemListElement: items.slice(0, 100).map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/audiobooks/${x.slug}/`, name: x.title })) }],
     scripts: ['audiobook.js'],
     body: `<section class="hero wc-hero ab-hero"><div class="wrap">
   <p class="eyebrow">NIMONAS LIBRARY · LISTEN</p>
-  <p class="hero-bn" lang="bn">অডিওবই: বিশ্বসেরা বই, কানে শুনুন, বিনামূল্যে</p>
+  <p class="ab-display" lang="bn"><span>অডিওবুক</span> <em>শুনুন, বিনামূল্যে</em></p>
+  <p class="ab-invite" lang="bn">বিশ্বের প্রিয় বইগুলো, যত্নে পড়া কণ্ঠে। চায়ের কাপ হাতে, পথে যেতে যেতে, কিংবা ঘুমের আগে: যখন খুশি শুনুন।</p>
   <h1>Free Audiobooks</h1>
   <p class="lead"><b>${items.length}</b> of the world's most-loved books, read aloud: <b>${num(hours)}</b> hours in <b>${num(nCh)}</b> chapters. Press play: no sign-up, no app, no cost. We remember where you stopped.</p>
-  <nav class="chips wc-nav" aria-label="Shelves"><a class="chip" href="#bangla-youtube" lang="bn">বাংলা অডিও ▶</a>${byShelf.map((s) => `<a class="chip" href="#${s.key}">${esc(s.en)} <b>${s.items.length}</b></a>`).join('')}</nav>
+  <nav class="chips wc-nav" aria-label="Shelves">${byShelf.map((s) => `<a class="chip" href="#${s.key}">${esc(s.en)} <b>${s.items.length}</b></a>`).join('')}</nav>
   <p class="ab-continue" data-ab-continue hidden></p>
 </div></section>
 <div class="wrap wc-main">
@@ -1139,7 +1182,7 @@ ${crumbs([['Home', '/'], ['Audiobooks', '/audiobooks/'], [abShelfName(x.shelf), 
 <article class="book-detail ab-detail">
   <div class="bd-cover">${abCover(x, 'lg')}${adSlot('sidebar')}</div>
   <div class="bd-main">
-    <p class="eyebrow ab-eyebrow">🎧 Free audiobook · <span lang="bn">অডিওবই</span></p>
+    <p class="eyebrow ab-eyebrow">🎧 Free audiobook · <span lang="bn">অডিওবুক</span></p>
     <h1${x.lang === 'bn' ? ' lang="bn"' : ''}>${esc(x.title)}</h1>${x.title_en ? `\n    <p class="muted">${esc(x.title_en)}</p>` : ''}
     <p class="bd-authors"${x.lang === 'bn' ? ' lang="bn"' : ''}>${esc(x.author)}${x.author_en ? ` <span class="muted">· ${esc(x.author_en)}</span>` : x.died ? ` <span class="muted">(died ${x.died})</span>` : ''}</p>
     <p class="ab-facts">${x.reader ? `Read by <b>${esc(x.reader)}</b> · ` : ''}${x.chapters.length} chapter${x.chapters.length > 1 ? 's' : ''}${x.length ? ` · ${x.length}` : ''}</p>
@@ -1166,7 +1209,7 @@ ${crumbs([['Home', '/'], ['Audiobooks', '/audiobooks/'], [abShelfName(x.shelf), 
     <dl class="meta">
       <dt>Shelf</dt><dd><a href="/audiobooks/#${x.shelf}">${esc(abShelfName(x.shelf))}</a> <span lang="bn" class="muted">(${esc(abShelfName(x.shelf, 'bn'))})</span></dd>
       ${x.subjects.length ? `<dt>Subjects</dt><dd>${x.subjects.map(esc).join(', ')}</dd>` : ''}
-      <dt>Language</dt><dd>${x.lang === 'bn' ? 'Bangla <span lang="bn">(বাংলা)</span>' : 'English'}</dd>
+      <dt>Language</dt><dd>${x.lang === 'bn' ? 'Bangla <span lang="bn">(বাংলা)</span>' : x.lang === 'ar' ? 'Arabic <span lang="ar">(العربية)</span>' : 'English'}</dd>
       <dt>Rights</dt><dd>${x.rights ? esc(x.rights) : `<b>Public domain.</b> LibriVox recordings are dedicated to the public domain by their readers. The author ${x.died ? `died in ${x.died}` : 'is an ancient or classic author'}, so the book itself is out of copyright.`}</dd>
       <dt>Source</dt><dd><a href="https://archive.org/details/${encodeURIComponent(x.id)}" rel="noopener">Internet Archive: ${esc(x.id)}</a>. Audio streams from archive.org; NIMONAS does not host it.</dd>
     </dl>
@@ -1413,7 +1456,7 @@ for (const lang of ['en', 'bn', 'ar']) {
       <button class="btn-gold">${t.search}</button>
     </form>
     <p class="hero-hints">${['Islamic history', 'Darwin', 'Shakespeare', 'রবীন্দ্রনাথ', 'Al-Fatihah', 'শরৎচন্দ্র', 'children', 'economics'].map((q) => `<a href="/search/?q=${encodeURIComponent(q)}">${esc(q)}</a>`).join('')}</p>
-    <p class="hero-listen"><a href="/audiobooks/">🎧 <b>${lang === 'bn' ? `বিনামূল্যে ${num(AUDIO.items.length, lang)}টি অডিওবই শুনুন` : lang === 'ar' ? `استمع مجانًا إلى ${num(AUDIO.items.length, lang)} كتابًا صوتيًا` : `Listen free: ${num(AUDIO.items.length)} audiobooks`}</b> <span aria-hidden="true">→</span></a></p>
+    <p class="hero-listen"><a href="/audiobooks/">🎧 <b>${lang === 'bn' ? `অডিওবুক : শুনুন, বিনামূল্যে · ${num(AUDIO.items.length, lang)}টি বই` : lang === 'ar' ? `استمع مجانًا إلى ${num(AUDIO.items.length, lang)} كتابًا صوتيًا` : `Listen free: ${num(AUDIO.items.length)} audiobooks`}</b> <span aria-hidden="true">→</span></a></p>
     <ul class="stats" aria-label="${t.honestCount}">
       <li><b>${num(TOTAL, lang)}</b> ${lang === 'en' ? 'free books in English & Bangla' : lang === 'bn' ? 'ইংরেজি ও বাংলা ফ্রি বই' : 'كتابًا مجانيًا بالإنجليزية والبنغالية'}</li>
       <li><b>${num(authors.size, lang)}</b> ${lang === 'en' ? 'authors & translators' : lang === 'bn' ? 'লেখক ও অনুবাদক' : 'مؤلفًا ومترجمًا'}</li>
@@ -1433,8 +1476,8 @@ for (const lang of ['en', 'bn', 'ar']) {
 </section>
 <div class="wrap">
   <section class="ab-band ab-band-top">
-    <div class="sec-head"><h2>🎧 ${lang === 'bn' ? 'অডিওবই' : lang === 'ar' ? 'كتب صوتية مجانية' : 'Free Audiobooks'} <span lang="bn" class="muted">${lang === 'bn' ? 'Free Audiobooks' : 'অডিওবই'}</span></h2><a href="/audiobooks/">${t.exploreAll} →</a></div>
-    <p class="muted">${lang === 'bn' ? `বিশ্বের সবচেয়ে প্রিয় ${AUDIO.items.length}টি বই, কানে শুনুন: বিনামূল্যে, সাইন-আপ ছাড়াই।` : lang === 'ar' ? `${AUDIO.items.length} من أشهر كتب العالم مسموعة، مجانًا وبلا تسجيل.` : `${AUDIO.items.length} of the world's most-loved books, read aloud. Free, no sign-up: press play.`}</p>
+    <div class="sec-head"><h2>🎧 ${lang === 'bn' ? 'অডিওবুক : শুনুন, বিনামূল্যে' : lang === 'ar' ? 'كتب صوتية مجانية' : 'Free Audiobooks'} <span lang="bn" class="muted">${lang === 'bn' ? 'Free Audiobooks' : 'অডিওবুক'}</span></h2><a href="/audiobooks/">${t.exploreAll} →</a></div>
+    <p class="muted">${lang === 'bn' ? `বিশ্বের প্রিয় ${num(AUDIO.items.length, lang)}টি বই, যত্নে পড়া, আপনার জন্য। যখন খুশি, যেখানে খুশি শুনুন; কোনো সাইন-আপ নেই, কোনো খরচ নেই।` : lang === 'ar' ? `${AUDIO.items.length} من أشهر كتب العالم مسموعة، مجانًا وبلا تسجيل.` : `${AUDIO.items.length} of the world's most-loved books, read aloud. Free, no sign-up: press play.`}</p>
     <div class="shelf">${AUDIO.items.slice(0, 10).map(abCard).join('')}</div>
   </section>
 </div>
@@ -1475,7 +1518,7 @@ for (const lang of ['en', 'bn', 'ar']) {
   </section>
   <section class="free-band">
     <div><h2>${t.navFree}</h2><p>${lang === 'bn' ? 'আমাদের লাইব্রেরিতে নেই? একবার খুঁজলেই ১৪টি বৈধ ফ্রি বইয়ের সাইটে একই বই খুঁজে দেখুন।' : lang === 'ar' ? 'لم تجده هنا؟ ابحث مرة واحدة في ١٤ موقعًا قانونيًا للكتب المجانية.' : 'Not in our library? Search 14 legal free-book websites at once.'}</p></div>
-    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a><a class="chip" href="/world-classics/">50 World Classics</a><a class="chip" href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><a class="chip" href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a></div>
+    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a><a class="chip" href="/modern-classics/">Modern Classics · <span lang="bn">আধুনিক ক্লাসিক</span></a><a class="chip" href="/world-classics/">50 World Classics</a><a class="chip" href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><a class="chip" href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a></div>
   </section>
   <a class="iqra" href="${p}/quran/96/">
     <span class="iqra-ar" lang="ar" dir="rtl">${esc(IQRA.ar)}</span>
@@ -1548,7 +1591,7 @@ write('_headers', `/*
 // no third-party analytics, and the CSP would block it anyway, leaving a console error for every visitor).
 // Instant page loads: browsers that support it prefetch a link when the visitor hovers or presses on it.
 write('speculation-rules.json', JSON.stringify({ prefetch: [{ source: 'document', where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/api/*', '/account/*', '/admin/*', '/read/*', '/*\\?*'] } }, { not: { selector_matches: '[rel~=nofollow], [download]' } }] }, eagerness: 'moderate' }] }));
-write('manifest.webmanifest', JSON.stringify({ name: 'NIMONAS LIBRARY', short_name: 'NIMONAS', start_url: '/', display: 'standalone', background_color: '#f6f1e6', theme_color: '#173d31', icons: [{ src: '/assets/img/favicon.svg', sizes: 'any', type: 'image/svg+xml' }] }));
+write('manifest.webmanifest', JSON.stringify({ name: 'NIMONAS LIBRARY', short_name: 'NIMONAS', start_url: '/', display: 'standalone', background_color: '#f6f1e6', theme_color: '#173d31', icons: [{ src: '/assets/img/favicon.svg', sizes: 'any', type: 'image/svg+xml' }, { src: '/assets/img/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/assets/img/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }));
 
 // ---------- assets ----------
 cpSync(path.join(root, 'src', 'css'), path.join(out, 'assets', BUILD_ID, 'css'), { recursive: true });

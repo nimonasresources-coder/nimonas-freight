@@ -23,7 +23,7 @@ const SYN = {
   mathematics: ['math', 'maths', 'geometry', 'arithmetic', 'algebra', 'গণিত', 'رياضيات'],
 };
 Object.assign(SYN, {
-  audiobook: ['audiobooks', 'audio', 'listen', 'অডিওবই', 'অডিও', 'শুনুন', 'كتب صوتية'],
+  audiobook: ['audiobooks', 'audio', 'listen', 'অডিওবই', 'অডিওবুক', 'অডিও', 'শুনুন', 'كتب صوتية'],
   novel: ['fiction', 'novels', 'উপন্যাস', 'upanyas', 'uponnash'],
   poetry: ['poems', 'verse', 'কবিতা', 'kobita', 'kabita', 'شعر'],
   story: ['stories', 'golpo', 'galpa', 'গল্প'],

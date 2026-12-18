@@ -138,5 +138,10 @@ async function worker() {
 await Promise.all(Array.from({ length: 8 }, worker));
 out.sort((a, b) => b.downloads - a.downloads);
 const final = out.slice(0, WANT + 80);
+// Keep the recordings added by hand (scripts/add-audiobooks.mjs).
+try {
+  const prev = JSON.parse((await import('node:fs')).readFileSync(OUT, 'utf8')).items.filter((x) => x.pinned && !final.some((y) => y.id === x.id));
+  final.push(...prev);
+} catch {}
 writeFileSync(OUT, JSON.stringify({ fetched_at: new Date().toISOString(), source: 'https://archive.org/details/librivoxaudio', items: final }));
 console.log(`wrote ${final.length} audiobooks, ${final.reduce((a, b) => a + b.chapters.length, 0)} chapters`);

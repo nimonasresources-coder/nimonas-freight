@@ -238,3 +238,11 @@ list on /advertise/#halal). The build fails unless each booked ad in `scripts/li
 - `loadAudiobooks` keeps the 650 most-listened recordings, and past that only famous writers or famous titles (`FAMOUS` in `scripts/lib/audiobooks.mjs`), so the list stays "famous and popular".
 - `data/bangla_audiobooks.json`: hand-checked Bangla recordings on the Internet Archive (narrator released them under the Public Domain Mark, author died 60+ years ago). Currently Chander Pahar and five stories (Kabuliwala, Heshoram Hushiarer Diary, Dashur Kirti, Drighangchu, Porosh Pathor). Stories in the same item by authors still under copyright are left out. Before adding more, check both the recording's licence and the author's death year.
 - New shelves: "Bangla & Bengal" (first) and "Islam & the Muslim World".
+
+## Brand, Modern Classics, Islamic audiobooks
+
+- Logo: "the Arch of Knowledge": a golden pointed arch with an open book and an eight-pointed star, on deep green (`src/img/favicon.svg`, inlined in the header). Wordmark: NIMONAS in Literata with LIBRARY between gold hairlines. `src/img/og.png` and `icon-192/512.png` are rendered from the same SVG.
+- Audiobook wording in Bangla: "অডিওবুক : শুনুন, বিনামূল্যে" (search also accepts অডিওবই).
+- `/modern-classics/` (`scripts/lib/modern-classics.mjs`): famous books of 1900–1930 whose authors died in 1965 or earlier: free in the USA and in Bangladesh/India. Add a book each January as more become free; never add one whose author or translator died after 1965 (e.g. Christie, Remarque, Forster).
+- `scripts/add-audiobooks.mjs id ...` adds hand-picked LibriVox recordings, marked `pinned` (always listed, kept by the fetcher). Used for the Islam shelf: al-Ghazali's Confessions, Ameer Ali's The Spirit of Islam, Ibn Tufayl's Hayy ibn Yaqzan, al-Mawardi (Arabic), Saadi, the Ajurrumiyyah. The LibriVox "Holy Koran" (Shakir translation) is left out: its copyright is unclear; Pickthall's translation is listed.
+- `FAMOUS_BANGLA` now covers more of Rabindranath, Sarat Chandra, Bankim and Bibhutibhushan, using Digital Library of India scans at the Internet Archive where Wikisource has no copy.

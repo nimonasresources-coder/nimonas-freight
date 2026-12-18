@@ -693,3 +693,32 @@ html.dark .subcat-nav { background: var(--bg, #0d1a15); }
 .yt-author li:first-child{border-top:0}
 .yt-link{font-size:.8rem;white-space:nowrap;padding:.15rem .55rem;border-radius:99px;background:#c4302b;color:#fff!important;text-decoration:none}
 .yt-link:hover{filter:brightness(1.1)}
+
+/* Brand: the Arch of Knowledge mark + serif wordmark */
+.logo { gap: 12px; }
+.logo .logo-mark { flex: none; filter: drop-shadow(0 3px 8px rgba(14,42,32,.22)); transition: transform .35s ease; }
+.logo:hover .logo-mark { transform: translateY(-1px) scale(1.04); }
+.logo .wordmark { display: flex; flex-direction: column; align-items: stretch; line-height: 1; }
+.logo .wordmark b { font: 600 1.42rem/1 var(--serif); letter-spacing: .2em; margin-right: -.2em; color: var(--green); }
+html.dark .logo .wordmark b { color: #f3e7c6; }
+.logo .wordmark small { display: flex; align-items: center; gap: .5em; margin-top: 5px; font: 600 .64rem/1 var(--sans); letter-spacing: .42em; color: var(--gold); }
+.logo .wordmark small i { flex: 1; height: 1px; min-width: 10px; background: linear-gradient(90deg, transparent, var(--gold-2), var(--gold)); }
+.logo .wordmark small i:last-child { background: linear-gradient(90deg, var(--gold), var(--gold-2), transparent); }
+html[lang="bn"] .logo .wordmark small, html[lang="ar"] .logo .wordmark small { letter-spacing: .12em; font-size: .78rem; }
+@media (max-width: 720px) {
+  .logo .logo-mark { width: 36px; height: 36px; }
+  .logo .wordmark b { font-size: 1.12rem; letter-spacing: .16em; margin-right: -.16em; }
+  .logo .wordmark small { display: flex; font-size: .54rem; letter-spacing: .34em; margin-top: 4px; }
+}
+.hero .hero-brand { font: 600 clamp(1.15rem, 2vw, 1.6rem)/1.1 var(--serif); letter-spacing: .3em; text-transform: uppercase;
+  background: linear-gradient(100deg, #f6e3ad 0%, #e0bd6e 40%, #b8893a 70%, #f1d896 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  display: inline-flex; align-items: center; gap: .7em; }
+.hero .hero-brand::before { content: ''; width: 34px; height: 1px; background: linear-gradient(90deg, transparent, #e0bd6e); }
+html[lang="bn"] .hero .hero-brand, html[lang="ar"] .hero .hero-brand { letter-spacing: .04em; }
+.ab-invite { font: 400 clamp(1rem,1.6vw,1.2rem)/1.7 var(--serif); color: #efe4c8; max-width: 46em; margin: .2em 0 1em; }
+.ab-display { margin: .25em 0 .15em; font-family: 'Noto Sans Bengali', var(--serif); line-height: 1.15; display: flex; flex-wrap: wrap; align-items: baseline; gap: .1em .5em; }
+.ab-display span { font-size: clamp(2.2rem, 4.6vw, 3.6rem); font-weight: 600;
+  background: linear-gradient(100deg, #f6e3ad, #e0bd6e 45%, #b8893a 75%, #f1d896); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ab-display em { font-style: normal; font-size: clamp(1.2rem, 2.3vw, 1.75rem); color: #f3ead2; font-weight: 400; }
+.ab-display span::after { content: ' ·'; color: #e0bd6e; -webkit-text-fill-color: #e0bd6e; }
+.ab-hero h1 { font-size: clamp(1.5rem, 2.6vw, 2.1rem); opacity: .92; }

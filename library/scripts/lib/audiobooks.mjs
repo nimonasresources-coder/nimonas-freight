@@ -6,10 +6,10 @@ import { slugify } from './catalog.mjs';
 
 // Shelves, checked in this order: each audiobook sits on the first shelf it fits.
 export const AB_SHELVES = [
-  { key: 'bangla', en: 'Bangla & Bengal', bn: 'বাংলা অডিওবই ও বাংলার লেখক', ar: 'البنغالية',
+  { key: 'bangla', en: 'Bangla & Bengal', bn: 'বাংলা অডিওবুক ও বাংলার লেখক', ar: 'البنغالية',
     rx: /tagore|sarojini|toru dutt|bengal|rokeya/ },
   { key: 'islam', en: 'Islam & the Muslim World', bn: 'ইসলাম ও মুসলিম বিশ্ব', ar: 'الإسلام والعالم الإسلامي',
-    rx: /koran|quran|ibn bat|alhambra|hajji baba|saladin|gulistan|saadi|\brumi\b|moors/ },
+    rx: /koran|quran|ibn bat|alhambra|hajji baba|saladin|gulistan|saadi|sa'di|\brumi\b|moors|ghazal|spirit of islam|hayy ibn|mawardi|adab al|ajurrum/ },
   { key: 'business', en: 'Business, Money & Success', bn: 'ব্যবসা, অর্থ ও সাফল্য', ar: 'التجارة والمال والنجاح',
     rx: /econom|wealth|money|business|success|self-?help|advice|thrift|getting rich|public speaking|salesman|acres of diamonds|way to wealth|poor richard|efficiency|personal development|leisure class|as a man thinketh|science of being|game of life|analyze people|majesty of calmness|twenty-four hours|\bmemory\b|influence of sea power/ },
   { key: 'science', en: 'Science & Discovery', bn: 'বিজ্ঞান ও আবিষ্কার', ar: 'العلوم والاكتشاف',
@@ -84,7 +84,7 @@ export function loadAudiobooks(file, deaths = new Map(), extraFile = null) {
   const slugs = new Set();
   const items = [];
   for (const [rank, x] of raw.items.entries()) {
-    if (!x.extra && rank - extra.length >= TOP && !FAMOUS.test(`${x.creator} ${x.title}`.toLowerCase())) continue;
+    if (!x.extra && !x.pinned && rank - extra.length >= TOP && !FAMOUS.test(`${x.creator} ${x.title}`.toLowerCase())) continue;
     const text = `${x.title} ${x.creator} ${x.subjects.join(' ')}`.toLowerCase();
     if (LEAVE_OUT.test(text)) continue;
     const author = x.creator.split(/;| tr\.| transl| translated|, ed\./i)[0].replace(/\s*\(.*$/, '').replace(/,\s*$/, '').trim() || 'Anonymous';
