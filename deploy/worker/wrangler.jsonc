@@ -1,0 +1,15 @@
+// Separate Cloudflare Worker that serves ONLY nimonaslibrary.com/app/ (the web app).
+// The rest of the website (Pages project nimonas-world-library) is untouched.
+// Deploy: bash deploy/worker/deploy.sh   |   Remove: delete the Worker "nimonas-library-app" in the dashboard.
+{
+  "name": "nimonas-library-app",
+  "compatibility_date": "2026-12-01",
+  "account_id": "cae3eb58bbf7988a84112e30e4751fbe",
+  "workers_dev": false,
+  "main": "dist/worker.js",
+  "send_metrics": false,
+  "routes": [
+    { "pattern": "nimonaslibrary.com/app", "zone_name": "nimonaslibrary.com" },
+    { "pattern": "nimonaslibrary.com/app/*", "zone_name": "nimonaslibrary.com" }
+  ]
+}

@@ -40,3 +40,9 @@ If the site has a Content-Security-Policy, allow `img-src https://www.gutenberg.
 node tools/dev-server.cjs <folder with a copy of /data and /assets/fonts> 8080
 # open http://localhost:8080/app/
 ```
+
+## How it is deployed (live)
+The app runs as a separate Cloudflare Worker, **`nimonas-library-app`**. It answers only `nimonaslibrary.com/app` and `nimonaslibrary.com/app/*`.
+The website itself (Pages project `nimonas-world-library`) is not changed.
+- Update after editing `app/`: `CLOUDFLARE_API_TOKEN=<token> bash deploy/worker/deploy.sh`. This bundles `app/` into one script and deploys it.
+- Remove completely: Cloudflare dashboard → Workers & Pages → `nimonas-library-app` → delete. `/app/` then goes back to the site's 404.
