@@ -734,6 +734,12 @@ app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading�
   const shelf = BANGLA_SHELF.map((g) => ({ ...g, books: g.books.map((bk) => ({ ...bk, items: bk.items.map((x) => {
     return bnLink(x);
   }) })) }));
+  // Internet Archive scans also go into the site search (data/archive-bn.json).
+  const iaDocs = [
+    ...items.flatMap((c) => c.bnEd.filter((x) => x.ia).map((x) => [x, c.title, c.author])),
+    ...shelf.flatMap((g) => g.books.flatMap((bk) => bk.items.filter((x) => x.ia).map((x) => [x, bk.en, bk.author]))),
+  ].map(([x, en, au]) => ({ t: x.title, b: x.by, y: x.year, k: x.kind, en, au, h: x.href }));
+  write('data/archive-bn.json', JSON.stringify(iaDocs));
   const xa = (x) => (x.ext ? ' rel="noopener external"' : '');
   const src = (x) => (x.ext ? ' <span class="wc-src">Internet Archive ↗</span>' : '');
   const edLi = (x) => `<li><a href="${x.href}"${xa(x)} lang="bn">${esc(x.title)}</a>${src(x)} <span lang="bn">${esc(x.by)}</span> <span class="muted small">· ${esc(x.year)} · ${esc(x.kind)}${x.died ? ` · translator d. ${esc(x.died)}` : ''}</span>${x.caution ? ` <span class="wc-caution small">${esc(x.caution)}</span>` : ''}</li>`;

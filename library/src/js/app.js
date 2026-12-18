@@ -59,7 +59,7 @@ document.querySelectorAll('input[data-suggest]').forEach((input) => {
       list.style.left = r.left + scrollX + 'px';
       list.style.top = r.bottom + scrollY + 'px';
       list.style.width = Math.max(r.width, 320) + 'px';
-      list.innerHTML = res.map((d) => `<li><a role="option" href="${d.href}"><span class="kind">${d.type}</span>${esc(d.title)}<br><small class="muted">${esc(d.sub)}</small></a></li>`).join('');
+      list.innerHTML = res.map((d) => `<li><a role="option" href="${d.href}"${d.ext ? ' rel="noopener external"' : ''}><span class="kind">${d.type}</span>${esc(d.title)}<br><small class="muted">${esc(d.sub)}</small></a></li>`).join('');
       document.body.append(list);
     }, 120);
   });
