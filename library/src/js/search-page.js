@@ -1,4 +1,4 @@
-import { search, searchFull } from './search.js';
+import { search, searchFull } from './search-client.js';
 import { esc } from './app.js';
 const form = document.querySelector('[data-search-page]');
 const out = document.querySelector('[data-search-results]');

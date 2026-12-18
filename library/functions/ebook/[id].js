@@ -1,7 +1,8 @@
 // On-demand book pages for the full Project Gutenberg English catalogue: /ebook/<id>/
 // Data comes from static shards built by scripts/build.mjs (dist/data/eb/*). Only facts from
 // Project Gutenberg's catalogue are shown; files are linked at gutenberg.org, never rehosted.
-let shell, meta;
+// The page shell and meta are read on every request (cheap, from static assets) so a page never
+// references the hashed CSS/JS of an older build.
 const shards = new Map();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ROLE = { author: '', translator: 'translator', editor: 'editor', illustrator: 'illustrator', contributor: 'contributor' };
@@ -13,8 +14,7 @@ export async function onRequestGet({ params, request, env }) {
   const notFound = async () => { const r = await asset('/404.html'); return new Response(r.body, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } }); };
   if (!/^\d{1,6}$/.test(id)) return notFound();
   if (!url.pathname.endsWith('/')) return Response.redirect(`${url.origin}/ebook/${id}/`, 301);
-  meta ||= await (await asset('/data/eb/meta.json')).json();
-  shell ||= await (await asset('/data/eb/template.html')).text();
+  const [meta, shell] = await Promise.all([asset('/data/eb/meta.json').then((r) => r.json()), asset('/data/eb/template.html').then((r) => r.text())]);
   const n = Number(id) % meta.shards;
   if (!shards.has(n)) shards.set(n, await (await asset(`/data/eb/${n}.json`)).json());
   const b = shards.get(n)[id];
@@ -42,7 +42,7 @@ export async function onRequestGet({ params, request, env }) {
   const body = `<div class="wrap">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/category/${esc(b.c[0])}/">${esc(cat.en)}</a></li><li><span aria-current="page">${esc(short)}</span></li></ol></nav>
 <article class="book-detail">
-  <div class="bd-cover"><div class="cover lg" style="--h:${hue}" aria-hidden="true">${isText ? `<img alt="" loading="lazy" decoding="async" data-cover src="https://www.gutenberg.org/cache/epub/${id}/pg${id}.cover.medium.jpg">` : ''}<span class="cover-t">${esc(short.slice(0, 60))}</span><span class="cover-a">${esc(lead ? lead[0] : '')}</span></div></div>
+  <div class="bd-cover"><div class="cover lg" style="--h:${hue}" aria-hidden="true">${isText ? `<img alt="" fetchpriority="high" decoding="async" data-cover src="https://www.gutenberg.org/cache/epub/${id}/pg${id}.cover.medium.jpg">` : ''}<span class="cover-t">${esc(short.slice(0, 60))}</span><span class="cover-a">${esc(lead ? lead[0] : '')}</span></div></div>
   <div class="bd-main">
     <h1>${esc(b.t)}</h1>
     <p class="bd-authors">${people}</p>
@@ -51,7 +51,7 @@ export async function onRequestGet({ params, request, env }) {
     <dl class="meta">
       <dt>Language</dt><dd>${b.l.map((x) => (x === 'en' ? 'English' : esc(x))).join(', ')}</dd>
       <dt>Subjects</dt><dd>${b.s.map((s) => `<a href="/search/?q=${encodeURIComponent(s.split(' -- ')[0])}">${esc(s)}</a>`).join('<br>') || '—'}</dd>
-      <dt>Categories</dt><dd>${b.c.map((c) => `<a href="/category/${esc(c)}/">${esc((meta.categories[c] || { en: c }).en)}</a>`).join(', ')}</dd>
+      <dt>Categories</dt><dd>${b.c.map((c) => `<a href="${c === 'quran-islamic' ? '/quran/' : `/category/${esc(c)}/`}">${esc((meta.categories[c] || { en: c }).en)}</a>`).join(', ')}</dd>
       ${b.lc.length ? `<dt>LoC classification</dt><dd>${esc(b.lc.join(', '))}</dd>` : ''}
       <dt>Released on Project Gutenberg</dt><dd>${esc(b.i || '—')} <span class="muted small">(digital release date, not first publication)</span></dd>
       ${b.p ? `<dt>Downloads</dt><dd>${Number(b.p).toLocaleString('en')} <span class="muted small">in the last 30 days on gutenberg.org, as published by Project Gutenberg on ${esc(meta.popularity_fetched)}</span></dd>` : ''}

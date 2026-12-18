@@ -93,6 +93,7 @@ const authors = new Map();
 for (const b of books) for (const a of b.agents) {
   if (!authors.has(a.slug)) authors.set(a.slug, { ...a, works: [] });
   if (a.ws) authors.get(a.slug).ws = true;
+  if (a.oldSlug) authors.get(a.slug).oldSlug = a.oldSlug;
   authors.get(a.slug).works.push({ id: b.id, role: a.role });
 }
 // People with 2+ records get their own page; the rest link to a search for their name (keeps the site under the host's file limit).
@@ -115,6 +116,9 @@ const extLink = (u, label) => `<a href="${esc(u)}" rel="noopener external" targe
 function layout({ lang = 'en', title, desc, pathname, alternates, body, noindex = false, jsonld = [], scripts = [], bodyClass = '' }) {
   const t = T[lang], L = LANGS[lang];
   const canonical = SITE + pathname;
+  // Pages with a lot of Bangla text preload the Bangla font, so text does not jump when it arrives.
+  const bnHeavy = lang === 'bn' || (String(body).match(/[\u0980-\u09FF]/g) || []).length > 300;
+  const fontPreload = bnHeavy ? '\n<link rel="preload" href="/assets/fonts/noto-sans-bengali-bengali-400-normal.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="preload" href="/assets/fonts/noto-sans-bengali-bengali-600-normal.woff2" as="font" type="font/woff2" crossorigin>' : '';
   const alt = alternates || { [lang]: pathname };
   const p = L.prefix;
   const langLinks = Object.keys(LANGS).map((l) => {
@@ -128,6 +132,9 @@ function layout({ lang = 'en', title, desc, pathname, alternates, body, noindex 
 <meta charset="utf-8">
 <script src="/host-redirect.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/literata-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>${fontPreload}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${canonical}">
@@ -163,7 +170,7 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
       <a href="/explorer/">${t.navExplorer}</a>
       <a href="/free-books-online/">${t.navFree}</a>
     </nav>
-    <form class="header-search" action="/search/" role="search">
+    <form class="header-search" action="/search/" role="search" aria-label="${t.search} (header)">
       <label class="sr" for="hq">${t.search}</label>
       <input id="hq" name="q" type="search" placeholder="${esc(t.search)}…" autocomplete="off" data-suggest>
     </form>
@@ -217,7 +224,7 @@ ${scripts.map((s) => `<script type="module" src="${asset('js/' + s)}"></script>`
 const cover = (b, size = '') => {
   const a = b.agents.find((x) => x.role === 'author') || b.agents[0];
   const bn = b.languages.includes('bn') ? ' lang="bn"' : '';
-  return `<div class="cover ${size}${bn ? ' cover-bn' : ''}" style="--h:${b.hue}" aria-hidden="true">${b.cover ? `<img alt="" loading="lazy" decoding="async" data-cover src="${b.cover}">` : ''}<span class="cover-t"${bn}>${esc(b.title.split(':')[0].slice(0, 60))}</span><span class="cover-a"${bn}>${esc(a ? a.name : '')}</span></div>`;
+  return `<div class="cover ${size}${bn ? ' cover-bn' : ''}" style="--h:${b.hue}" aria-hidden="true">${b.cover ? `<img alt="" ${size === 'lg' ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" data-cover src="${b.cover}">` : ''}<span class="cover-t"${bn}>${esc(b.title.split(':')[0].slice(0, 60))}</span><span class="cover-a"${bn}>${esc(a ? a.name : '')}</span></div>`;
 };
 const bookCard = (b) => {
   const a = b.agents.filter((x) => x.role === 'author').map((x) => x.name).join(', ') || 'Anonymous';
@@ -419,7 +426,7 @@ ${ayahHtml}
 }
 
 // ---------- Islamic hub sub-pages ----------
-page('/islamic/', `<!doctype html><meta http-equiv="refresh" content="0;url=/quran/"><link rel="canonical" href="${SITE}/quran/">`);
+page('/islamic/', `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Quran &amp; Islamic Knowledge | NIMONAS LIBRARY</title><meta name="description" content="Quran and Islamic knowledge at NIMONAS LIBRARY."><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=/quran/"><link rel="canonical" href="${SITE}/quran/"></head><body><h1><a href="/quran/">Quran &amp; Islamic Knowledge</a></h1></body></html>`);
 page('/islamic/hadith/', layout({
   pathname: '/islamic/hadith/', bodyClass: 'islamic',
   title: 'Hadith Library: the major collections | NIMONAS LIBRARY',
@@ -475,6 +482,38 @@ const otherEditions = (b) => {
   return `<section class="other-eds"><h2>Find other free editions</h2><p class="muted small">Search these legal free libraries for other editions, audiobooks or scans of this title. Results are on their sites; availability varies. <a href="/free-books-online/">More free-book websites →</a></p><p class="chips">${sites.map((x) => `<a class="chip" href="${x.search(q)}" rel="noopener external nofollow">${esc(x.name)} ↗</a>`).join('')}</p></section>`;
 };
 const ROLE_LABEL = { author: '', translator: 'translator', editor: 'editor', illustrator: 'illustrator', contributor: 'contributor' };
+// Unique page titles: editions that share a short title and author get a distinguishing detail.
+const pageName = new Map();
+{
+  const by = (b) => (b.agents[0] ? (b.origin === 'bnws' ? ' – ' : ' by ') + b.agents[0].name : '');
+  const steps = [
+    (b) => b.title.split(':')[0] + by(b),
+    (b) => (b.origin === 'bnws' ? b.title + by(b) + (b.year ? ` (${b.year})` : '') : b.title.slice(0, 110) + by(b)),
+    (b) => (b.origin === 'bnws' ? b.title + by(b) + (b.year ? ` (${b.year})` : '') + (b.publisher ? `, ${b.publisher}` : '') : b.title.slice(0, 110) + by(b) + ` (Gutenberg #${b.source_id})`),
+    (b) => (b.origin === 'bnws' ? b.title + by(b) + (b.year ? ` (${b.year})` : '') + ` [${b.wikidata || b.slug.split('-').pop()}]` : b.title.slice(0, 110) + by(b) + ` (Gutenberg #${b.source_id})`),
+  ];
+  let pending = books;
+  for (let i = 0; i < steps.length && pending.length; i++) {
+    // In each group of same-named editions, the most-read one keeps the plain name.
+    const groups = new Map();
+    for (const b of pending) { const k = steps[i](b); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(b); }
+    const next = [];
+    for (const [k, g] of groups) {
+      if (g.length === 1 || i === steps.length - 1) { for (const b of g) pageName.set(b.id, k); continue; }
+      g.sort((x, y) => rank(y) - rank(x));
+      pageName.set(g[0].id, k);
+      next.push(...g.slice(1));
+    }
+    pending = next;
+  }
+  // Last guard: any name still shared gets the record's own id.
+  const same = new Map();
+  for (const b of books) { const k = pageName.get(b.id); if (!same.has(k)) same.set(k, []); same.get(k).push(b); }
+  for (const g of same.values()) if (g.length > 1) {
+    g.sort((x, y) => rank(y) - rank(x));
+    for (const b of g.slice(1)) pageName.set(b.id, b.origin === 'pg' ? `${pageName.get(b.id)} (Gutenberg #${b.source_id})` : `${pageName.get(b.id)} [${(b.index || b.slug).replace(/^[^:]*:/, '').replace(/\.(pdf|djvu)$/i, '')}]`);
+  }
+}
 for (const b of books) {
   const isBn = b.origin === 'bnws';
   const L = b.languages.includes('bn') ? ' lang="bn"' : '';
@@ -498,7 +537,7 @@ for (const b of books) {
   const metaRows = isBn ? `
       <dt>Language</dt><dd>${b.languages.map(langName).join(', ')}</dd>
       ${b.subjects.length ? `<dt>Genre (Wikisource)</dt><dd lang="bn">${esc(b.subjects[0])}</dd>` : ''}
-      <dt>Categories</dt><dd>${b.categories.map((c) => { const k = CATEGORIES.find((x) => x.slug === c); return `<a href="/category/${c}/">${esc(k.name.en)}</a> <span lang="bn">(${esc(k.name.bn)})</span>`; }).join(', ')}</dd>
+      <dt>Categories</dt><dd>${b.categories.map((c) => { const k = CATEGORIES.find((x) => x.slug === c); return `<a href="${c === 'quran-islamic' ? '/quran/' : `/category/${c}/`}">${esc(k.name.en)}</a> <span lang="bn">(${esc(k.name.bn)})</span>`; }).join(', ')}</dd>
       ${b.publisher ? `<dt>Publisher</dt><dd lang="bn">${esc(b.publisher)}</dd>` : ''}
       ${/file name/.test(b.attribution || '') ? `<dt>Name source</dt><dd class="small">The ${b.agents.length > 1 ? 'names come' : 'name comes'} from the scan's file name on Wikisource${b.attribution.includes('author page') ? ', and matches a Wikisource author page' : ''}.</dd>` : ''}
       ${b.year ? `<dt>Edition year</dt><dd>${esc(b.year)} <span class="muted small">(year of the scanned printed edition, as recorded on Wikisource)</span></dd>` : ''}
@@ -508,7 +547,7 @@ for (const b of books) {
       <dt>Record</dt><dd class="muted small">From the ${esc(b.rights.verified_from)}. Catalogue built ${BUILT}.</dd>` : `
       <dt>Language</dt><dd>${b.languages.map(langName).join(', ')}</dd>
       <dt>Subjects</dt><dd>${b.subjects.map((s) => `<a href="/search/?q=${encodeURIComponent(s.split(' -- ')[0])}">${esc(s)}</a>`).join('<br>') || '—'}</dd>
-      <dt>Categories</dt><dd>${b.categories.map((c) => { const k = CATEGORIES.find((x) => x.slug === c); return `<a href="/category/${c}/">${esc(k.name.en)}</a>`; }).join(', ')}</dd>
+      <dt>Categories</dt><dd>${b.categories.map((c) => { const k = CATEGORIES.find((x) => x.slug === c); return `<a href="${c === 'quran-islamic' ? '/quran/' : `/category/${c}/`}">${esc(k.name.en)}</a>`; }).join(', ')}</dd>
       ${b.locc.length ? `<dt>LoC classification</dt><dd>${esc(b.locc.join(', '))}</dd>` : ''}
       <dt>Type</dt><dd>${esc(b.type)}</dd>
       <dt>Released on Project Gutenberg</dt><dd>${esc(b.issued || '—')} <span class="muted small">(digital release date, not first publication)</span></dd>
@@ -521,16 +560,16 @@ for (const b of books) {
     : `${verified.length ? `Links checked ${esc(linkStatus.checked_at)}.` : 'Download links use Project Gutenberg\'s stable format URLs and have not yet been checked by our link monitor.'} No PDF is listed because Project Gutenberg does not publish one for this title.`;
   page(pathname, layout({
     pathname,
-    title: isBn ? `${short}${by} | বাংলা বই | NIMONAS LIBRARY` : `${short}${by}: free ${b.formats.length ? 'EPUB, Kindle & online' : ''} | NIMONAS LIBRARY`,
+    title: isBn ? `${pageName.get(b.id)} | বাংলা বই | NIMONAS LIBRARY` : `${pageName.get(b.id)}: free ${b.formats.length ? 'EPUB, Kindle & online' : ''} | NIMONAS LIBRARY`,
     desc: (isBn
       ? `${b.title}${b.agents[0] ? ', ' + b.agents.map((a) => a.name).join(', ') : ''}${b.year ? ` (${b.year})` : ''}. বাংলা বই, বিনামূল্যে পড়ুন: Bangla book, free to read via Bangla Wikisource.`
       : `${b.title}${b.agents[0] ? ', by ' + b.agents[0].name : ''}. ${b.subjects.slice(0, 3).join('; ')}. Public domain in the USA; available free from Project Gutenberg.`).slice(0, 300),
     jsonld: [
       { '@context': 'https://schema.org', '@type': 'Book', name: b.title, url: SITE + pathname, inLanguage: b.languages, author: b.agents.filter((a) => a.role === 'author').map((a) => ({ '@type': 'Person', name: a.name })), translator: b.agents.filter((a) => a.role === 'translator').map((a) => ({ '@type': 'Person', name: a.name })), about: b.subjects, isAccessibleForFree: true, sameAs: b.source.url, bookFormat: 'https://schema.org/EBook', ...(b.year ? { datePublished: b.year } : {}), license: b.rights.license_url },
-      crumbLD([['Home', '/'], [cat.name.en, `/category/${cat.slug}/`], [short, null]]),
+      crumbLD([['Home', '/'], [cat.name.en, cat.slug === 'quran-islamic' ? '/quran/' : `/category/${cat.slug}/`], [short, null]]),
     ],
     body: `<div class="wrap">
-${crumbs([['Home', '/'], [cat.name.en, `/category/${cat.slug}/`], [short, null]])}
+${crumbs([['Home', '/'], [cat.name.en, cat.slug === 'quran-islamic' ? '/quran/' : `/category/${cat.slug}/`], [short, null]])}
 <article class="book-detail">
   <div class="bd-cover">${cover(b, 'lg')}</div>
   <div class="bd-main">
@@ -686,7 +725,7 @@ page('/explorer/', layout({
   pathname: '/explorer/', title: 'Knowledge Explorer | NIMONAS LIBRARY', desc: 'Explore connected topics and jump straight to the books that cover them.',
   scripts: ['explorer.js'],
   body: `<div class="wrap">${crumbs([['Home', '/'], ['Knowledge Explorer', null]])}<h1>Knowledge Explorer</h1><p class="lead">Pick a field. See how its topics connect, then open the books behind each one. The map is built from the subject headings of real catalogue records.</p>
-<div class="explorer"><div class="ex-fields" data-fields role="tablist"></div><svg class="ex-map" data-map viewBox="0 0 800 520" role="img" aria-label="Topic map"></svg><div class="ex-detail" data-detail aria-live="polite"></div></div></div>`,
+<div class="explorer"><div class="ex-fields" data-fields role="tablist"></div><svg class="ex-map" data-map viewBox="0 0 800 520" role="group" aria-label="Topic map"></svg><div class="ex-detail" data-detail aria-live="polite"></div></div></div>`,
 }));
 
 // ---------- browse, search, reader, account, library, admin, about ----------
@@ -703,9 +742,9 @@ app('/browse/', 'Browse the catalogue', `<div class="wrap">${crumbs([['Home', '/
 <label>Sort <select name="sort"><option value="popular">Most read first</option><option value="title">Title</option><option value="author">Author</option><option value="recent">Recently added (to Gutenberg)</option><option value="oldest">Earliest added</option></select></label>
 </form><div><p class="muted" data-count aria-live="polite"></p><div class="shelf grid" data-results></div><button class="btn-outline" data-more hidden>Show more</button></div></div></div>`, ['browse.js']);
 app('/search/', 'Search', `<div class="wrap">${crumbs([['Home', '/'], ['Search', null]])}<h1>Search</h1>
-<form class="big-search" data-search-page role="search"><input name="q" type="search" aria-label="Search" placeholder="${esc(T.en.searchPlaceholder)}"><button class="btn-gold">Search</button></form>
+<form class="big-search" data-search-page role="search" aria-label="Search the library"><input name="q" type="search" aria-label="Search" placeholder="${esc(T.en.searchPlaceholder)}"><button class="btn-gold">Search</button></form>
 <div data-search-results aria-live="polite"></div></div>`, ['search-page.js']);
-app('/read/', 'Reader', `<div class="reader" data-reader><div class="reader-top"><a href="javascript:history.back()" class="btn-ghost">←</a><span data-r-title>Loading…</span><div class="reader-ctrl"><button data-r="smaller" aria-label="Smaller text">A−</button><button data-r="bigger" aria-label="Larger text">A+</button><button data-r="theme" aria-label="Day or night">◐</button><button data-r="toc" aria-label="Contents">☰</button><button data-r="find" aria-label="Search in book">⌕</button><button data-r="mark" aria-label="Bookmark">☆</button></div></div><div class="reader-progress"><span data-r-progress></span></div><aside class="reader-toc" data-r-toc hidden></aside><form class="reader-find" data-r-find hidden><input type="search" placeholder="Search in this book"><span data-r-hits></span></form><article class="reader-body" data-r-body></article></div>`, ['reader.js']);
+app('/read/', 'Reader', `<div class="reader" data-reader><div class="reader-top"><a href="javascript:history.back()" class="btn-ghost">←</a><h1 class="reader-title" data-r-title>Loading…</h1><div class="reader-ctrl"><button data-r="smaller" aria-label="Smaller text">A−</button><button data-r="bigger" aria-label="Larger text">A+</button><button data-r="theme" aria-label="Day or night">◐</button><button data-r="toc" aria-label="Contents">☰</button><button data-r="find" aria-label="Search in book">⌕</button><button data-r="mark" aria-label="Bookmark">☆</button></div></div><div class="reader-progress"><span data-r-progress></span></div><aside class="reader-toc" data-r-toc hidden></aside><form class="reader-find" data-r-find hidden><input type="search" placeholder="Search in this book"><span data-r-hits></span></form><article class="reader-body" data-r-body></article></div>`, ['reader.js']);
 app('/r/', 'Resource', `<div class="wrap">${crumbs([['Home', '/'], ['Resource', null]])}<div data-resource><p class="muted">Loading…</p></div></div>`, ['resource.js']);
 app('/account/', 'Sign in', `<div class="wrap narrow">${crumbs([['Home', '/'], ['Account', null]])}<div data-account></div></div>`, ['account.js']);
 app('/library/', 'My Library', `<div class="wrap">${crumbs([['Home', '/'], ['My Library', null]])}<h1>My Library</h1><div data-my-library></div></div>`, ['library.js']);
@@ -858,7 +897,7 @@ page('/free-books-online/', layout({
   body: `<div class="wrap">${crumbs([['Home', '/'], ['Free Books Online', null]])}
 <h1>Free Books Online <small lang="bn">অনলাইনে ফ্রি বই</small></h1>
 <p class="lead">The best places on the web to read and download books for free, legally. Search our own library first, or search all of these sites at once.</p>
-<form class="big-search" data-free-search role="search"><label class="sr" for="fq">Title or author</label><input id="fq" name="q" type="search" placeholder="Title or author, e.g. Gitanjali, গীতাঞ্জলি, Sherlock Holmes" required><button class="btn-gold">Search</button></form>
+<form class="big-search" data-free-search role="search" aria-label="Search free books"><label class="sr" for="fq">Title or author</label><input id="fq" name="q" type="search" placeholder="Title or author, e.g. Gitanjali, গীতাঞ্জলি, Sherlock Holmes" required><button class="btn-gold">Search</button></form>
 <div data-free-results aria-live="polite"></div>
 <div class="dir-grid">${FREE_SITES.map((x) => `<article class="dir-card"><h2>${esc(x.name)}</h2><p>${esc(x.what)}</p><p class="muted small"><b>Languages:</b> ${esc(x.lang)}<br><b>Terms:</b> ${esc(x.terms)}</p><p><a href="${x.url}" rel="noopener external">${esc(x.url.replace(/^https:\/\//, '').replace(/\/$/, ''))} ↗</a></p></article>`).join('')}</div>
 <p class="muted small">We list only sites that offer books legally: public-domain works, open licences, or lending by libraries. We do not link to sites that share copyrighted books without permission. Know a good legal site? <a href="/about/report/">Suggest it</a>.</p>
@@ -921,7 +960,7 @@ for (const lang of ['en', 'bn', 'ar']) {
     ${lang !== 'bn' ? '<p class="hero-bn" lang="bn">জ্ঞানের দরজা সবার জন্য খোলা</p>' : ''}
     <h1>${t.tagline}</h1>
     <p class="lead">${t.heroLead}</p>
-    <form class="big-search" action="/search/" role="search">
+    <form class="big-search" action="/search/" role="search" aria-label="${t.search}: NIMONAS LIBRARY">
       <label class="sr" for="bq">${t.searchPlaceholder}</label>
       <input id="bq" name="q" type="search" placeholder="${esc(t.searchPlaceholder)}" autocomplete="off" data-suggest>
       <button class="btn-gold">${t.search}</button>
@@ -1008,6 +1047,10 @@ for (let i = 0; i < urls.length; i += chunk) {
   write(name, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.slice(i, i + chunk).map((u) => `<url><loc>${u.loc}</loc><lastmod>${BUILT}</lastmod>${Object.keys(u.alternates).length > 1 ? Object.entries(u.alternates).map(([l, h]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${h}"/>`).join('') : ''}</url>`).join('\n')}\n</urlset>`);
 }
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${smFiles.map((f) => `<sitemap><loc>${SITE}/${f}</loc><lastmod>${BUILT}</lastmod></sitemap>`).join('')}</sitemapindex>`);
+// Old author-page URLs (from before the date-parsing fix) redirect permanently to the new ones.
+const authorRedirects = [...authors.values()].filter((a) => a.oldSlug && a.works.length >= 2).map((a) => `/author/${a.oldSlug}/ /author/${a.slug}/ 301`);
+if (authorRedirects.length > 1900) throw new Error('Too many redirects for Cloudflare Pages: ' + authorRedirects.length);
+write('_redirects', authorRedirects.join('\n') + '\n');
 write('_headers', `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

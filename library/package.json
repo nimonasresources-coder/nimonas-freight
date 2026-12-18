@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "verify:quran": "node scripts/verify-quran.mjs",
-    "build": "node scripts/verify-quran.mjs && node scripts/build.mjs",
+    "build": "node scripts/verify-quran.mjs && node scripts/build.mjs && node scripts/check-dist.mjs",
+    "check:dist": "node scripts/check-dist.mjs",
     "dev": "wrangler pages dev dist --port 8788",
     "dev:test": "wrangler pages dev dist --port 8788 --ip 127.0.0.1 --binding GUTENBERG_ORIGIN=http://127.0.0.1:8790",
     "db:migrate:local": "wrangler d1 migrations apply nimonas-world-library --local",

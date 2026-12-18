@@ -48,7 +48,7 @@ document.querySelectorAll('input[data-suggest]').forEach((input) => {
     timer = setTimeout(async () => {
       const q = input.value.trim();
       if (q.length < 2) return close();
-      const { search } = await import('./search.js');
+      const { search } = await import('./search-client.js');
       const res = (await search(q, 8));
       close();
       if (!res.length) return;

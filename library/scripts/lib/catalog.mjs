@@ -87,7 +87,11 @@ export const wsUrl = (t) => WS + encodeURIComponent(t.replace(/ /g, '_')).replac
 const ROLE_BN = { author: 'author', translator: 'translator', editor: 'editor', illustrator: 'illustrator' };
 export function loadWikisourceBn(file) {
   const data = JSON.parse(readFileSync(file, 'utf8'));
-  return data.records.map((r, n) => {
+  // A few scans share one Wikidata item by mistake on Wikisource; each record still needs its own id.
+  const seenIds = new Set();
+  return data.records.map((r0, n) => {
+    const r = seenIds.has(r0.id) ? { ...r0, id: `bnws-${r0.slug}` } : r0;
+    seenIds.add(r.id);
     const lic = r.licence || '';
     const isPD = /^(PD|Pd)[-/]/.test(lic);
     const isCC = /^(CC|cc)-/.test(lic);
@@ -114,7 +118,7 @@ export function loadWikisourceBn(file) {
       type: 'book',
       title: r.title,
       slug: `bn/${r.slug}`,
-      agents: r.agents.map((a) => ({ name: a.name, sort: a.name, dates: '', role: ROLE_BN[a.role] || 'author', slug: a.slug, ws: a.ws !== false })),
+      agents: r.agents.map((a) => ({ name: a.name.replace(/\s*\([০-৯0-9\s\-–?]+\)\s*$/, ''), sort: a.name, dates: (a.name.match(/\(([০-৯0-9\s\-–?]+)\)\s*$/) || [])[1] || '', role: ROLE_BN[a.role] || 'author', slug: a.slug, ws: a.ws !== false })),
       attribution: r.attribution === undefined ? 'author page' : r.attribution,
       publisher: r.publisher || null,
       languages: r.languages,
@@ -136,18 +140,38 @@ export function loadWikisourceBn(file) {
 }
 
 // "Marx, Karl, 1818-1883" -> { name: "Karl Marx", sort: "Marx, Karl", dates: "1818-1883" }
+// The parser before December 2026, kept only to redirect old author-page URLs.
+export function parseAgentLegacy(raw) {
+  let s = raw.trim();
+  const m = s.match(/\[([^\]]+)\]\s*$/);
+  if (m) s = s.slice(0, m.index).trim();
+  const dm = s.match(/,\s*((?:active |approximately )?[0-9?]{1,4}\??(?: B\.C\.)?\s*-\s*(?:[0-9?]{1,4}\??(?: B\.C\.)?)?|active .+|[0-9]{1,4}(?: B\.C\.)?-)$/);
+  let dates = '';
+  if (dm) { dates = dm[1].trim(); s = s.slice(0, dm.index).trim(); }
+  const parts = s.split(',').map((x) => x.trim()).filter(Boolean);
+  let name = s;
+  if (parts.length >= 2) name = `${parts.slice(1).join(' ').replace(/\s*\([^)]*\)/g, '').trim()} ${parts[0]}`.trim();
+  return { name, slug: slugify(name + (dates ? '-' + dates.replace(/[^0-9]/g, '').slice(0, 4) : '')) };
+}
 export function parseAgent(raw) {
   let s = raw.trim();
   let role = 'author';
   const m = s.match(/\[([^\]]+)\]\s*$/);
   if (m) { role = m[1].toLowerCase(); s = s.slice(0, m.index).trim(); }
-  const dm = s.match(/,\s*((?:active |approximately )?[0-9?]{1,4}\??(?: B\.C\.)?\s*-\s*(?:[0-9?]{1,4}\??(?: B\.C\.)?)?|active .+|[0-9]{1,4}(?: B\.C\.)?-)$/);
   let dates = '';
-  if (dm) { dates = dm[1].trim(); s = s.slice(0, dm.index).trim(); }
+  // The last comma-separated part is a date if it is only years, "?", "-", BCE/CE/B.C./A.D., centuries
+  // and words like "active" / "approximately": "1818-1883", "621? BCE-565? BCE", "-1468", "active 17th century".
+  const ci = s.lastIndexOf(',');
+  if (ci > 0) {
+    const last = s.slice(ci + 1).trim();
+    const rest = last.replace(/\b(active|approximately|fl\.?|ca\.?|circa|century|cent\.?|BCE|CE|B\.C\.?|A\.D\.?|AD|BC|\d+(st|nd|rd|th))\b/gi, ' ');
+    if (/\d/.test(last) && /^[\s0-9?.\-–]*$/.test(rest)) { dates = last; s = s.slice(0, ci).trim(); }
+  }
   const sort = s;
   const parts = s.split(',').map((x) => x.trim()).filter(Boolean);
   let name = s;
-  if (parts.length >= 2) {
+  const balanced = (x) => (x.match(/\(/g) || []).length === (x.match(/\)/g) || []).length;
+  if (parts.length >= 2 && balanced(parts[0])) {
     // "Wells, H. G. (Herbert George)" -> "H. G. Wells"
     const given = parts.slice(1).join(' ').replace(/\s*\([^)]*\)/g, '').trim();
     name = `${given} ${parts[0]}`.trim();
@@ -162,7 +186,7 @@ export function loadGutenbergText(text, popularity = { counts: {} }) {
   const rows = parseCSV(text);
   return rows.map((r) => {
     const id = Number(r['Text#']);
-    const agents = r.Authors ? r.Authors.split(/;\s*/).filter(Boolean).map(parseAgent) : [];
+    const agents = r.Authors ? r.Authors.split(/;\s*/).filter(Boolean).map((raw) => { const a = parseAgent(raw); const old = parseAgentLegacy(raw).slug; return old !== a.slug ? { ...a, oldSlug: old } : a; }) : [];
     const subjects = r.Subjects ? r.Subjects.split(/;\s*/).filter(Boolean) : [];
     const shelves = r.Bookshelves ? r.Bookshelves.split(/;\s*/).filter(Boolean) : [];
     const locc = r.LoCC ? r.LoCC.split(/;\s*/).filter(Boolean) : [];

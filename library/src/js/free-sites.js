@@ -1,6 +1,6 @@
 // Free Books Online: search our catalogue and link the same query on each legal free-book site.
 import { esc } from './app.js';
-import { search, searchFull } from './search.js';
+import { search, searchFull } from './search-client.js';
 const form = document.querySelector('[data-free-search]');
 const out = document.querySelector('[data-free-results]');
 const sites = JSON.parse(document.getElementById('free-sites-data').textContent);
