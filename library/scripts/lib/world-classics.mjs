@@ -68,3 +68,86 @@ export const WORLD_CLASSICS = [
   w('asia', 'The Arabian Nights Entertainments', 'আরব্য রজনী', 'Anonymous (collected tales)', 'Arabic / Middle Eastern', 'anonymous', 'Folk tales', 128, 'selected and edited by Andrew Lang (d. 1912)'),
   w('asia', 'The Prophet', 'দ্য প্রফেট (নবী)', 'Kahlil Gibran', 'Lebanese-American', '1931', 'Prose poetry', 58585, 'original English (1923)'),
 ];
+
+// Old Bangla translations and retellings on Bangla Wikisource, already in the library (slug = /book/bn/<slug>/).
+// Keyed by Gutenberg number, or by title when the classic has none.
+// Public domain in Bangladesh and India when the translator died 60+ years ago (1965 or earlier).
+// `died` is the translator's death year where known; `caution` marks dates we could not confirm.
+const e = (slug, title, by, year, died, kind = 'translation', caution = null) => ({ slug, title, by, year, died, kind, caution });
+export const BANGLA_EDITIONS = {
+  2199: [e('ilij-d-h9caee93f', 'ইলিয়ড (প্রথম অধ্যায়)', 'আনন্দচন্দ্র মুখোপাধ্যায়', '19th century', null, 'translation', 'Early edition (Wikisource records 1813); translator\'s dates not confirmed.'),
+         e('ilij-ader-galpa-q132860650', 'ইলিয়াডের গল্প', 'নবকৃষ্ণ ঘোষ', '1914', '1918', 'retelling')],
+  1727: [e('adisir-galpa-q132860772', 'অডিসির গল্প', 'নবকৃষ্ণ ঘোষ', '1914', '1918', 'retelling')],
+  1524: [e('seksapij-r-pratham-bhag-q134982373', 'সেক্সপিয়র (প্রথম ভাগ)', 'হারাণচন্দ্র রক্ষিত', '1898', '1927', 'Shakespeare\'s plays retold in prose'),
+         e('seksapij-r-tritij-bhag-q134982053', 'সেক্সপিয়র (তৃতীয় ভাগ)', 'হারাণচন্দ্র রক্ষিত', '1902', '1927', 'Shakespeare\'s plays retold in prose'),
+         e('myakabeth-q116995287', 'ম্যাকবেথ', 'গিরিশচন্দ্র ঘোষ', '1899', '1912', 'translation of Macbeth'),
+         e('romio-julij-et-q134450774', 'রোমিও-জুলিয়েত', 'হেমচন্দ্র বন্দ্যোপাধ্যায়', '1953 edition', '1903', 'translation of Romeo and Juliet')],
+  246: [e('robaij-at-i-omar-khoij-am-q114315504', 'রোবাইয়াৎ-ই-ওমর খৈয়াম', 'কান্তিচন্দ্র ঘোষ', '1929', '1949', 'translation (full typed text)')],
+  74883: [e('haphej-h60c7431d', 'হাফেজ', 'কেশবচন্দ্র সেন', '1909', null, 'translation', 'Translator\'s dates not confirmed.')],
+  13060: [e('gulistar-bangganubad-q130479009', 'গুলিস্তাঁর বঙ্গানুবাদ', 'শেখ হবিবর রহমান', '1933', '1962'),
+          e('banggala-golesta-q117750214', 'বাঙ্গালা গোলেস্তা', 'জ্ঞানেন্দ্রচন্দ্র মিত্র', '1895', null, 'translation', 'Translator\'s dates not confirmed.')],
+  60471: [e('bustar-bangganubad-q137430146', 'বুঁস্তার বঙ্গানুবাদ', 'শেখ হবিবর রহমান', '1947', '1962')],
+  10315: [e('sorab-rustam-q110548685', 'সোরাব-রুস্তম', 'দ্বিজেন্দ্রলাল রায়', '1917', '1913', 'play on the Shahnameh\'s Sohrab and Rustam story')],
+  12169: [e('shakuntala-ishbarachandra-bidyasagar-1875-q106781876', 'শকুন্তলা', 'ঈশ্বরচন্দ্র বিদ্যাসাগর', '1875', '1891', 'retelling (full typed text)'),
+          e('abhijnan-shakuntala-natak-q106827508', 'অভিজ্ঞান শকুন্তলা নাটক', 'নন্দকুমার রায়', '1855', null, 'translation'),
+          e('mahakabi-kalidaser-granthabali-q125334107', 'মহাকবি কালিদাসের গ্রন্থাবলী', 'উপেন্দ্রনাথ মুখোপাধ্যায়', '1907', '1919', 'collected works in translation')],
+  24869: [e('ramaj-n-balakanda-q117751158', 'রামায়ণ (বালকাণ্ড)', 'হেমচন্দ্র ভট্টাচার্য', '1871', null, 'translation from Valmiki'),
+          e('ramaj-n-ajodhyakanda-q117751081', 'রামায়ণ (অযোধ্যাকাণ্ড)', 'হেমচন্দ্র ভট্টাচার্য', '1872', null, 'translation from Valmiki'),
+          e('ramaj-n-langkakanda-q117751329', 'রামায়ণ (লঙ্কাকাণ্ড)', 'গঙ্গাগোবিন্দ ভট্টাচার্য', '1875', null, 'translation from Valmiki'),
+          e('sachitra-krittibasi-ramaj-n-q120282930', 'সচিত্র কৃত্তিবাসী রামায়ণ', 'কৃত্তিবাস ওঝা', '1932 edition', '15th century', 'the classic Bangla Ramayana')],
+  2388: [e('shrishrimadbhagabadgita-q120081080', 'শ্রীশ্রীমদ্ভগবদ্গীতা', 'কেদারনাথ দত্ত', '1886', '1914'),
+         e('shrimadbhabadgita-q120053249', 'শ্রীমদ্ভগবদ্গীতা', 'সত্যেন্দ্রনাথ ঠাকুর', '1904', '1923')],
+  'Layla and Majnun': [e('laj-la-majnu-q136386653', 'লয়লা-মজ্‌নু', 'মহেশচন্দ্র মিত্র', '1864', null, 'verse retelling after Nizami', 'Translator\'s dates not confirmed.'),
+         e('laj-la-majnu-q111658704', 'লয়লা-মজ্‌নু', 'রাজকৃষ্ণ রায়', '1906', '1894', 'play on the story')],
+  7164: [e('gitanjali-1913-q51614301', 'গীতাঞ্জলি (১৯১৩)', 'রবীন্দ্রনাথ ঠাকুর', '1910 (1913 ed.)', '1941', 'the original Bangla book (full typed text)')],
+};
+
+// More famous classics that have old Bangla translations or retellings on Bangla Wikisource (all in the library).
+// Translator death years are filled in only where we are confident; otherwise the page says "not confirmed".
+export const BANGLA_SHELF = [
+  { key: 'west', en: 'English & European classics', bn: 'ইংরেজি ও ইউরোপীয় ক্লাসিক', books: [
+    { en: 'Tales from Shakespeare', author: 'Charles & Mary Lamb', items: [
+      e('romio-ebang-julieter-manohar-upakhyan-q135322642', 'রোমিও এবং জুলিএটের মনোহর উপাখ্যান', 'গুরুদাস হাজরা', '1848', null),
+      e('seksapij-r-krit-grantha-hite-uddhrit-apurbbopakhyan-q105702459', 'সেক্‌সপিয়র কৃত গ্রন্থ হইতে উদ্ধৃত অপূর্ব্বোপাখ্যান', 'মুক্তারাম বিদ্যাবাগীশ', '1852', null, 'translation (full typed text)'),
+      e('mahakabi-sekshapir-pranit-nataker-marmmanurup-lembas-te-q140481047', 'মহাকবি সেক্ষপীর প্রণীত নাটকের মর্ম্মানুরূপ লেম্বস্‌ টেলের কতিপয় আখ্যায়িকা', 'Eduard Röer', '1853', '1866'),
+      e('chheleder-seksapij-r-q105711964', 'ছেলেদের সেক্সপিয়র', 'দক্ষিণাচরণ রায় ও শচীন্দ্রনাথ রায়', '1918', null)] },
+    { en: 'Robinson Crusoe', author: 'Daniel Defoe', items: [e('rabinsan-kruso-q138858664', 'রবিন্সন্‌ ক্রুসো', 'translator not named on Wikisource', '1913', null, 'translation (full typed text)')] },
+    { en: "The Pilgrim's Progress", author: 'John Bunyan', items: [
+      e('jatriker-jatrar-bibaran-q137229239', 'যাত্রিকের যাত্রার বিবরণ', 'translator not named on Wikisource', '1841', null),
+      e('jatriker-gati-q137229030', 'যাত্রিকের গতি', 'translator not named on Wikisource', '1854', null)] },
+    { en: 'Rasselas', author: 'Samuel Johnson', items: [e('raselas-q111762752', 'রাসেলাস', 'তারাশঙ্কর তর্করত্ন', '1857', '1858'), e('raselas-q111762989', 'রাসেলাস', 'তারাশঙ্কর তর্করত্ন', '1868 edition', '1858')] },
+    { en: 'Ivanhoe', author: 'Walter Scott', items: [e('aibhanho-q138722147', 'আইভান্‌হো', 'শরচ্চন্দ্র মিত্র', '1912', null)] },
+    { en: 'Quentin Durward', author: 'Walter Scott', items: [e('kuintin-daroj-arda-q138771048', 'কুইণ্টিন্‌ ডারওয়ার্ড', 'শরচ্চন্দ্র মিত্র', '1911', null)] },
+    { en: 'The Lay of the Last Minstrel', author: 'Walter Scott', items: [e('sheshabandir-gan-q120002124', 'শেষবন্দীর গান', 'রাখালদাস সেন', '1875', null)] },
+    { en: 'Enoch Arden', author: 'Alfred Tennyson', items: [e('enak-arden-q109551672', 'এনক আর্ডেন', 'দুর্গাদাস লাহিড়ী', '1911', null, 'translation (full typed text)')] },
+    { en: 'Mother', author: 'Maxim Gorky', items: [e('ma-myaksim-gorki-bimal-sen-q113529349', 'মা', 'বিমল সেন', '1950', null, 'translation (full typed text)', "Bangla Wikisource hosts it as public domain; we could not confirm the translator's dates.")] },
+  ] },
+  { key: 'india', en: 'Sanskrit & Indian classics', bn: 'সংস্কৃত ও ভারতীয় ক্লাসিক', books: [
+    { en: 'The Mahabharata', author: 'Vyasa', items: [
+      e('mahabharat-q124638710', 'মহাভারত', 'কাশীরাম দাস', '1801 edition', '17th century', 'the classic Bangla Mahabharata'),
+      e('sachitra-kashidasi-ashtadash-parbba-mahabharat-q113551987', 'সচিত্র কাশীদাসী অষ্টাদশ-পর্ব্ব মহাভারত', 'কাশীরাম দাস', '1925 edition', '17th century', 'the classic Bangla Mahabharata'),
+      e('mahabharat-upakramanikabhag-q109292493', 'মহাভারত (উপক্রমণিকাভাগ)', 'ঈশ্বরচন্দ্র বিদ্যাসাগর', '1893', '1891', 'translation (full typed text)'),
+      e('mahabharat-rajashekhar-basu-q110068177', 'মহাভারত', 'রাজশেখর বসু', '1960', '1960', 'abridged translation (full typed text)'),
+      e('chhotader-mahabharat-q110076563', 'ছোটদের মহাভারত', 'যোগীন্দ্রনাথ সরকার', '1945', '1937', 'retelling for children')] },
+    { en: 'Meghaduta', author: 'Kalidasa', items: [e('mahakabi-kalidasakrit-meghadut-kabya-q138875070', 'মেঘদূত কাব্য', 'ভুবনচন্দ্র বসাক', '1861', null), e('meghadut-q134819308', 'মেঘদূত', 'বরদাচরণ মিত্র', '1893', null)] },
+    { en: 'Kumarasambhava', author: 'Kalidasa', items: [e('kumarasambhab-q138874722', 'কুমারসম্ভব', 'প্যারীমোহন সেনগুপ্ত', '1860', null), e('kumarasambhab-kabya-q113552348', 'কুমারসম্ভব কাব্য', 'দীননাথ সান্যাল', '1907', null)] },
+    { en: 'Raghuvamsha', author: 'Kalidasa', items: [e('raghubangsh-q138871056', 'রঘুবংশ', 'গোপালচন্দ্র চূড়ামণি', '1856', null), e('raghubangsh-pratham-bhag-q134777594', 'রঘুবংশ (প্রথম ভাগ)', 'নবীনচন্দ্র দাস', '1891', null)] },
+    { en: 'Uttararamacharita', author: 'Bhavabhuti', items: [e('uttararamacharit-q134619081', 'উত্তররামচরিত', 'বিমলা দাসগুপ্তা', '1913', null)] },
+    { en: 'Mrichchhakatika (The Little Clay Cart)', author: 'Shudraka', items: [e('mrichchhakatik-natak-q117074660', 'মৃচ্ছকটিক নাটক', 'রামময় তর্করত্ন', '1875', null), e('mrichchhakatik-q108904990', 'মৃচ্ছকটিক', 'জ্যোতিরিন্দ্রনাথ ঠাকুর', '1900', '1925')] },
+    { en: 'Ratnavali', author: 'Harsha', items: [e('ratnabali-natak-q141142052', 'রত্নাবলী নাটক', 'রামনারায়ণ তর্করত্ন', '1857', '1886'), e('ratnabali-natak-q111762194', 'রত্নাবলী নাটক', 'জ্যোতিরিন্দ্রনাথ ঠাকুর', '1868', '1925')] },
+    { en: 'Venisamhara', author: 'Bhatta Narayana', items: [e('benisanghar-natak-q111762387', 'বেণীসংহার নাটক', 'রামনারায়ণ তর্করত্ন', '1856', '1886'), e('benisanghar-natak-q108904937', 'বেণীসংহার নাটক', 'জ্যোতিরিন্দ্রনাথ ঠাকুর', '1901', '1925')] },
+    { en: 'Gita Govinda', author: 'Jayadeva', items: [e('gitagobinda-q115180544', 'গীতগোবিন্দ', 'হরিমোহন বিদ্যাভূষণ', '1886', null), e('gitagobinda-q111949982', 'গীতগোবিন্দ', 'বিজয়চন্দ্র মজুমদার', '1914', '1942')] },
+    { en: 'Hitopadesha', author: 'Narayana', items: [e('hitopadesh-q111988610', 'হিতোপদেশ', 'মৃত্যুঞ্জয় বিদ্যালঙ্কার', '1821', '1819'), e('hitopadesh-q111988599', 'হিতোপদেশ', 'মুক্তারাম বিদ্যাবাগীশ', '1860', null)] },
+    { en: 'Panchatantra', author: 'Vishnu Sharma', items: [e('panchatantra-q119347026', 'পঞ্চতন্ত্র', 'তারাকান্ত কাব্যতীর্থ', '1905', null)] },
+    { en: 'Vetala Panchavimshati', author: 'traditional', items: [e('betalapanchabingshati-q47975513', 'বেতালপঞ্চবিংশতি', 'ঈশ্বরচন্দ্র বিদ্যাসাগর', '1868 edition', '1891', 'retelling (full typed text)')] },
+    { en: 'The Jataka tales', author: 'traditional (Pali)', items: [e('jatak-pratham-khanda-q106550970', 'জাতক (প্রথম খণ্ড, ছয় খণ্ডের প্রথম)', 'ঈশানচন্দ্র ঘোষ', '1916', null, 'complete translation, 6 volumes'), e('jatak-manjari-q136326057', 'জাতক-মঞ্জরী', 'ঈশানচন্দ্র ঘোষ', '1934', null, 'selection')] },
+    { en: 'Dhammapada', author: 'traditional (Pali)', items: [e('dhammapad-satishachandra-mitra-q105730565', 'ধম্মপদ', 'সতীশচন্দ্র মিত্র', '1905', null, 'translation (full typed text)'), e('dhammapad-q117256005', 'ধম্মপদ', 'চারুচন্দ্র বসু', '1905', null)] },
+    { en: 'The Rigveda', author: 'Vedic', items: [e('rigbed-sanghita-h17ec5bd9', 'ঋগ্বেদ সংহিতা', 'রমেশচন্দ্র দত্ত', '1883', '1909')] },
+    { en: 'Bhagavata Purana', author: 'Vyasa', items: [e('shrimadbhagabatam-h02e27461', 'শ্রীমদ্ভাগবতম্‌', 'রামনারায়ণ বিদ্যারত্ন', '1878', null)] },
+  ] },
+  { key: 'mideast', en: 'Persian, Arabic & scripture', bn: 'ফারসি, আরবি ও ধর্মগ্রন্থ', books: [
+    { en: 'Hatim Tai', author: 'Persian romance', items: [e('hatem-taj-i-q129175688', 'হাতেম্‌ তায়ি', 'গোলাম রব্বানী ও অন্যান্য', '1861', null), e('hatematai-hc35d9d41', 'হাতেমতাই', 'অধরচন্দ্র মিত্র', '1897', null)] },
+    { en: 'The Gospels (Injil)', author: 'scripture', items: [e('injil-mukaddas-q112034685', 'ইঞ্জিল মুকদ্দস্‌', 'হারাণচন্দ্র রাহা', '1878', null)] },
+    { en: 'The Bible', author: 'scripture', items: [e('baibel-puratan-nij-m-o-natun-nij-m-q20160290', 'বাইবেল পুরাতন নিয়ম ও নতুন নিয়ম', 'Bible Society translation', 'old edition', null)] },
+  ] },
+];

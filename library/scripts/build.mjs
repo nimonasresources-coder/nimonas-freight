@@ -6,7 +6,7 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { loadGutenberg, loadGutenbergText, loadWikisourceBn, CATEGORIES, langName, slugify, wsUrl } from './lib/catalog.mjs';
 import { T, LANGS, num } from '../src/js/i18n.js';
-import { WORLD_CLASSICS, WORLD_CLASSICS_REGIONS } from './lib/world-classics.mjs';
+import { WORLD_CLASSICS, WORLD_CLASSICS_REGIONS, BANGLA_EDITIONS, BANGLA_SHELF } from './lib/world-classics.mjs';
 import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES, FREE_SITES, ISLAMIC_APPS } from './lib/directories.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -712,15 +712,28 @@ app('/library/', 'My Library', `<div class="wrap">${crumbs([['Home', '/'], ['My 
 app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading…</p></div>`, ['admin.js']);
 // ---------- 50 World Classics (curated, public domain, with a Persian section) ----------
 {
+  const bnById = new Map(bnBooks.map((b) => [b.slug, b]));
   const pgAll = new Map([...pgBooks, ...longTail].map((b) => [String(b.source_id), b]));
   const items = WORLD_CLASSICS.map((c) => {
     const rec = c.pg ? pgAll.get(String(c.pg)) : null;
     const href = rec ? (featuredPg.has(rec.source_id) ? `/book/${rec.slug}/` : `/ebook/${c.pg}/`) : c.alt?.url;
-    return { ...c, rec, href, ext: !rec };
+    const bnEd = (BANGLA_EDITIONS[c.pg ?? c.title] || []).map((x) => {
+      const b = bnById.get('bn/' + x.slug);
+      if (!b) throw new Error('World Classics: Bangla edition not in the catalogue: ' + x.slug);
+      return { ...x, href: `/book/${b.slug}/` };
+    });
+    return { ...c, rec, href, ext: !rec, bnEd };
   });
   const missing = items.filter((c) => c.pg && !c.rec).map((c) => c.pg);
   if (missing.length) throw new Error('World Classics: Gutenberg numbers not in the catalogue: ' + missing.join(', '));
   const died = (d) => (/^\d+$/.test(d) ? d : esc(d));
+  const shelf = BANGLA_SHELF.map((g) => ({ ...g, books: g.books.map((bk) => ({ ...bk, items: bk.items.map((x) => {
+    const b = bnById.get('bn/' + x.slug);
+    if (!b) throw new Error('World Classics: Bangla edition not in the catalogue: ' + x.slug);
+    return { ...x, href: `/book/${b.slug}/` };
+  }) })) }));
+  const edLi = (x) => `<li><a href="${x.href}" lang="bn">${esc(x.title)}</a> <span lang="bn">${esc(x.by)}</span> <span class="muted small">· ${esc(x.year)} · ${esc(x.kind)}${x.died ? ` · translator d. ${esc(x.died)}` : ''}</span>${x.caution ? ` <span class="wc-caution small">${esc(x.caution)}</span>` : ''}</li>`;
+  const bnCount = items.reduce((n, c) => n + c.bnEd.length, 0);
   const card = (c) => `<article class="wc-card" id="wc-${c.pg || 'x' + slugify(c.title, 20)}">
   <a class="wc-cover" href="${c.href}"${c.ext ? ' rel="noopener external"' : ''} tabindex="-1" aria-hidden="true">${c.rec ? cover(c.rec) : `<div class="cover" style="--h:150"><span class="cover-t">${esc(c.title)}</span><span class="cover-a">${esc(c.author)}</span></div>`}</a>
   <div class="wc-body">
@@ -731,6 +744,7 @@ app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading�
     <p class="muted small">${c.pg ? `Project Gutenberg #${c.pg}` : esc(c.alt.name)}: ${esc(c.edition)}</p>
     ${c.caution ? `<p class="wc-caution small">${esc(c.caution)}</p>` : ''}
     ${c.bnNote ? `<p class="small" lang="en">${esc(c.bnNote)}</p>` : ''}
+    ${c.bnEd.length ? `<details class="wc-bned"><summary><span lang="bn">পুরোনো বাংলা অনুবাদ</span> <b>${c.bnEd.length}</b></summary><ul class="plain">${c.bnEd.map(edLi).join('')}</ul></details>` : ''}
     <p class="wc-actions"><a class="btn-gold" href="${c.href}"${c.ext ? ' rel="noopener external"' : ''}>${c.ext ? 'Find a scan ↗' : 'Read free'}</a>${c.pg ? ` <a class="btn-ghost" href="https://www.gutenberg.org/ebooks/${c.pg}" rel="noopener external">Gutenberg ↗</a>` : ''} <a class="btn-ghost" href="/search/?q=${encodeURIComponent(c.bn.split(' (')[0])}" lang="bn">বাংলায় খুঁজুন</a></p>
   </div>
 </article>`;
@@ -745,7 +759,7 @@ app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading�
   <p class="hero-bn" lang="bn">বিশ্বসাহিত্যের ৫০টি অমর ক্লাসিক</p>
   <h1>50 World Classics, free for everyone</h1>
   <p class="lead">From Ferdowsi's Shahnameh to Tolstoy's War and Peace: every author on this list died before 1955, and every edition we point to was translated by someone who also died long ago. Read them here, download them from Project Gutenberg, or look for a Bangla edition.</p>
-  <nav class="chips wc-nav" aria-label="Regions">${WORLD_CLASSICS_REGIONS.map((r) => `<a class="chip" href="#${r.key}"><span lang="bn">${esc(r.bn)}</span> <b>${count(r.key)}</b></a>`).join('')}<a class="chip" href="#table">Full table</a></nav>
+  <nav class="chips wc-nav" aria-label="Regions">${WORLD_CLASSICS_REGIONS.map((r) => `<a class="chip" href="#${r.key}"><span lang="bn">${esc(r.bn)}</span> <b>${count(r.key)}</b></a>`).join('')}<a class="chip" href="#table">Full table</a><a class="chip" href="#bangla"><span lang="bn">বাংলা অনুবাদ</span></a></nav>
 </div></section>
 <div class="wrap wc-main">
   <aside class="notice wc-why"><b>Why these are free.</b> In most countries a book becomes public domain 70 years after its author's death; for a translation, the translator's death counts too. Every original author here died before 1955, and every translator we list died before 1956 (one exception is marked). A few countries protect works for longer (Mexico: 100 years), so authors who died after 1925 (Tagore, Doyle, Gibran, Iqbal) may still be protected there.</aside>
@@ -760,6 +774,17 @@ app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading�
       <thead><tr><th>#</th><th>Book title (English)</th><th>Suggested Bangla title</th><th>Author &amp; nationality</th><th>Author died</th><th>Genre</th><th>Best public-domain English source</th></tr></thead>
       <tbody>${items.map((c, i) => `<tr><td>${i + 1}</td><td><a href="${c.href}"${c.ext ? ' rel="noopener external"' : ''}>${esc(c.title)}</a></td><td lang="bn">${esc(c.bn)}</td><td>${esc(c.author)}, ${esc(c.nat)}</td><td>${died(c.died)}</td><td>${esc(c.genre)}</td><td>${c.pg ? `<a href="https://www.gutenberg.org/ebooks/${c.pg}" rel="noopener external">Project Gutenberg #${c.pg}</a>` : `<a href="${c.alt.url}" rel="noopener external">${esc(c.alt.name)}</a>`}<br><span class="muted small">${esc(c.edition)}</span>${c.caution ? '<br><span class="wc-caution small">See note</span>' : ''}</td></tr>`).join('')}</tbody>
     </table></div>
+  </section>
+  <section id="bangla" class="wc-bnsec">
+    <h2>Old Bangla translations <span lang="bn" class="muted">পুরোনো বাংলা অনুবাদ</span></h2>
+    <p class="muted">${bnCount} public-domain Bangla editions of ${items.filter((c) => c.bnEd.length).length} of these classics, all already in our library from Bangla Wikisource. In Bangladesh and India a translation is free to share once its translator has been dead for 60 years (died in 1965 or earlier); the translator's death year is shown where we could confirm it.</p>
+    <div class="table-wrap"><table class="wc-table">
+      <thead><tr><th>Classic</th><th>Bangla edition</th><th>Translator</th><th>Published</th><th>Translator died</th><th>Kind</th></tr></thead>
+      <tbody>${items.filter((c) => c.bnEd.length).flatMap((c) => c.bnEd.map((x, j) => `<tr>${j ? '' : `<td rowspan="${c.bnEd.length}"><a href="#wc-${c.pg || 'x' + slugify(c.title, 20)}">${esc(c.title)}</a></td>`}<td lang="bn"><a href="${x.href}">${esc(x.title)}</a></td><td lang="bn">${esc(x.by)}</td><td>${esc(x.year)}</td><td>${x.died ? esc(x.died) : '<span class="wc-caution small">not confirmed</span>'}</td><td>${esc(x.kind)}</td></tr>`)).join('')}</tbody>
+    </table></div>
+    <h3 id="more-bangla">More classics in old Bangla translation <span lang="bn" class="muted">আরও ক্লাসিক, পুরোনো বাংলা অনুবাদে</span></h3>
+    ${shelf.map((g) => `<section class="wc-shelf"><h4>${esc(g.en)} <span lang="bn" class="muted">${esc(g.bn)}</span></h4><div class="wc-shelf-grid">${g.books.map((bk) => `<div class="wc-shelf-book"><p><b>${esc(bk.en)}</b> <span class="muted small">${esc(bk.author)}</span></p><ul class="plain">${bk.items.map(edLi).join('')}</ul></div>`).join('')}</div></section>`).join('')}
+    <p class="muted small">Not found on Bangla Wikisource yet: old Bangla translations of Dante, Cervantes, Goethe, Hugo, Dumas, Flaubert, Austen, Mary Shelley, Dickens, the Brontës, Conan Doyle, the Russian and American classics, Rumi, Jami, Hujwiri, Iqbal, Laozi, Confucius, Genji, the Arabian Nights and Gibran. Many exist in print, but most were made by translators who died after 1965 and are still protected.</p>
   </section>
   <section class="prose">
     <h2>Notes for readers and translators</h2>
