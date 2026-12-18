@@ -36,6 +36,11 @@ export const MEDIA_SOURCES = [
 ];
 
 // Sources used today (rendered on /about/sources/).
+export const ISLAMIC_APPS = [
+  { name: 'Al Quran (Tafsir & By Word)', by: 'Greentech Apps Foundation', url: 'https://gtaf.org/apps/quran/', android: 'https://play.google.com/store/apps/details?id=com.greentech.quran', ios: 'https://apps.apple.com/app/id1437038111', about: 'Quran with word-by-word meanings, many translations (including Bangla) and tafsir. Free, no ads.', about_bn: 'শব্দে শব্দে অর্থ, বাংলাসহ বহু অনুবাদ ও তাফসীরসহ কুরআন। বিনামূল্যে, বিজ্ঞাপন নেই।' },
+  { name: 'Hadith Collection (All in One)', by: 'Greentech Apps Foundation', url: 'https://gtaf.org/apps/hadith/', android: 'https://play.google.com/store/apps/details?id=com.greentech.hadith', ios: 'https://apps.apple.com/app/id1511696610', about: 'The major hadith collections with translations, including Bangla. Free, no ads.', about_bn: 'বাংলাসহ বিভিন্ন অনুবাদে প্রধান হাদিস গ্রন্থসমূহ। বিনামূল্যে, বিজ্ঞাপন নেই।' },
+];
+
 export const OPEN_SOURCES = [
   { name: 'Project Gutenberg', url: 'https://www.gutenberg.org/', content: 'Catalogue metadata (pg_catalog.csv extract), 30-day download counts (RDF feed) and links to its EPUB, Kindle, HTML and text editions', terms: 'Works public domain in the USA; PG trademark licence applies to its editions', use: 'Metadata indexed; files linked at gutenberg.org, not rehosted' },
   { name: 'Bangla Wikisource (উইকিসংকলন)', url: 'https://bn.wikisource.org/', content: 'Bangla book editions listed on author pages: title, people and roles, edition year, genre, proofreading status and licence tag (from the official Wikimedia dump)', terms: 'Public-domain or freely licensed works only (Wikisource policy); page text CC BY-SA 4.0', use: 'Metadata indexed; books read at bn.wikisource.org; EPUB/PDF via Wikisource\'s ws-export only for transcribed texts with a PD or CC licence tag' },
@@ -45,6 +50,7 @@ export const OPEN_SOURCES = [
   { name: 'quran-json dataset', url: 'https://github.com/risan/quran-json', content: 'Packaging of the above with SHA-256 checksums', terms: 'CC BY-SA 4.0 (each source keeps its own terms)', use: 'Pinned commit; checksums verified on every build' },
   { name: 'EveryAyah', url: 'https://everyayah.com/', content: 'Recitation audio', terms: 'No licence stated', use: 'Streamed from the source only, never rehosted' },
   { name: 'Sunnah.com', url: 'https://sunnah.com/', content: 'Hadith collections', terms: 'Linked, not copied', use: 'Outbound links from the Hadith Library' },
+  { name: 'Greentech Apps Foundation (GTAF)', url: 'https://gtaf.org/', content: 'Free Al Quran and Hadith Collection apps', terms: 'Free to use; no licence to republish their content', use: 'Linked from the Quran hub, not copied' },
   { name: 'Quran.com', url: 'https://quran.com/', content: 'Tafsir viewer', terms: 'Linked, not copied', use: 'Outbound tafsir link on each ayah' },
   { name: 'Google Noto, Inter, Literata (via Fontsource)', url: 'https://fontsource.org/', content: 'Web fonts for Bengali, Arabic and Latin text', terms: 'SIL Open Font License 1.1', use: 'Self-hosted' },
 ];

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { loadGutenberg, loadGutenbergText, loadWikisourceBn, CATEGORIES, langName, slugify } from './lib/catalog.mjs';
 import { T, LANGS, num } from '../src/js/i18n.js';
-import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES, FREE_SITES } from './lib/directories.mjs';
+import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES, FREE_SITES, ISLAMIC_APPS } from './lib/directories.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist');
@@ -109,6 +109,7 @@ byCat.get('quran-islamic').quran = true;
 // Versioned directory so module imports resolve to one URL per build (no duplicate module instances).
 const BUILD_ID = Date.now().toString(36);
 const asset = (p) => `/assets/${BUILD_ID}/${p}`;
+const extLink = (u, label) => `<a href="${esc(u)}" rel="noopener external" target="_blank">${esc(label)} ↗</a>`;
 function layout({ lang = 'en', title, desc, pathname, alternates, body, noindex = false, jsonld = [], scripts = [], bodyClass = '' }) {
   const t = T[lang], L = LANGS[lang];
   const canonical = SITE + pathname;
@@ -332,6 +333,11 @@ for (const lang of ['en', 'bn', 'ar']) {
   <ol class="surah-list">${list}</ol>
   <h2>${t.juz}</h2>
   <ol class="juz-list">${juzList}</ol>
+  <section class="islamic-apps">
+    <h2>${lang === 'bn' ? 'ফ্রি ইসলামিক অ্যাপ' : lang === 'ar' ? 'تطبيقات إسلامية مجانية' : 'Free Islamic apps'}</h2>
+    <p class="muted">${lang === 'bn' ? 'ফোনে কুরআন ও হাদিস পড়ার জন্য। এগুলো অন্য প্রতিষ্ঠানের অ্যাপ; আমরা শুধু লিংক দিই।' : lang === 'ar' ? 'لقراءة القرآن والحديث على الهاتف. تطبيقات من جهات أخرى نضع روابطها فقط.' : 'For reading the Quran and hadith on your phone. These apps are made by another organisation; we only link to them.'}</p>
+    <div class="dir-grid">${ISLAMIC_APPS.map((a) => `<article class="dir-card"><h3>${esc(a.name)}</h3><p class="muted small">${esc(a.by)}</p><p${lang === 'bn' ? ' lang="bn"' : ''}>${esc(lang === 'bn' ? a.about_bn : a.about)}</p><p class="chips">${extLink(a.android, 'Android')} ${extLink(a.ios, 'iPhone / iPad')} ${extLink(a.url, lang === 'bn' ? 'ওয়েবসাইট' : 'Website')}</p></article>`).join('')}</div>
+  </section>
   ${quranAttribution(lang)}
 </div>`,
   }));
@@ -408,7 +414,6 @@ ${ayahHtml}
 }
 
 // ---------- Islamic hub sub-pages ----------
-const extLink = (u, label) => `<a href="${esc(u)}" rel="noopener external" target="_blank">${esc(label)} ↗</a>`;
 page('/islamic/', `<!doctype html><meta http-equiv="refresh" content="0;url=/quran/"><link rel="canonical" href="${SITE}/quran/">`);
 page('/islamic/hadith/', layout({
   pathname: '/islamic/hadith/', bodyClass: 'islamic',
