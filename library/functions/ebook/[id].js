@@ -67,5 +67,5 @@ export async function onRequestGet({ params, request, env }) {
   const title = `${short}${lead ? ' by ' + lead[0] : ''}: free EPUB, Kindle & online | NIMONAS LIBRARY`;
   const desc = `${b.t}${lead ? ', by ' + lead[0] : ''}. ${b.s.slice(0, 3).join('; ')}. Public domain in the USA; available free from Project Gutenberg.`.slice(0, 300);
   const html = shell.replaceAll('__ID__', id).replace(/__TITLE__/g, esc(title)).replace(/__DESC__/g, esc(desc)).replace('__BODY__', () => body);
-  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300, no-transform' } });
 }

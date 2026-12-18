@@ -1058,13 +1058,19 @@ write('_headers', `/*
   X-Frame-Options: DENY
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Content-Security-Policy: default-src 'self'; img-src 'self' data: https://www.gutenberg.org; media-src https://everyayah.com https://*.everyayah.com; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /assets/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 /data/*
+  ! Cache-Control
   Cache-Control: public, max-age=3600
 /admin/*
-  Cache-Control: no-store
+  ! Cache-Control
+  Cache-Control: no-store, no-transform
 `);
+// "no-transform" on pages stops Cloudflare from inserting its analytics beacon (our privacy page promises
+// no third-party analytics, and the CSP would block it anyway, leaving a console error for every visitor).
 write('manifest.webmanifest', JSON.stringify({ name: 'NIMONAS LIBRARY', short_name: 'NIMONAS', start_url: '/', display: 'standalone', background_color: '#f6f1e6', theme_color: '#173d31', icons: [{ src: '/assets/img/favicon.svg', sizes: 'any', type: 'image/svg+xml' }] }));
 
 // ---------- assets ----------
