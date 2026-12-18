@@ -30,6 +30,14 @@ Built by `scripts/import/bn-wikisource.py` from the official Wikimedia dump of B
 
 To refresh: `curl -s https://dumps.wikimedia.org/bnwikisource/latest/bnwikisource-latest-pages-articles.xml.bz2 | bzcat | python3 scripts/import/bn-wikisource.py YYYYMMDD`, then rebuild.
 
+Second pass (same dump): scanned books that no author page lists are added from their own index page
+(নির্ঘণ্ট namespace) — the Title, Author/Translator/Editor, Year, Publisher and wikidata_item fields
+(240 records). When those fields are empty, the person is taken from the scan's file name, which Wikisource
+names "Title - Author (Year)" (64 records, labelled on the book page); 237 records have no person recorded
+and say so. "অজ্ঞাত" (unknown) is never shown as a name. Magazines, newspapers, multi-volume series and film
+or publicity booklets (প্রচার পুস্তিকা) are not given book pages: they are listed under `periodicals`
+(21 titles, 5,713 issues) and shown at /magazines/. Index pages marked as having a problem (L) are skipped.
+
 ## data/quran/
 From the quran-json dataset, https://github.com/risan/quran-json, pinned to commit `6523a9ad3b73bb7e8cb3a9cdf0ea774b8bab3123` (CC BY-SA 4.0). `sources.json` records each file's original source, licence and SHA-256; `scripts/verify-quran.mjs` checks them on every build.
 

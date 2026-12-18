@@ -390,3 +390,6 @@ html[lang="bn"] .logo small { font-size: .78rem; }
   .header-tools .btn-gold { padding: 6px 11px; font-size: .85rem; }
   .menu-btn { padding: 0 2px; }
 }
+details.year { border-bottom: 1px solid var(--line); padding: 10px 0; }
+details.year summary { cursor: pointer; font-size: 1.05rem; }
+ul.issues li { padding: 3px 0; }

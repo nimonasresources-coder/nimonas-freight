@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, existsSync, rea
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { loadGutenberg, loadGutenbergText, loadWikisourceBn, CATEGORIES, langName, slugify } from './lib/catalog.mjs';
+import { loadGutenberg, loadGutenbergText, loadWikisourceBn, CATEGORIES, langName, slugify, wsUrl } from './lib/catalog.mjs';
 import { T, LANGS, num } from '../src/js/i18n.js';
 import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES, FREE_SITES, ISLAMIC_APPS } from './lib/directories.mjs';
 
@@ -91,6 +91,7 @@ const RECITERS = ['Alafasy_128kbps', 'Abdul_Basit_Murattal_192kbps', 'Husary_128
 const authors = new Map();
 for (const b of books) for (const a of b.agents) {
   if (!authors.has(a.slug)) authors.set(a.slug, { ...a, works: [] });
+  if (a.ws) authors.get(a.slug).ws = true;
   authors.get(a.slug).works.push({ id: b.id, role: a.role });
 }
 // People with 2+ records get their own page; the rest link to a search for their name (keeps the site under the host's file limit).
@@ -188,6 +189,7 @@ ${body}
       <a href="${p}/quran/">${t.navQuran}</a><br>
       <a href="/categories/">${t.navCategories}</a><br>
       <a href="/free-books-online/">${t.navFree}</a><br>
+      <a href="/magazines/" lang="bn">পত্রপত্রিকা</a><br>
       <a href="/journeys/">${t.navJourneys}</a><br>
       <a href="/about/">${t.navAbout}</a>
     </div>
@@ -474,7 +476,7 @@ const ROLE_LABEL = { author: '', translator: 'translator', editor: 'editor', ill
 for (const b of books) {
   const isBn = b.origin === 'bnws';
   const L = b.languages.includes('bn') ? ' lang="bn"' : '';
-  const authorsHtml = b.agents.map((a) => `<a href="${authorHref(a)}"${L}>${esc(a.name)}</a>${a.dates ? ` <span class="muted">(${esc(a.dates)})</span>` : ''}${a.role !== 'author' ? ` <span class="role">${esc(ROLE_LABEL[a.role] ?? a.role)}</span>` : ''}`).join('<br>') || 'Anonymous';
+  const authorsHtml = b.agents.map((a) => `<a href="${authorHref(a)}"${L}>${esc(a.name)}</a>${a.dates ? ` <span class="muted">(${esc(a.dates)})</span>` : ''}${a.role !== 'author' ? ` <span class="role">${esc(ROLE_LABEL[a.role] ?? a.role)}</span>` : ''}`).join('<br>') || (isBn ? '<span class="muted">Author not recorded on Wikisource <span lang="bn">(লেখকের নাম উল্লেখ নেই)</span></span>' : 'Anonymous');
   const ls = (u) => linkStatus.results[u];
   const actionLabel = (f) => f.kind === 'read' ? (isBn ? (b.work ? 'READ ONLINE' : 'VIEW SCANNED BOOK') : 'READ ONLINE') : `DOWNLOAD ${{ EPUB: 'EPUB', PDF: 'PDF', 'Kindle (KF8)': 'KINDLE', 'Plain text (UTF-8)': 'TXT' }[f.format] || f.format.toUpperCase()}`;
   // A format is shown unless the link checker found it broken.
@@ -495,6 +497,8 @@ for (const b of books) {
       <dt>Language</dt><dd>${b.languages.map(langName).join(', ')}</dd>
       ${b.subjects.length ? `<dt>Genre (Wikisource)</dt><dd lang="bn">${esc(b.subjects[0])}</dd>` : ''}
       <dt>Categories</dt><dd>${b.categories.map((c) => { const k = CATEGORIES.find((x) => x.slug === c); return `<a href="/category/${c}/">${esc(k.name.en)}</a> <span lang="bn">(${esc(k.name.bn)})</span>`; }).join(', ')}</dd>
+      ${b.publisher ? `<dt>Publisher</dt><dd lang="bn">${esc(b.publisher)}</dd>` : ''}
+      ${/file name/.test(b.attribution || '') ? `<dt>Name source</dt><dd class="small">The ${b.agents.length > 1 ? 'names come' : 'name comes'} from the scan's file name on Wikisource${b.attribution.includes('author page') ? ', and matches a Wikisource author page' : ''}.</dd>` : ''}
       ${b.year ? `<dt>Edition year</dt><dd>${esc(b.year)} <span class="muted small">(year of the scanned printed edition, as recorded on Wikisource)</span></dd>` : ''}
       <dt>Text status</dt><dd>${esc(STATUS_BN[b.status] || b.status)}</dd>
       <dt>Source</dt><dd><a href="${b.source.url}" rel="noopener">Bangla Wikisource</a> · <a href="${b.source.index_url}" rel="noopener">scan index</a>${b.wikidata ? ` · <a href="https://www.wikidata.org/wiki/${b.wikidata}" rel="noopener">Wikidata ${b.wikidata}</a>` : ''}</dd>
@@ -555,7 +559,7 @@ for (const a of authors.values()) {
     pathname, title: `${a.name}${a.dates ? ' (' + a.dates + ')' : ''}: ${isBn ? 'বাংলা বই · ' : ''}free books | NIMONAS LIBRARY`,
     desc: `Free, legally accessible works by or involving ${a.name}${a.dates ? ' (' + a.dates + ')' : ''}: ${works.length} title${works.length > 1 ? 's' : ''} in the NIMONAS catalogue${isBn ? ', from Bangla Wikisource' : ''}.`,
     jsonld: [{ '@context': 'https://schema.org', '@type': 'Person', name: a.name, url: SITE + pathname }],
-    body: `<div class="wrap">${crumbs([['Home', '/'], ['Authors', '/authors/'], [a.name, null]])}<h1${L}>${esc(a.name)}</h1><p class="muted">${esc(a.dates)}</p><p>${works.length} title${works.length > 1 ? 's' : ''} in the catalogue${roles.some((r) => r !== 'author') ? ` (as ${roles.map((r) => r === 'author' ? 'author' : ROLE_LABEL[r] || r).join(', ')})` : ''}.${isBn ? ` <a href="https://bn.wikisource.org/wiki/লেখক:${encodeURIComponent(a.name.replace(/ /g, '_'))}" rel="noopener">Author page on Bangla Wikisource</a>.` : ''}</p><div class="shelf grid">${works.map(bookCard).join('')}</div></div>`,
+    body: `<div class="wrap">${crumbs([['Home', '/'], ['Authors', '/authors/'], [a.name, null]])}<h1${L}>${esc(a.name)}</h1><p class="muted">${esc(a.dates)}</p><p>${works.length} title${works.length > 1 ? 's' : ''} in the catalogue${roles.some((r) => r !== 'author') ? ` (as ${roles.map((r) => r === 'author' ? 'author' : ROLE_LABEL[r] || r).join(', ')})` : ''}.${isBn && a.ws ? ` <a href="https://bn.wikisource.org/wiki/লেখক:${encodeURIComponent(a.name.replace(/ /g, '_'))}" rel="noopener">Author page on Bangla Wikisource</a>.` : ''}</p><div class="shelf grid">${works.map(bookCard).join('')}</div></div>`,
   }));
 }
 const authorsSorted = [...authors.values()].sort((x, y) => x.sort.localeCompare(y.sort, 'en'));
@@ -704,6 +708,47 @@ app('/r/', 'Resource', `<div class="wrap">${crumbs([['Home', '/'], ['Resource', 
 app('/account/', 'Sign in', `<div class="wrap narrow">${crumbs([['Home', '/'], ['Account', null]])}<div data-account></div></div>`, ['account.js']);
 app('/library/', 'My Library', `<div class="wrap">${crumbs([['Home', '/'], ['My Library', null]])}<h1>My Library</h1><div data-my-library></div></div>`, ['library.js']);
 app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading…</p></div>`, ['admin.js']);
+// ---------- Bangla magazines, newspapers and multi-volume series (Bangla Wikisource) ----------
+const PERIODICALS = bnMeta.periodicals || [];
+const PERIODICAL_ISSUES = PERIODICALS.reduce((n, x) => n + x.issues.length, 0);
+const yearsOf = (x) => { const y = x.issues.map((i) => i.year).filter(Boolean).sort(); return y.length ? (y[0] === y[y.length - 1] ? y[0] : `${y[0]}–${y[y.length - 1]}`) : ''; };
+page('/magazines/', layout({
+  pathname: '/magazines/', title: 'Bangla magazines, newspapers & series | বাংলা পত্রপত্রিকা | NIMONAS LIBRARY',
+  desc: `${PERIODICAL_ISSUES.toLocaleString('en')} scanned issues of ${PERIODICALS.length} Bangla magazines, newspapers and multi-volume series on Bangla Wikisource, including Prabasi, Sabuj Patra, Tattvabodhini Patrika and the Bangladesh Liberation War documents.`,
+  body: `<div class="wrap">${crumbs([['Home', '/'], ['Magazines & newspapers', null]])}
+<h1><span lang="bn">বাংলা পত্রপত্রিকা</span> <small>Magazines, newspapers &amp; series</small></h1>
+<p class="lead">${PERIODICAL_ISSUES.toLocaleString('en')} scanned issues of ${PERIODICALS.length} Bangla periodicals and multi-volume series, read free at Bangla Wikisource. Each issue opens the scan (or the typed text, where volunteers have finished it) on Wikisource.</p>
+<div class="col-grid">${PERIODICALS.map((x) => `<a class="col-card" href="/magazines/${x.slug}/"><h2 lang="bn">${esc(x.title)}</h2><p>${yearsOf(x) ? esc(yearsOf(x)) : '&nbsp;'}</p><span>${x.issues.length.toLocaleString('en')} ${x.issues.length === 1 ? 'issue' : 'issues'}</span></a>`).join('')}</div>
+<p class="muted small">From the Bangla Wikisource dump of ${esc(bnMeta.dump_date)}. Bangla Wikisource accepts only public-domain or freely licensed material; the licence of each scan is on its file page there.</p></div>`,
+}));
+const issueList = (x, list) => `<ul class="plain issues">${list.map((i) => `<li><a href="${i.work ? wsUrl(i.work) : wsUrl(i.index)}" rel="noopener external" lang="bn">${esc(i.label.startsWith(x.title + ' - ') && x.issues.length > 300 ? i.label.slice(x.title.length + 3) : i.label)}</a> <span class="muted small">${i.work ? 'typed text' : esc(STATUS_BN[i.status] || 'scan')}</span></li>`).join('')}</ul>`;
+const magFoot = `<p class="muted small">From the Bangla Wikisource dump of ${esc(bnMeta.dump_date)}. Licences are recorded on each scan's file page at Wikisource; we link to them and do not rehost anything.</p>`;
+for (const x of PERIODICALS) {
+  const byYear = new Map();
+  for (const i of x.issues) { const k = i.year || 'undated'; if (!byYear.has(k)) byYear.set(k, []); byYear.get(k).push(i); }
+  const big = x.issues.length > 300;
+  const yLabel = (y) => (y === 'undated' ? 'Year not recorded' : y);
+  page(`/magazines/${x.slug}/`, layout({
+    pathname: `/magazines/${x.slug}/`, title: `${x.title}: ${x.issues.length} issues free to read | বাংলা পত্রপত্রিকা | NIMONAS LIBRARY`,
+    desc: `${x.title}${yearsOf(x) ? ' (' + yearsOf(x) + ')' : ''}: ${x.issues.length} scanned issues, free to read on Bangla Wikisource.`,
+    body: `<div class="wrap narrow">${crumbs([['Home', '/'], ['Magazines & newspapers', '/magazines/'], [x.title, null]])}
+<h1 lang="bn">${esc(x.title)}</h1>
+<p class="lead">${x.issues.length.toLocaleString('en')} ${x.issues.length === 1 ? 'issue' : 'issues'}${yearsOf(x) ? `, ${esc(yearsOf(x))}` : ''}. Read free at Bangla Wikisource.</p>
+${big ? `<div class="chips">${[...byYear.entries()].map(([y, l]) => `<a class="chip" href="/magazines/${x.slug}/${y}/">${esc(yLabel(y))} <b>${l.length}</b></a>`).join('')}</div>`
+    : [...byYear.entries()].map(([y, list]) => `<h2>${esc(yLabel(y))} <small class="muted">${list.length}</small></h2>${issueList(x, list)}`).join('')}
+${magFoot}</div>`,
+  }));
+  if (big) for (const [y, list] of byYear) {
+    page(`/magazines/${x.slug}/${y}/`, layout({
+      pathname: `/magazines/${x.slug}/${y}/`, title: `${x.title}, ${yLabel(y)}: ${list.length} issues | NIMONAS LIBRARY`,
+      desc: `${list.length} scanned issues of ${x.title} from ${yLabel(y)}, free to read on Bangla Wikisource.`,
+      body: `<div class="wrap narrow">${crumbs([['Home', '/'], ['Magazines & newspapers', '/magazines/'], [x.title, `/magazines/${x.slug}/`], [yLabel(y), null]])}
+<h1><span lang="bn">${esc(x.title)}</span> <small>${esc(yLabel(y))}</small></h1>
+${issueList(x, list)}${magFoot}</div>`,
+    }));
+  }
+}
+
 page('/free-books-online/', layout({
   pathname: '/free-books-online/', title: 'Free Books Online: legal sites to read & download | অনলাইনে ফ্রি বই | NIMONAS LIBRARY',
   desc: 'Where to read and download free books legally: Project Gutenberg, Standard Ebooks, Bangla Wikisource, Internet Archive, Open Library, LibriVox audiobooks and more. Search them all from one page.',
@@ -729,7 +774,7 @@ page('/about/', layout({
 <li><b>Privacy.</b> You can browse, read and download without an account. Accounts exist only to sync your bookmarks and progress.</li></ul>
 <h2>What is in the library today</h2><ul>
 <li>${pgBooks.length.toLocaleString('en')} e-books from Project Gutenberg: the ${popularity.counts ? 'most-downloaded English titles (by Project Gutenberg\'s published 30-day download counts, ' + esc(popularity.fetched) + ')' : 'selected titles'}, books on Bengal and Bangla literature in English, and the first 1,254 e-book numbers. Each has EPUB, Kindle and plain-text editions linked at gutenberg.org.</li>
-<li>${bnBooks.length.toLocaleString('en')} Bangla book editions from Bangla Wikisource (dump of ${esc(bnMeta.dump_date)}), by ${new Set(bnBooks.flatMap((b) => b.agents.map((a) => a.slug))).size.toLocaleString('en')} writers, translators and editors; ${bnBooks.filter((b) => b.work).length} with full typed text, ${bnBooks.filter((b) => b.agents.some((a) => a.role === 'translator')).length} translations into Bangla.</li>
+<li>${bnBooks.length.toLocaleString('en')} Bangla book editions from Bangla Wikisource (dump of ${esc(bnMeta.dump_date)}), by ${new Set(bnBooks.flatMap((b) => b.agents.map((a) => a.slug))).size.toLocaleString('en')} writers, translators and editors; ${bnBooks.filter((b) => b.work).length} with full typed text, ${bnBooks.filter((b) => b.agents.some((a) => a.role === 'translator')).length} translations into Bangla. Plus <a href="/magazines/">${PERIODICAL_ISSUES.toLocaleString('en')} issues of ${PERIODICALS.length} Bangla magazines, newspapers and series</a>, linked for reading at Wikisource.</li>
 <li>The rest of Project Gutenberg's English catalogue, ${longTail.length.toLocaleString('en')} more e-books, each with its own page and the same EPUB, Kindle and text links. ${TOTAL.toLocaleString('en')} books in total.</li>
 <li>${authors.size.toLocaleString('en')} people in the featured catalogue.</li>
 <li>The complete Quran: 114 surahs, 6,236 ayahs, with Bengali and English translations and streamed recitation from ${RECITERS.length} reciters.</li>
@@ -823,7 +868,7 @@ for (const lang of ['en', 'bn', 'ar']) {
   </section>
   <section class="free-band">
     <div><h2>${t.navFree}</h2><p>${lang === 'bn' ? 'আমাদের লাইব্রেরিতে নেই? একবার খুঁজলেই ১৪টি বৈধ ফ্রি বইয়ের সাইটে একই বই খুঁজে দেখুন।' : lang === 'ar' ? 'لم تجده هنا؟ ابحث مرة واحدة في ١٤ موقعًا قانونيًا للكتب المجانية.' : 'Not in our library? Search 14 legal free-book websites at once.'}</p></div>
-    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a></div>
+    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a></div>
   </section>
   <p class="muted small">${t.honestCount}</p>
 </div>`,
@@ -908,6 +953,8 @@ const report = {
   tafsir_works_linked: TAFSIR_WORKS.length,
   pages: urls.length,
   full_catalogue_on_demand: longTail.length,
+  bangla_periodicals: PERIODICALS.length,
+  bangla_periodical_issues: PERIODICAL_ISSUES,
   total_books: TOTAL,
 };
 write('data/build-report.json', JSON.stringify(report, null, 1));

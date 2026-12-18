@@ -11,8 +11,13 @@ the author page, people and their role (from the section heading), the year Wiki
 genre heading, the proofreading status of the scan, and the licence template on the transcribed
 text when there is one. Nothing is invented. Index pages that no author page lists are skipped
 (no attribution available), as are disambiguation pages.
+
+Scanned books that no author page lists are added from their own index page (title, people, year,
+Wikidata item). When those fields are empty, a person is taken from the file name only if the name
+exactly matches a Wikisource author page. Magazines and newspapers (5+ issues) go to 'periodicals'.
 """
 import sys, re, json, os, hashlib, urllib.parse, xml.etree.ElementTree as ET
+from collections import Counter
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 DUMP_DATE = sys.argv[1] if len(sys.argv) > 1 else 'unknown'
@@ -153,16 +158,112 @@ for index, e in sorted(editions.items()):
         'work': work[0] if work else None, 'licence': work[1] if work else None,
     })
 
+# ---- Scanned books no author page lists: attribution from the index page itself ----
+BN_DIG = str.maketrans('০১২৩৪৫৬৭৮৯', '0123456789')
+AUTHOR_NAMES = {p.split(':', 1)[1].strip() for p in author_pages}
+UNKNOWN = {'অজ্ঞাত', 'অজানা', 'অজ্ঞাতনামা', 'Unknown', 'unknown', 'একাধিক লেখক'}
+NOT_PERSON = r'ভাগ|খণ্ড|বর্ষ|সংখ্যা|বিশ্ববিদ্যালয়|একাধিক|প্রচার|পত্রিকা|সমিতি|\.pdf|\.djvu|/'
+
+def field(text, key):
+    m = re.search(r'\n\|\s*' + key + r'\s*=([^\n]*)', text)
+    return m.group(1).strip() if m else ''
+
+def names(value):
+    """People in an index-page field: [[লেখক:X|Y]] gives X; plain text is split on commas and 'ও'."""
+    linked = re.findall(r'\[\[\s*(?:লেখক|Author)\s*:\s*([^|\]]+)', value)
+    if linked:
+        return [n.strip() for n in linked]
+    plain = re.sub(r'\{\{[^}]*\}\}|<[^>]+>|\[\[[^|\]]*\||\]\]|\[\[|\'\'', '', value).strip()
+    return [n.strip() for n in re.split(r',|;| ও ', plain) if 1 < len(n.strip()) < 60]
+
+def clean(v):
+    v = re.sub(r'\[\[[^|\]]*\|([^\]]*)\]\]', r'\1', v)
+    v = re.sub(r'\{\{[^}]*\}\}|<[^>]+>|\[\[|\]\]|\'\'', '', v)
+    return re.sub(r'\s+', ' ', v).strip()
+
+def stem(index):
+    return re.sub(r'\.(djvu|pdf)$', '', index.split(':', 1)[1], flags=re.I).replace('_', ' ')
+
+def series_head(index):
+    return re.split(r' - |\s*\(', stem(index))[0].strip()
+
+heads = Counter(series_head(i) for i in index_pages if i not in editions)
+periodicals = {}
+extra = 0
+for index, idx in sorted(index_pages.items()):
+    if index in editions or '/' in index:
+        continue
+    prog = re.search(r'\|\s*Progress\s*=\s*([A-Z]+)', idx)
+    status = STATUS.get(prog.group(1) if prog else '', 'scan')
+    if status == 'problem':
+        continue
+    name, head = stem(index), series_head(index)
+    year = re.search(r'(1[6-9]\d\d|20\d\d)', (field(idx, 'Year') or name).translate(BN_DIG))
+    year = year.group(1) if year else None
+    work = transcluded.get(index)
+    mid = re.match(r'.+? - (.+?)(?: \(|$)', name)
+    mid = mid.group(1).strip() if mid else ''
+    if 'প্রচার' in mid:  # film and publicity booklets, grouped like a periodical
+        head = 'চলচ্চিত্র ও প্রচার পুস্তিকা'
+    if heads[head] >= 5 or head == 'চলচ্চিত্র ও প্রচার পুস্তিকা':  # magazine, newspaper or booklet series: listed, not given a page each
+        periodicals.setdefault(head, []).append({'index': index, 'label': name, 'year': year, 'status': status,
+                                                 'work': work[0] if work else None, 'licence': work[1] if work else None})
+        continue
+    agents = []
+    for keys, role in ((('Author', 'Co-author1', 'Co-author2', 'Co-author3'), 'author'),
+                       (('Translator', 'Co-translator1', 'Co-translator2'), 'translator'),
+                       (('Editor', 'Co-editor1', 'Co-editor2'), 'editor')):
+        for k in keys:
+            for n in names(field(idx, k)):
+                if n in UNKNOWN:
+                    continue
+                if not any(a['name'] == n for a in agents):
+                    agents.append({'name': n, 'role': role, 'slug': 'bn-' + slugify(n, 50), 'ws': n in AUTHOR_NAMES})
+    attribution = 'index page' if agents else None
+    if not agents and mid and not re.search(NOT_PERSON, mid):
+        # Wikisource names scans "Title - Author (Year)"; use that name, and say where it came from
+        for n in re.split(r',| ও ', mid):
+            n = n.strip()
+            if 1 < len(n) < 60 and n not in UNKNOWN:
+                agents.append({'name': n, 'role': 'author', 'slug': 'bn-' + slugify(n, 50), 'ws': n in AUTHOR_NAMES})
+        attribution = ('file name matched to a Wikisource author page' if all(a['name'] in AUTHOR_NAMES for a in agents)
+                       else 'file name of the scan on Wikisource') if agents else None
+    title = clean(field(idx, 'Title')) or head
+    if not title or re.fullmatch(r'Q\d+', title):
+        continue
+    item = re.search(r'Q\d+', field(idx, 'wikidata_item'))
+    item = item.group(0) if item else None
+    rid = item or 'h' + hashlib.sha1(index.encode()).hexdigest()[:8]
+    slug = f"{slugify(title, 55)}-{rid.lower()}"
+    if slug in used:
+        continue
+    used.add(slug)
+    genres = []
+    for rx, cats in GENRE:
+        if re.search(rx, title):
+            genres = cats; break
+    lang = field(idx, 'Language')
+    has_bn = lang == 'bn' or re.search('[\u0980-\u09FF]', title + ' ' + name)
+    records.append({
+        'languages': ['bn'] if has_bn else ['und'],
+        'id': f'bnws-{rid}', 'slug': slug, 'title': title, 'wikidata': item, 'year': year,
+        'genre': None, 'categories': genres or ['literature-fiction'],
+        'agents': agents, 'index': index, 'status': status,
+        'work': work[0] if work else None, 'licence': work[1] if work else None,
+        'publisher': clean(field(idx, 'Publisher')) or None, 'attribution': attribution,
+    })
+    extra += 1
+
 out = {
     'source': 'Bangla Wikisource (bn.wikisource.org)',
     'dump': f'https://dumps.wikimedia.org/bnwikisource/{DUMP_DATE}/',
     'dump_date': DUMP_DATE,
     'licence_of_metadata': 'Wikisource page text CC BY-SA 4.0; scans and transcriptions are public domain or freely licensed per Wikisource policy',
     'records': records,
+    'periodicals': [{'title': k, 'slug': slugify(k, 50), 'issues': sorted(v, key=lambda x: (x['year'] or '9999', x['label']))} for k, v in sorted(periodicals.items(), key=lambda kv: -len(kv[1]))],
 }
 with open(os.path.join(ROOT, 'data', 'bn_wikisource.json'), 'w', encoding='utf-8') as f:
     json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
-from collections import Counter
-print(json.dumps({'records': len(records), 'with_text': sum(1 for r in records if r['work']),
+print(json.dumps({'records': len(records), 'added_from_index_pages': extra, 'periodicals': len(periodicals), 'periodical_issues': sum(len(v) for v in periodicals.values()), 'with_text': sum(1 for r in records if r['work']),
                   'status': Counter(r['status'] for r in records), 'translator_records': sum(1 for r in records if any(a['role'] == 'translator' for a in r['agents'])),
                   'people': len({a['slug'] for r in records for a in r['agents']})}, ensure_ascii=False))

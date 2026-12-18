@@ -83,7 +83,7 @@ export const langName = (c) => { if (LANG_NAMES[c]) return LANG_NAMES[c]; try { 
 // Only links to bn.wikisource.org; nothing is rehosted. Downloads are offered only for transcribed
 // texts that carry a public-domain or Creative Commons licence tag on Wikisource.
 const WS = 'https://bn.wikisource.org/wiki/';
-const wsUrl = (t) => WS + encodeURIComponent(t.replace(/ /g, '_')).replace(/%3A/g, ':').replace(/%2F/g, '/');
+export const wsUrl = (t) => WS + encodeURIComponent(t.replace(/ /g, '_')).replace(/%3A/g, ':').replace(/%2F/g, '/');
 const ROLE_BN = { author: 'author', translator: 'translator', editor: 'editor', illustrator: 'illustrator' };
 export function loadWikisourceBn(file) {
   const data = JSON.parse(readFileSync(file, 'utf8'));
@@ -114,7 +114,9 @@ export function loadWikisourceBn(file) {
       type: 'book',
       title: r.title,
       slug: `bn/${r.slug}`,
-      agents: r.agents.map((a) => ({ name: a.name, sort: a.name, dates: '', role: ROLE_BN[a.role] || 'author', slug: a.slug })),
+      agents: r.agents.map((a) => ({ name: a.name, sort: a.name, dates: '', role: ROLE_BN[a.role] || 'author', slug: a.slug, ws: a.ws !== false })),
+      attribution: r.attribution === undefined ? 'author page' : r.attribution,
+      publisher: r.publisher || null,
       languages: r.languages,
       subjects: r.genre && r.genre !== 'অন্যান্য' ? [r.genre] : [],
       shelves: [],
