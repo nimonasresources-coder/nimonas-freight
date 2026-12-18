@@ -166,6 +166,11 @@ async function saveResource(env, user, id, body) {
 // ---------- reader proxy ----------
 async function readGutenberg(env, ctx, id) {
   if (!/^\d{1,6}$/.test(id)) return err(400, 'Invalid id');
+  // Books left out under the content policy (scripts/lib/content-policy.mjs) are not served by the reader either.
+  try {
+    const blocked = await (await env.ASSETS.fetch(new URL('/data/blocked-pg.json', ctx.request.url))).json();
+    if (blocked.includes(Number(id))) return err(404, 'This book is not available in NIMONAS LIBRARY');
+  } catch { /* list missing: serve as before */ }
   const origin = (env.GUTENBERG_ORIGIN || 'https://www.gutenberg.org').replace(/\/$/, '');
   const cacheKey = new Request(`https://reader-cache.nimonas/${id}?o=${encodeURIComponent(origin)}`);
   const cache = typeof caches !== 'undefined' ? caches.default : null;

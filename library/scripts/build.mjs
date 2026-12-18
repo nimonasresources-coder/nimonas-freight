@@ -11,6 +11,7 @@ import { FAMOUS_BANGLA } from './lib/famous-bangla.mjs';
 import { ARTICLE_SHELVES, NIMONAS_PATHS, NIMONAS_GUIDES, OFFICIAL_READING } from './lib/articles.mjs';
 import { AD_SLOTS, AD_DISCOUNTS } from './lib/ads.mjs';
 import { AB_SHELVES, loadAudiobooks, deathYears, clock } from './lib/audiobooks.mjs';
+import { blockReason } from './lib/content-policy.mjs';
 import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES, FREE_SITES, ISLAMIC_APPS } from './lib/directories.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,14 +33,18 @@ const sitemap = [];
 
 // ---------- data ----------
 const popularity = JSON.parse(readFileSync(path.join(root, 'data', 'pg_popularity.json'), 'utf8'));
-const pgBooks = loadGutenberg(path.join(root, 'data', 'pg_catalog_extract.csv'), popularity);
-const bnBooks = loadWikisourceBn(path.join(root, 'data', 'bn_wikisource.json'));
+// Content policy (scripts/lib/content-policy.mjs): works that attack Islam or religion, erotica, occult manuals
+// and books promoting alcohol are left out of every page, list, search index and data file.
+const BLOCKED = [];
+const allowed = (b) => { const r = blockReason(b); if (r) BLOCKED.push({ origin: b.origin, id: b.source_id || b.slug, title: b.title, reason: r }); return !r; };
+const pgBooks = loadGutenberg(path.join(root, 'data', 'pg_catalog_extract.csv'), popularity).filter(allowed);
+const bnBooks = loadWikisourceBn(path.join(root, 'data', 'bn_wikisource.json')).filter(allowed);
 const bnMeta = JSON.parse(readFileSync(path.join(root, 'data', 'bn_wikisource.json'), 'utf8'));
 const books = [...pgBooks, ...bnBooks];
 // Full catalogue: every other English text e-book on Project Gutenberg, rendered on demand at /ebook/<id>/
 // by functions/ebook/[id].js from small data shards (keeps the site under the host's 20,000-file limit).
 const featuredPg = new Set(pgBooks.map((b) => b.source_id));
-const longTail = loadGutenbergText(gunzipSync(readFileSync(path.join(root, 'data', 'pg_catalog_en.csv.gz'))).toString('utf8'), popularity).filter((b) => !featuredPg.has(b.source_id) && b.title && !/^no title$/i.test(b.title.trim()));
+const longTail = loadGutenbergText(gunzipSync(readFileSync(path.join(root, 'data', 'pg_catalog_en.csv.gz'))).toString('utf8'), popularity).filter((b) => !featuredPg.has(b.source_id) && b.title && !/^no title$/i.test(b.title.trim())).filter(allowed);
 const TOTAL = books.length + longTail.length;
 const STATUS_BN = { validated: 'Validated text (proofread twice)', proofread: 'Proofread text', scan: 'Scanned pages (text not yet proofread)' };
 // Ranking used for shelves: Project Gutenberg's published 30-day downloads; Bangla editions by Wikisource proofreading status.
@@ -50,6 +55,7 @@ const bySlug = new Map(books.map((b) => [b.slug, b]));
 const byId = new Map(books.map((b) => [b.id, b]));
 // ---------- free audiobooks (LibriVox, streamed from the Internet Archive), see scripts/lib/audiobooks.mjs ----------
 const AUDIO = loadAudiobooks(path.join(root, 'data', 'librivox_audiobooks.json'), deathYears([...pgBooks, ...longTail].flatMap((b) => b.agents)));
+AUDIO.items = AUDIO.items.filter((x) => { const r = blockReason({ origin: 'librivox', title: x.title, agents: [{ name: x.author, sort: x.author.split(' ').reverse().join(', ') }], subjects: x.subjects }); if (r) BLOCKED.push({ origin: 'librivox', id: x.id, title: x.title, reason: r }); return !r; });
 const abKey = (title, author) => `${String(title).split(/[:;]|, or\b| or,/i)[0].normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\((.*?)\)/g, '').replace(/^(the|a|an) /, '').replace(/[^a-z0-9]+/g, ' ').trim()}|${String(author).normalize('NFKD').toLowerCase().replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).pop()}`;
 // Each audiobook links to the matching featured e-book (same title and author surname), and back.
 const audioForBook = new Map(), bookForAudio = new Map();
@@ -222,7 +228,7 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
     </div>
   </div>
 </header>
-<main id="main">
+<main id="main" tabindex="-1">
 ${body}
 </main>
 <footer class="site-footer">
@@ -246,6 +252,7 @@ ${body}
     </div>
     <div>
       <a href="/about/sources/">Sources &amp; licences</a><br>
+      <a href="/about/content-policy/">Content policy · <span lang="bn">বিষয়বস্তুর নীতি</span></a><br>
       <a href="/about/report/">${t.reportIssue}</a><br>
       <a href="/app/">📱 Get the app · অ্যাপ নিন</a><br>
       <a href="/advertise/">Advertise · বিজ্ঞাপন</a><br>
@@ -259,6 +266,14 @@ ${body}
   </div>
   <div class="wrap muted small">Catalogue built ${BUILT}. Free and legal access only: downloads are offered only where the licence or public-domain status allows it.</div>
 </footer>
+<nav class="tabbar" aria-label="${lang === 'bn' ? 'দ্রুত যান' : lang === 'ar' ? 'تنقل سريع' : 'Quick navigation'}">
+  <a href="${p}/" data-tab="home"><span aria-hidden="true">⌂</span>${lang === 'bn' ? 'হোম' : lang === 'ar' ? 'الرئيسية' : 'Home'}</a>
+  <a href="/search/" data-tab="search"><span aria-hidden="true">⌕</span>${lang === 'bn' ? 'খুঁজুন' : lang === 'ar' ? 'بحث' : 'Search'}</a>
+  <a href="${p}/quran/" data-tab="quran"><span aria-hidden="true">۞</span>${lang === 'bn' ? 'কুরআন' : lang === 'ar' ? 'القرآن' : 'Quran'}</a>
+  <a href="/audiobooks/" data-tab="audiobooks"><span aria-hidden="true">♫</span>${lang === 'bn' ? 'অডিও' : lang === 'ar' ? 'صوتيات' : 'Listen'}</a>
+  <a href="/library/" data-tab="library"><span aria-hidden="true">☆</span>${lang === 'bn' ? 'আমার' : lang === 'ar' ? 'مكتبتي' : 'My Library'}</a>
+</nav>
+<button type="button" class="to-top" data-to-top aria-label="${lang === 'bn' ? 'উপরে যান' : lang === 'ar' ? 'إلى الأعلى' : 'Back to top'}" hidden>↑</button>
 <script type="module" src="${asset('js/app.js')}"></script>
 ${scripts.map((s) => `<script type="module" src="${asset('js/' + s)}"></script>`).join('\n')}
 </body>
@@ -310,6 +325,8 @@ const compact = books.map((b) => ({
   o: b.origin, p: rank(b), h: b.hue, cv: b.cover ? b.source_id : 0, rt: b.rights.status,
 }));
 write('data/catalog.json', JSON.stringify(compact));
+write('data/blocked-pg.json', JSON.stringify(BLOCKED.filter((x) => x.origin === 'pg').map((x) => Number(x.id)).sort((a, b) => a - b)));
+console.log(`Content policy: left out ${BLOCKED.length} records (${BLOCKED.filter((x) => x.origin === 'pg').length} Gutenberg, ${BLOCKED.filter((x) => x.origin === 'bnws').length} Bangla, ${BLOCKED.filter((x) => x.origin === 'librivox').length} audiobooks).`);
 write('data/categories.json', JSON.stringify(CATEGORIES.map((c) => ({ ...c, count: (byCat.get(c.slug) || []).length }))));
 const surahIndex = chapters.chapters.map((c) => ({ n: c.id, ar: c.name, tr: c.transliteration, en: c.translation, v: c.total_verses, type: c.type }));
 write('data/surahs.json', JSON.stringify(surahIndex));
@@ -1187,6 +1204,44 @@ page('/about/', layout({
 <li>Directories of ${HADITH_COLLECTIONS.length} hadith collections and ${TAFSIR_WORKS.length} tafsir works, linked to established free editions.</li></ul>
 <p><a href="/about/sources/">Sources &amp; licences →</a></p></div>`,
 }));
+// ---------- Content policy (বিষয়বস্তুর নীতি) ----------
+{
+  const uniq = [...new Map(BLOCKED.map((x) => [x.origin + ':' + x.id, x])).values()];
+  const group = (x) => {
+    const r = x.reason.toLowerCase();
+    if (/erotic|erotica|flagell|fanny|kama|perfumed|ananga/.test(r + ' ' + x.title.toLowerCase())) return 'erotica';
+    if (/wine|cocktail|liquor|brew|drink|bartend|champagne|beer|alcohol/.test(r + ' ' + x.title.toLowerCase())) return 'alcohol';
+    if (/occult|theosoph|spiritual|medium|satan|fortune|palmist|divination|astrolog|horoscope|tarot|necromancy|hermet|blavatsky|black magic|devil/.test(r + ' ' + x.title.toLowerCase())) return 'occult';
+    if (/islam|quran|prophet|muslim|missionar|zwemer|saracen|mohammed|caliphate|yavana|dante|bahai|nation of islam|burton|stoddard/.test(r)) return 'islam';
+    return 'religion';
+  };
+  const n = { islam: 0, religion: 0, erotica: 0, occult: 0, alcohol: 0 };
+  for (const x of uniq) n[group(x)]++;
+  const ROWS = [
+    ['islam', 'Works written to attack or belittle Islam, the Quran or the Prophet Muhammad ﷺ', 'ইসলাম, কুরআন বা নবী মুহাম্মদ (সা.)-কে আক্রমণ বা ছোট করার উদ্দেশ্যে লেখা বই', 'Missionary polemics aimed at Muslims, mocking or "debunking" lives of the Prophet, novels that portray him as a character, hostile histories, Quran translations whose prefaces call the Quran a forgery, Dante\'s Inferno (which degrades the Prophet), and Bangla works that insult Muslims.'],
+    ['religion', 'Atheist and anti-religion polemics', 'নাস্তিকতা ও ধর্মবিরোধী প্রচারণামূলক বই', 'Books written to attack belief in God or to mock religion.'],
+    ['erotica', 'Erotica', 'অশ্লীল সাহিত্য', 'Erotic fiction and erotic literature.'],
+    ['occult', 'Occult, magic, astrology and fortune-telling manuals', 'জাদুবিদ্যা, জ্যোতিষ ও ভাগ্য গণনার বই', 'How-to books for practices Islam forbids. Critical studies of superstition (for example Mackay\'s "Extraordinary Popular Delusions") stay.'],
+    ['alcohol', 'Books that promote alcohol', 'মদ্যপান প্রচারকারী বই', 'Wine-making, brewing and cocktail books.'],
+  ];
+  page('/about/content-policy/', layout({
+    pathname: '/about/content-policy/',
+    title: 'Content policy: a library that respects Islam | বিষয়বস্তুর নীতি | NIMONAS LIBRARY',
+    desc: 'NIMONAS LIBRARY is an ocean of free knowledge that respects Islam. What we leave out and why: works attacking Islam or the Prophet, anti-religion polemics, erotica, occult manuals and books promoting alcohol.',
+    body: `<div class="wrap prose">${crumbs([['Home', '/'], ['About', '/about/'], ['Content policy', null]])}
+<h1>Content policy <small lang="bn">বিষয়বস্তুর নীতি</small></h1>
+<p class="lead">NIMONAS LIBRARY is meant to be an ocean of knowledge: science, history, literature, business, philosophy and the great books of every civilisation, free for everyone. It is also a library that respects Islam. Scholarship about Islam by non-Muslim writers stays when it is respectful history, art, travel or philosophy. The scriptures and literature of other faiths stay, for study. We leave out only the kinds of work below.</p>
+<p class="lead" lang="bn">নিমোনাস লাইব্রেরি জ্ঞানের সাগর: বিজ্ঞান, ইতিহাস, সাহিত্য, ব্যবসা, দর্শন ও সব সভ্যতার শ্রেষ্ঠ বই, সবার জন্য বিনামূল্যে। একই সঙ্গে এটি ইসলামের প্রতি শ্রদ্ধাশীল একটি লাইব্রেরি। নিচের ধরনের বই আমরা রাখি না।</p>
+<table class="table policy-table"><thead><tr><th>Left out</th><th>Titles</th></tr></thead><tbody>
+${ROWS.map(([k, en, bnT, note]) => `<tr><td><b>${esc(en)}</b><br><span lang="bn">${esc(bnT)}</span><br><span class="muted small">${esc(note)}</span></td><td class="num">${n[k]}</td></tr>`).join('')}
+</tbody><tfoot><tr><td><b>Total</b></td><td class="num">${uniq.length}</td></tr></tfoot></table>
+<p>These titles do not appear on any page, shelf, search result, audiobook list or data file, and the online reader will not open them. Every rule is written out in the site's source code (<code>scripts/lib/content-policy.mjs</code>) and checked by hand for books about Islam.</p>
+<p>The same rules apply to <a href="/advertise/#halal">advertising</a>: only halal advertising is accepted.</p>
+<p><b>Found something that should not be here, or a good book we left out by mistake?</b> <a href="/about/report/">Tell us</a> and we will review it. <span lang="bn">ভুল কিছু চোখে পড়লে <a href="/about/report/">জানান</a>।</span></p>
+<p class="muted small">Checked ${BUILT} across ${num(TOTAL)} books and ${AUDIO.items.length} audiobooks.</p>
+</div>`,
+  }));
+}
 page('/about/sources/', layout({
   pathname: '/about/sources/', title: 'Sources & licences | NIMONAS LIBRARY', desc: 'Every content source used by NIMONAS LIBRARY, with its licence and how we use it.',
   body: `<div class="wrap prose">${crumbs([['Home', '/'], ['About', '/about/'], ['Sources & licences', null]])}<h1>Sources &amp; licences</h1>
@@ -1297,7 +1352,7 @@ for (const lang of ['en', 'bn', 'ar']) {
 <section class="hero">
   <div class="wrap">
     <div class="hero-books" aria-hidden="true">${[...HERO_BOOKS.slice(0, 4), heroBn].filter(Boolean).map((b, i) => `<span class="hb hb${i}">${cover(b, 'lg')}</span>`).join('')}</div>
-    <p class="eyebrow">${t.brand}</p>
+    <p class="eyebrow hero-brand">${t.brand}</p>
     <p class="hero-slogan" lang="en">READ</p>
     <h1>${t.tagline}</h1>
     <p class="lead">${t.heroLead}</p>
@@ -1319,6 +1374,10 @@ for (const lang of ['en', 'bn', 'ar']) {
       <a class="door" href="/free-books-online/"><b>${t.navFree}</b><span>${lang === 'bn' ? 'অন্যান্য বৈধ ফ্রি বইয়ের সাইট' : lang === 'ar' ? 'مواقع قانونية أخرى' : 'Other legal free-book sites'}</span></a>
     </nav>
   </div>
+</section>
+<section class="continue-strip wrap" data-home-continue hidden aria-label="Continue">
+  <h2>${lang === 'bn' ? 'যেখানে থেমেছিলেন' : lang === 'ar' ? 'تابع من حيث توقفت' : 'Continue where you left off'}</h2>
+  <div class="cs-list"></div>
 </section>
 <div class="wrap home-main">
   ${lang === 'en' || lang === 'bn' ? adSlot('home-top') : ''}
@@ -1418,6 +1477,9 @@ write('_headers', `/*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Content-Security-Policy: default-src 'self'; img-src 'self' data: https://www.gutenberg.org https://archive.org https://*.archive.org; media-src https://everyayah.com https://*.everyayah.com https://archive.org https://*.archive.org; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+  Speculation-Rules: "/speculation-rules.json"
+/speculation-rules.json
+  Content-Type: application/speculationrules+json
 /assets/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
@@ -1430,6 +1492,8 @@ write('_headers', `/*
 `);
 // "no-transform" on pages stops Cloudflare from inserting its analytics beacon (our privacy page promises
 // no third-party analytics, and the CSP would block it anyway, leaving a console error for every visitor).
+// Instant page loads: browsers that support it prefetch a link when the visitor hovers or presses on it.
+write('speculation-rules.json', JSON.stringify({ prefetch: [{ source: 'document', where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/api/*', '/account/*', '/admin/*', '/read/*', '/*\\?*'] } }, { not: { selector_matches: '[rel~=nofollow], [download]' } }] }, eagerness: 'moderate' }] }));
 write('manifest.webmanifest', JSON.stringify({ name: 'NIMONAS LIBRARY', short_name: 'NIMONAS', start_url: '/', display: 'standalone', background_color: '#f6f1e6', theme_color: '#173d31', icons: [{ src: '/assets/img/favicon.svg', sizes: 'any', type: 'image/svg+xml' }] }));
 
 // ---------- assets ----------

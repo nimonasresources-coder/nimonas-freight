@@ -1,8 +1,12 @@
 // Audiobook player: chapter list, auto-advance, speed, sleep timer, skip buttons,
 // and "continue where you stopped" (kept only in this browser's localStorage).
+import { get, set, remove, list } from './store.js';
+
+// Listening position is kept with the visitor's other progress (synced to their account when signed in).
 const KEY = 'nimonas:ab';
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-const save = (all) => { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* private mode */ } };
+const load = () => Object.fromEntries(list('progress').filter((i) => i.key.startsWith('ab:')).map((i) => [i.key.slice(3), i.value]));
+const saveOne = (id, v) => set('progress', 'ab:' + id, v);
+const dropOne = (id) => remove('progress', 'ab:' + id);
 const clock = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 
 // Index page: offer the most recent unfinished audiobook.
@@ -30,9 +34,8 @@ if (box) {
   let ch = 0, sleepAt = 0, sleepEnd = false, lastSave = 0;
 
   const remember = () => {
-    const all = load();
-    all[id] = { slug: box.dataset.slug, title: box.dataset.title, ch, t: audio.currentTime || 0, at: Date.now() };
-    save(all);
+    const t = audio.currentTime || 0;
+    saveOne(id, { kind: 'audiobook', slug: box.dataset.slug, title: box.dataset.title, href: `/audiobooks/${box.dataset.slug}/`, ch, t, chapters: items.length, pct: Math.round((ch / items.length) * 100), at: Date.now() });
   };
   const mark = () => items.forEach((b, i) => { b.classList.toggle('on', i === ch); b.setAttribute('aria-current', i === ch ? 'true' : 'false'); });
   const go = (i, play = true, at = 0) => {
@@ -80,7 +83,7 @@ if (box) {
   audio.addEventListener('ended', () => {
     if (sleepEnd) { sleepEnd = false; sleep.value = '0'; remember(); return; }
     if (ch + 1 < items.length) go(ch + 1);
-    else { const all = load(); delete all[id]; save(all); }
+    else dropOne(id);
   });
 
   // Media keys and lock-screen controls where the browser supports them.
@@ -97,7 +100,7 @@ if (box) {
   }
 
   // Resume where this listener stopped last time (without auto-playing).
-  const prev = load()[id];
+  const prev = get('progress', 'ab:' + id);
   if (prev && prev.ch < items.length) {
     go(prev.ch, false, prev.t);
     if (prev.ch || prev.t > 5) {

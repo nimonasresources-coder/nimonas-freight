@@ -7,7 +7,7 @@ import { slugify } from './catalog.mjs';
 // Shelves, checked in this order: each audiobook sits on the first shelf it fits.
 export const AB_SHELVES = [
   { key: 'business', en: 'Business, Money & Success', bn: 'ব্যবসা, অর্থ ও সাফল্য', ar: 'التجارة والمال والنجاح',
-    rx: /econom|wealth|money|business|success|self-?help|advice|thrift|getting rich|public speaking|salesman|acres of diamonds|way to wealth|poor richard|efficiency|personal development|leisure class|as a man thinketh|science of being|game of life|majesty of calmness|twenty-four hours|\bmemory\b|influence of sea power/ },
+    rx: /econom|wealth|money|business|success|self-?help|advice|thrift|getting rich|public speaking|salesman|acres of diamonds|way to wealth|poor richard|efficiency|personal development|leisure class|as a man thinketh|science of being|game of life|analyze people|majesty of calmness|twenty-four hours|\bmemory\b|influence of sea power/ },
   { key: 'science', en: 'Science & Discovery', bn: 'বিজ্ঞান ও আবিষ্কার', ar: 'العلوم والاكتشاف',
     rx: /\bscience\b|darwin|relativity|astronom|physic|evolution|origin of species|euclid|opticks|chemistry|botany|geology|mathemat|beagle/ },
   { key: 'philosophy', en: 'Philosophy & Wisdom', bn: 'দর্শন ও প্রজ্ঞা', ar: 'الفلسفة والحكمة',

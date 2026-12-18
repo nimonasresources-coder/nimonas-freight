@@ -124,6 +124,10 @@ r = await anon.post('/api/reports', { type: 'advertise', url: 'ad-space:book', d
 ok('advertising enquiry without halal confirmation rejected', r.status === 400 && /halal/.test(r.body.error || ''));
 r = await anon.post('/api/reports', { type: 'advertise', url: 'ad-space:book', details: 'Bookshop banner, halal test from automated suite', email: 'ads@example.test', halal: 'yes' });
 ok('advertising enquiry with halal confirmation accepted', r.status === 201);
+r = await anon.get('/api/read/gutenberg/7440');
+ok('reader refuses a book left out under the content policy', r.status === 404);
+r = await anon.get('/data/blocked-pg.json');
+ok('content policy list is published with the site', r.status === 200 && Array.isArray(r.body) && r.body.includes(2800));
 await anon.post('/api/events', { event: 'download', resource: 'pg-84' });
 await anon.post('/api/events', { event: 'search', query: 'zzzz no such topic', results: 0 });
 r = await admin.get('/api/admin/stats');

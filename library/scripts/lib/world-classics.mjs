@@ -27,7 +27,7 @@ export const WORLD_CLASSICS = [
   // Europe
   w('europe', 'The Iliad', 'ইলিয়াড', 'Homer', 'Ancient Greek', 'c. 8th century BCE', 'Epic poetry', 2199, 'tr. Samuel Butler (d. 1902)'),
   w('europe', 'The Odyssey', 'ওডিসি', 'Homer', 'Ancient Greek', 'c. 8th century BCE', 'Epic poetry', 1727, 'tr. Samuel Butler (d. 1902)'),
-  w('europe', 'The Divine Comedy', 'ডিভাইন কমেডি (দিব্য মিলনান্ত)', 'Dante Alighieri', 'Italian', '1321', 'Epic poetry', 8800, 'tr. Henry Francis Cary (d. 1844), illustrated by Doré'),
+  w('europe', "Gulliver's Travels", 'গালিভারের ভ্রমণ', 'Jonathan Swift', 'Irish', '1745', 'Satirical novel', 829, 'original English'),
   w('europe', 'Don Quixote', 'ডন কিহোতে', 'Miguel de Cervantes', 'Spanish', '1616', 'Novel', 996, 'tr. John Ormsby (d. 1895)'),
   w('europe', 'Hamlet', 'হ্যামলেট', 'William Shakespeare', 'English', '1616', 'Tragedy (drama)', 1524, 'original English'),
   w('europe', 'Faust, Part One', 'ফাউস্ট', 'Johann Wolfgang von Goethe', 'German', '1832', 'Verse drama', 14591, 'tr. Bayard Taylor (d. 1878)'),

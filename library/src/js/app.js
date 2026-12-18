@@ -104,3 +104,31 @@ document.querySelectorAll('[data-track]').forEach((a) => a.addEventListener('cli
 }));
 
 export function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+
+// Phones: highlight the current tab in the bottom bar.
+{
+  const path = location.pathname.replace(/^\/(bn|ar)(?=\/)/, '');
+  const tab = path === '/' ? 'home' : path.startsWith('/search') ? 'search' : path.startsWith('/quran') ? 'quran' : path.startsWith('/audiobooks') ? 'audiobooks' : path.startsWith('/library') ? 'library' : '';
+  document.querySelector(`.tabbar [data-tab="${tab}"]`)?.setAttribute('aria-current', 'page');
+}
+
+// Press "/" anywhere to search (as on most large sites).
+addEventListener('keydown', (e) => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
+  const q = document.querySelector('#bq') || document.querySelector('#hq');
+  if (q && q.offsetParent !== null) { e.preventDefault(); q.focus(); q.select(); }
+  else { e.preventDefault(); location.href = '/search/'; }
+});
+
+// Back-to-top button after scrolling down a long page.
+{
+  const up = document.querySelector('[data-to-top]');
+  if (up) {
+    let on = false;
+    const check = () => { const want = scrollY > 1200; if (want !== on) { on = want; up.hidden = !want; } };
+    addEventListener('scroll', check, { passive: true });
+    up.addEventListener('click', () => { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); document.querySelector('#main')?.focus({ preventScroll: true }); });
+  }
+}

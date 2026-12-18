@@ -200,3 +200,23 @@ list on /advertise/#halal). The build fails unless each booked ad in `scripts/li
 - Each audiobook page has a chapter player (`src/js/audiobook.js`) with auto-advance, speed, sleep timer, skip buttons, lock-screen controls and "continue where you stopped", saved only in the visitor's browser. Book pages with a matching recording show a "Listen free" button.
 - There are no Bangla audiobooks yet: LibriVox has no Bangla recordings, and only copyright-free recordings are listed.
 - The site's slogan is **READ**, shown on the home page and in the footer.
+
+## Content policy (/about/content-policy/)
+
+- Rules: `scripts/lib/content-policy.mjs`. They are applied when the catalogue loads in `scripts/build.mjs`, so a book that is left out appears on no page, shelf, search index, data file or audiobook list. `dist/data/blocked-pg.json` lists the removed Gutenberg numbers, and the reader proxy (`functions/api`) refuses them.
+- Left out:
+  - works that attack or belittle Islam, the Quran or the Prophet ﷺ (every Islam-related title in the catalogue was checked by hand);
+  - Dante's Inferno and complete editions of the Divine Comedy (Purgatory and Paradise alone stay);
+  - atheist and anti-religion polemics;
+  - erotica;
+  - occult, magic, astrology and fortune-telling manuals;
+  - books that promote alcohol.
+- Kept: respectful scholarship about Islam by non-Muslim writers, other faiths' scriptures (for study), and critical studies of superstition.
+- The build prints how many records were left out. Run `npm run build` and read the "Content policy:" line.
+
+## Smooth experience
+
+- Bottom tab bar on phones (Home, Search, Quran, Listen, My Library), back-to-top button, "/" to search.
+- Pages change with a short fade where browsers support it (View Transitions); this is turned off for visitors who ask for reduced motion.
+- Links are fetched in advance when the visitor hovers over or presses them (the `Speculation-Rules` header and `/speculation-rules.json`).
+- The home page shows "Continue where you left off" for books and audiobooks. Audiobook positions are saved as `progress` items, so they sync to the visitor's account.
