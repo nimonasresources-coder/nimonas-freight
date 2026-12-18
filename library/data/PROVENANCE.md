@@ -50,3 +50,7 @@ From the quran-json dataset, https://github.com/risan/quran-json, pinned to comm
 | everyayah.json | EveryAyah reciter list | Links only; audio is never rehosted |
 
 QuranEnc's conditions include keeping translations current. Check QuranEnc for newer versions periodically, update the pinned commit and rebuild.
+
+## Old Bangla translations at Internet Archive (World Classics page)
+
+In December 2026 we searched the metadata of all 55,380 Bangla-language texts at Internet Archive (the scrape API, `language:(Bengali OR ben)`), for the 50 World Classics and other famous works. We link (and do not rehost) only scans printed before 1900, or whose translator died in 1965 or earlier: 18 scans, mostly from the Digital Library of India and the West Bengal Public Library Network. Later translations (Tolstoy, Dostoevsky, Hugo, Dickens, Narendra Deb's Rubaiyat and others, made 1940–1965 by translators who died after 1965) are still protected in Bangladesh and India and are not linked.

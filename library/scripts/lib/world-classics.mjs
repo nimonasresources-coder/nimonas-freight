@@ -74,6 +74,9 @@ export const WORLD_CLASSICS = [
 // Public domain in Bangladesh and India when the translator died 60+ years ago (1965 or earlier).
 // `died` is the translator's death year where known; `caution` marks dates we could not confirm.
 const e = (slug, title, by, year, died, kind = 'translation', caution = null) => ({ slug, title, by, year, died, kind, caution });
+// Scans at Internet Archive (from the Digital Library of India and the West Bengal Public Library Network).
+// Only editions printed before 1900, or whose translator died in 1965 or earlier, are listed.
+const ia = (id, title, by, year, died, kind = 'translation', caution = null) => ({ ia: id, title, by, year, died, kind, caution });
 export const BANGLA_EDITIONS = {
   2199: [e('ilij-d-h9caee93f', 'ইলিয়ড (প্রথম অধ্যায়)', 'আনন্দচন্দ্র মুখোপাধ্যায়', '19th century', null, 'translation', 'Early edition (Wikisource records 1813); translator\'s dates not confirmed.'),
          e('ilij-ader-galpa-q132860650', 'ইলিয়াডের গল্প', 'নবকৃষ্ণ ঘোষ', '1914', '1918', 'retelling')],
@@ -81,7 +84,16 @@ export const BANGLA_EDITIONS = {
   1524: [e('seksapij-r-pratham-bhag-q134982373', 'সেক্সপিয়র (প্রথম ভাগ)', 'হারাণচন্দ্র রক্ষিত', '1898', '1927', 'Shakespeare\'s plays retold in prose'),
          e('seksapij-r-tritij-bhag-q134982053', 'সেক্সপিয়র (তৃতীয় ভাগ)', 'হারাণচন্দ্র রক্ষিত', '1902', '1927', 'Shakespeare\'s plays retold in prose'),
          e('myakabeth-q116995287', 'ম্যাকবেথ', 'গিরিশচন্দ্র ঘোষ', '1899', '1912', 'translation of Macbeth'),
-         e('romio-julij-et-q134450774', 'রোমিও-জুলিয়েত', 'হেমচন্দ্র বন্দ্যোপাধ্যায়', '1953 edition', '1903', 'translation of Romeo and Juliet')],
+         e('romio-julij-et-q134450774', 'রোমিও-জুলিয়েত', 'হেমচন্দ্র বন্দ্যোপাধ্যায়', '1953 edition', '1903', 'translation of Romeo and Juliet'),
+         ia('in.ernet.dli.2015.352511', 'হ্যামলেট', 'প্রমথনাথ বসু', '1874', null, 'translation of Hamlet', 'Printed 1874; translator\'s dates not confirmed.'),
+         ia('dli.bengal.10689.6062', 'হ্যামলেট', 'চণ্ডীপ্রসাদ ঘোষ', '1894', null, 'translation of Hamlet', 'Printed 1894; translator\'s dates not confirmed.'),
+         ia('in.ernet.dli.2015.339682', 'ম্যাকবেথ', 'নগেন্দ্রনাথ বসু', '1885', null, 'translation of Macbeth', 'Printed 1885; translator\'s dates not confirmed.'),
+         ia('in.ernet.dli.2015.289720', 'ভ্রান্তিবিলাস', 'ঈশ্বরচন্দ্র বিদ্যাসাগর', '1886 edition', '1891', 'retelling of The Comedy of Errors'),
+         ia('dli.bengal.10689.6528', 'রোমিও-জুলিয়েত', 'হেমচন্দ্র বন্দ্যোপাধ্যায়', '1894', '1903', 'translation of Romeo and Juliet')],
+  128: [ia('dli.ministry.00324', 'আরব্য উপন্যাস (প্রথম খণ্ড)', 'নীলমণি বসাক', '1849', '1864', 'translation from the English Arabian Nights'),
+        ia('in.ernet.dli.2015.290852', 'আরব্য উপন্যাস (দ্বিতীয় খণ্ড)', 'নীলমণি বসাক', '1850', '1864', 'translation from the English Arabian Nights'),
+        ia('dli.ministry.00323', 'আরব্য উপন্যাস', 'নীলমণি বসাক', '1857 edition', '1864', 'translation from the English Arabian Nights')],
+  61724: [ia('in.ernet.dli.2015.291512', 'মসনবী', 'মুন্সী মহম্মদী', '1863', null, 'Bangla verse version', 'Printed 1863; translator\'s dates not confirmed.')],
   246: [e('robaij-at-i-omar-khoij-am-q114315504', 'রোবাইয়াৎ-ই-ওমর খৈয়াম', 'কান্তিচন্দ্র ঘোষ', '1929', '1949', 'translation (full typed text)')],
   74883: [e('haphej-h60c7431d', 'হাফেজ', 'কেশবচন্দ্র সেন', '1909', null, 'translation', 'Translator\'s dates not confirmed.')],
   13060: [e('gulistar-bangganubad-q130479009', 'গুলিস্তাঁর বঙ্গানুবাদ', 'শেখ হবিবর রহমান', '1933', '1962'),
@@ -98,7 +110,8 @@ export const BANGLA_EDITIONS = {
   2388: [e('shrishrimadbhagabadgita-q120081080', 'শ্রীশ্রীমদ্ভগবদ্গীতা', 'কেদারনাথ দত্ত', '1886', '1914'),
          e('shrimadbhabadgita-q120053249', 'শ্রীমদ্ভগবদ্গীতা', 'সত্যেন্দ্রনাথ ঠাকুর', '1904', '1923')],
   'Layla and Majnun': [e('laj-la-majnu-q136386653', 'লয়লা-মজ্‌নু', 'মহেশচন্দ্র মিত্র', '1864', null, 'verse retelling after Nizami', 'Translator\'s dates not confirmed.'),
-         e('laj-la-majnu-q111658704', 'লয়লা-মজ্‌নু', 'রাজকৃষ্ণ রায়', '1906', '1894', 'play on the story')],
+         e('laj-la-majnu-q111658704', 'লয়লা-মজ্‌নু', 'রাজকৃষ্ণ রায়', '1906', '1894', 'play on the story'),
+         ia('in.ernet.dli.2015.355836', 'লায়লী-মজনু', 'শেখ ফজলল করিম', '1926 (6th ed.)', '1936', 'verse retelling')],
   7164: [e('gitanjali-1913-q51614301', 'গীতাঞ্জলি (১৯১৩)', 'রবীন্দ্রনাথ ঠাকুর', '1910 (1913 ed.)', '1941', 'the original Bangla book (full typed text)')],
 };
 
@@ -114,7 +127,10 @@ export const BANGLA_SHELF = [
     { en: 'Robinson Crusoe', author: 'Daniel Defoe', items: [e('rabinsan-kruso-q138858664', 'রবিন্সন্‌ ক্রুসো', 'translator not named on Wikisource', '1913', null, 'translation (full typed text)')] },
     { en: "The Pilgrim's Progress", author: 'John Bunyan', items: [
       e('jatriker-jatrar-bibaran-q137229239', 'যাত্রিকের যাত্রার বিবরণ', 'translator not named on Wikisource', '1841', null),
-      e('jatriker-gati-q137229030', 'যাত্রিকের গতি', 'translator not named on Wikisource', '1854', null)] },
+      e('jatriker-gati-q137229030', 'যাত্রিকের গতি', 'translator not named on Wikisource', '1854', null),
+      ia('dli.ministry.26643', 'যাত্রিকের গতি (দ্বিতীয় খণ্ড)', 'ফেলিক্স কেরি', '1822', '1822')] },
+    { en: 'Paradise Lost and other poems', author: 'John Milton', items: [ia('dli.bengal.10689.6041', 'মিল্টনকৃত কাব্য (প্রথম খণ্ড)', 'বিশ্বম্ভর দত্ত', '1854', null, 'translation', 'Printed 1854; translator\'s dates not confirmed.')] },
+    { en: 'The Adventures of Telemachus', author: 'François Fénelon', items: [ia('in.ernet.dli.2015.291111', 'টেলিমেকস', 'রাজকৃষ্ণ বন্দ্যোপাধ্যায়', '1859', '1886')] },
     { en: 'Rasselas', author: 'Samuel Johnson', items: [e('raselas-q111762752', 'রাসেলাস', 'তারাশঙ্কর তর্করত্ন', '1857', '1858'), e('raselas-q111762989', 'রাসেলাস', 'তারাশঙ্কর তর্করত্ন', '1868 edition', '1858')] },
     { en: 'Ivanhoe', author: 'Walter Scott', items: [e('aibhanho-q138722147', 'আইভান্‌হো', 'শরচ্চন্দ্র মিত্র', '1912', null)] },
     { en: 'Quentin Durward', author: 'Walter Scott', items: [e('kuintin-daroj-arda-q138771048', 'কুইণ্টিন্‌ ডারওয়ার্ড', 'শরচ্চন্দ্র মিত্র', '1911', null)] },
@@ -146,7 +162,7 @@ export const BANGLA_SHELF = [
     { en: 'Bhagavata Purana', author: 'Vyasa', items: [e('shrimadbhagabatam-h02e27461', 'শ্রীমদ্ভাগবতম্‌', 'রামনারায়ণ বিদ্যারত্ন', '1878', null)] },
   ] },
   { key: 'mideast', en: 'Persian, Arabic & scripture', bn: 'ফারসি, আরবি ও ধর্মগ্রন্থ', books: [
-    { en: 'Hatim Tai', author: 'Persian romance', items: [e('hatem-taj-i-q129175688', 'হাতেম্‌ তায়ি', 'গোলাম রব্বানী ও অন্যান্য', '1861', null), e('hatematai-hc35d9d41', 'হাতেমতাই', 'অধরচন্দ্র মিত্র', '1897', null)] },
+    { en: 'Hatim Tai', author: 'Persian romance', items: [ia('dli.bengal.10689.8018', 'হাতেমতাই', 'ঈশ্বরচন্দ্র সরকার', '1878', null, 'translation', 'Printed 1878; translator\'s dates not confirmed.'), ia('dli.bengal.10689.5238', 'হাতেমতাই', 'বিজয়নাথ মুখোপাধ্যায়', '1888', null, 'translation', 'Printed 1888; translator\'s dates not confirmed.'), e('hatem-taj-i-q129175688', 'হাতেম্‌ তায়ি', 'গোলাম রব্বানী ও অন্যান্য', '1861', null), e('hatematai-hc35d9d41', 'হাতেমতাই', 'অধরচন্দ্র মিত্র', '1897', null)] },
     { en: 'The Gospels (Injil)', author: 'scripture', items: [e('injil-mukaddas-q112034685', 'ইঞ্জিল মুকদ্দস্‌', 'হারাণচন্দ্র রাহা', '1878', null)] },
     { en: 'The Bible', author: 'scripture', items: [e('baibel-puratan-nij-m-o-natun-nij-m-q20160290', 'বাইবেল পুরাতন নিয়ম ও নতুন নিয়ম', 'Bible Society translation', 'old edition', null)] },
   ] },

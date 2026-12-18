@@ -437,3 +437,4 @@ html.dark .wc-caution { color: #ffd98a; background: rgba(255,200,80,.1); }
 .wc-shelf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.8rem}
 .wc-shelf-book{background:#fffdf7;border:1px solid var(--line,#e2dccd);border-radius:10px;padding:.7rem .85rem}
 .wc-shelf-book p{margin:0 0 .3rem}.wc-shelf-book li{margin:.3rem 0;line-height:1.45}
+.wc-src{font-size:.75rem;color:var(--gold);white-space:nowrap;margin-left:.25rem}
