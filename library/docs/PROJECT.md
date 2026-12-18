@@ -1,0 +1,175 @@
+# NIMONAS WORLD LIBRARY: project document
+
+*A Universe of Knowledge. Open to Everyone.*
+Status as of 2026-12-18: **built and tested locally; not deployed.**
+
+---
+
+## 1. Audit of the existing environment
+
+| Host | What it is (observed 2026-12-18) | Implication |
+|---|---|---|
+| `nimonas.com.bd`, `www.nimonas.com.bd` | Live e-commerce storefront ("NIMONAS: Little things, big difference"): Next.js behind Cloudflare, products and categories in Bangladeshi taka, apparently on the Boneek store platform (`nimonas.myboneek.com`) | **Do not replace the root domain.** It is an active shop. |
+| `freight.nimonas.com.bd` | Static Cloudflare Pages site (NIMONAS Logistics freight enquiry) | Same Cloudflare account pattern; Pages is already in use. |
+| `library.nimonas.com.bd` | An existing Cloudflare Pages project named `nimonas-library` (named in the earlier conversation). Its source was not available to this build. | **Back it up before deploying.** This project uses a different name (`nimonas-world-library`) so the first deploy cannot overwrite it. |
+
+**Recommendation (challenging the brief):** serve the library at `library.nimonas.com.bd`, not the root domain. The root domain earns revenue as a shop, and a subdomain keeps the two products, their SEO and their failures separate. The shop can link to the library.
+
+The DNS zone, Cloudflare account settings and the existing library project's contents could not be inspected: there are no Cloudflare credentials in this environment, and the dashboard needs a logged-in browser.
+
+## 2. Architecture
+
+```
+                 ┌──────────────────────── Cloudflare (edge, CDN) ────────────────────────┐
+ Browser ──────▶ │ Pages: static site (dist/)     Pages Functions: /api/*        D1 (SQLite) │
+ (no account     │  · 2,272 pre-rendered pages    · auth & sessions             · users       │
+  needed)        │  · JSON data for search,       · personal library sync       · resources   │
+                 │    browse, Quran reader        · admin, rights workflow      · rights      │
+                 │  · self-hosted fonts           · reports, usage tallies      · formats     │
+                 │                                · reader proxy (sanitised)    · audit_log   │
+                 └─────────────────────────────────────────────┬─────────────────────────────┘
+                                                               │ links / streams (never rehosted)
+                       gutenberg.org (books, covers) · everyayah.com (recitation) · sunnah.com · quran.com
+```
+
+- **Static first.** Every book, author, category, collection, journey and surah is a pre-rendered HTML page with canonical URLs, breadcrumbs, Open Graph data and schema.org markup. It is fast on slow connections, works without JavaScript for reading, and is crawlable.
+- **Dynamic only where needed.** Accounts, sync, admin, reports and the reader proxy run as Pages Functions on D1.
+- **Files are not stored in the database.** Book files stay at their legitimate source. Authorised uploads (later) belong in R2 object storage behind the CDN.
+- **Build-time integrity gates.** The build refuses to run if the Quran data fails any check (§5).
+
+## 3. Technology stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Hosting/CDN | Cloudflare Pages | Already used for `freight.`; free static bandwidth; global CDN |
+| API | Pages Functions (Workers runtime) | Same deploy, no servers |
+| Database | Cloudflare D1 (SQLite) | Relational, migrations, built-in 30-day point-in-time restore |
+| Front end | Hand-written HTML/CSS/ES modules, no framework | Small pages (fast on 3G); nothing to keep patched |
+| Build | Node.js 22 script (`scripts/build.mjs`) | Generates every page from source data |
+| Fonts | Literata, Inter, Noto Sans Bengali, Noto Naskh Arabic (OFL, self-hosted) | Correct Bengali and Arabic shaping; no third-party font requests |
+| Tests | Node test script (API/content) + Playwright (browser) | Runs locally and in GitHub Actions |
+
+## 4. Database design (D1): `migrations/0001_init.sql`
+
+- `users` (email, PBKDF2-SHA256 hash and salt at 100,000 iterations, role: reader / editor / reviewer / admin)
+- `sessions` (stores only the SHA-256 of the session token; 30-day expiry)
+- `login_attempts` (rate limiting for login, sign-up and reports)
+- `user_items` (private personal library: bookmarks, progress, history, journeys, settings; last write wins by timestamp)
+- `resources` (full record per the brief: titles, people, publisher, year, edition, ISBN, languages, category, subjects, tags, description with an AI-generated flag, author bio, cover, pages, duration, difficulty, workflow status)
+- `resource_formats` (many formats per resource: read / download / audio / video / external, plus link-check status)
+- `rights` (one rights record per resource: status, CC licence, source and licence URLs, institution, attribution, commercial restrictions, verification time and reviewer)
+- `reports` (copyright, metadata, broken link, harmful content, resource suggestions)
+- `events` (anonymous daily tallies: downloads, reads, searches with zero results; no user ID or IP)
+- `audit_log` (every staff action)
+
+**Rules enforced server-side:** a download format is refused unless rights are public domain, open access, Creative Commons or publisher permission. Unknown rights can never be published. Publishing requires rights verified by a reviewer or admin. Editors cannot approve or publish. Duplicate ISBNs are refused (add formats to the existing profile instead). All URLs must be https.
+
+## 5. Content sources and licensing
+
+| Source | Used for | Terms | How |
+|---|---|---|---|
+| Project Gutenberg catalogue | 1,233 book records (e-book numbers 1–1254) | Works public domain in the USA | Metadata indexed; files linked at gutenberg.org |
+| KFGQPC Hafs text via Quranpedia (dump 2026-09-30) | Displayed Arabic Quran text | Free for websites; credit when republished | Verbatim, credited |
+| Tanzil Uthmani + simple-clean | Independent cross-check; vowel-free search; juz boundaries | CC BY 3.0, verbatim only | Verbatim |
+| QuranEnc: Abu Bakr Zakaria (bn) v1.1.1, Saheeh International (en) v1.1.2 | Translations + translator notes | Republish verbatim with credit and version | Verbatim, credited with version |
+| quran-json @ `6523a9a` | Packaging + checksums | CC BY-SA 4.0 | Pinned; SHA-256 verified each build |
+| EveryAyah | Recitation (6 reciters) | No licence stated | Streamed from source only |
+| Sunnah.com, Quran.com | Hadith collections, tafsir viewer | Linked | Outbound links |
+
+**Quran integrity (verified on every build by `scripts/verify-quran.mjs`):** checksums for 7 files; 114 surahs and 6,236 ayahs; per-surah counts agree across three tables; a letter-by-letter cross-check of KFGQPC against Tanzil (14 residual differences, all hamza-seat or rub' el hizb spelling conventions between the two encodings, inspected by hand; the build fails above 60). The basmala appears as a header, not inside ayah 1, and never on Surah 9. The text is never machine-generated or edited.
+
+**Decision made during the build:** the npm package `quran-json@3.1.2` was dropped after its maintainer deprecated it because it "ships translations without redistribution rights". The maintained dataset with recorded licences was used instead.
+
+**Not hosted (by design):** hadith text (no source with clear redistribution terms was verified), recitation audio, book files, YouTube videos.
+
+## 6. API (`functions/api/[[path]].js`)
+
+| Method & path | Purpose |
+|---|---|
+| `POST /api/auth/register`, `login`, `logout`; `GET /api/auth/me` | Optional accounts (emails in `ADMIN_EMAILS` become admin on sign-up) |
+| `GET/PUT /api/me/items` | Personal library sync |
+| `POST /api/events` | Anonymous usage tallies |
+| `POST /api/reports` | Copyright, metadata, broken-link, harmful-content reports and resource suggestions |
+| `GET /api/resources[/id]` | Published managed resources |
+| `GET /api/read/gutenberg/:id` | Reader: fetches the PG HTML edition, sanitises it (scripts, iframes, forms, event handlers, inline styles and javascript: links removed), caches it at the edge |
+| `/api/admin/*` | Stats, resources CRUD, reports, audit log, staff roles |
+
+Security: same-origin check on every state-changing request; `__Host-` cookie that is HttpOnly, Secure and SameSite=Lax; rate limits; a strict Content-Security-Policy (no inline scripts); HSTS; X-Frame-Options DENY; no third-party scripts.
+
+## 7. Features
+
+### Completed and tested
+- Homepage: hero, multilingual search with suggestions, 20 category cards with measured counts, featured collections, learning journeys, recently added, Ayah of the Day and Book of the Day. All three languages (`/`, `/bn/`, `/ar/` RTL).
+- 1,233 book pages (one profile per work with all its formats: READ ONLINE, DOWNLOAD EPUB, KINDLE and TXT, VISIT ORIGINAL SOURCE, READ IN NIMONAS READER), 648 author pages, category pages, 6 collections, A–Z authors.
+- Browse with filters (keyword, category, language, format, type, rights) and sorting.
+- Search: title, author, subject, transliteration-aware (fatiha → Al-Faatiha), typo tolerance, cross-language synonyms (Bengali and Arabic terms), honest empty state. Zero-result queries are logged for editors.
+- Quran centre: 114 surahs × 3 languages (342 static pages), 30 juz index, jump to surah:ayah, translation switcher (Bengali / English / both / Arabic only), translator notes shown separately as commentary, Arabic font size, 6 reciters (controls appear only when audio actually loads), per-ayah bookmarks, continue-reading, Quran search (vowel-insensitive Arabic, Bengali, English, and references like 2:255), full source attribution on every page.
+- Tafsir and Hadith directories (11 collections, 7 works) with bibliographic facts only; an Islamic books subject structure (24 subjects, honestly empty until rights are verified); a media page.
+- NIMONAS reader for public-domain HTML books: font size, night mode, progress bar, table of contents, search within the book, bookmarks, resume position, history.
+- My Library: saved items, progress, journeys and history, on the device without an account and synced to the account when signed in (device data merges on sign-up).
+- Learning journeys (5) with progress; Knowledge Explorer (interactive topic map built from real subject headings).
+- Admin panel: dashboard (catalogue size, workflow counts, downloads, reads, searches, failed searches, top resources), add and edit resources with multiple formats, rights record and verification, the 7-state workflow, reports queue, audit log, staff roles.
+- SEO: canonical URLs, hreflang (en/bn/ar + x-default) where translations exist, sitemap index, robots.txt (internal search, admin, account and reader excluded), schema.org Book / Person / BreadcrumbList / WebSite + SearchAction, Open Graph image, noindex on empty categories and search results.
+- Accessibility: skip link, labelled controls, keyboard-operable map and menus, focus styles, night mode, high-contrast mode, low-bandwidth mode (also turned on automatically with Save-Data), reduced-motion support, `lang`/`dir` on all Bengali and Arabic text.
+- Link monitor (`scripts/check-links.mjs`): checks all 4,875 external URLs politely. Broken formats disappear from book pages at the next build. A failure to reach a site from our side is never recorded as "verified" or "broken".
+- Backups: `scripts/backup-d1.sh` (SQL export) plus D1 Time Travel (30-day point-in-time restore).
+
+### Pending (next phases, in priority order)
+1. **Full Gutenberg catalogue** (~75k records): drop the official `pg_catalog.csv` into `data/` and rebuild. Above about 20k records, move search from the client index to D1 FTS5 or a search service.
+2. **More sources** with source-specific rules: Open Library / Internet Archive (only items they mark as public or borrowable link-out), DOAB / OAPEN (open-access books, CC licences per item), OpenStax (CC BY textbooks), arXiv / PMC OA / DOAJ (papers), Wikisource (bn, ar, en). Each needs an importer that writes `resources` + `rights` rows; nothing is imported without a rights value.
+3. **Bengali and Arabic book collections.** The current catalogue has none. Candidates: Bengali Wikisource, Project Gutenberg's Bengali titles, Arabic public-domain collections, and authorised publisher partnerships.
+4. **Hadith text** once a source with explicit redistribution terms is confirmed. Grading only as attributed by named scholars.
+5. Word-by-word Quran translation and more translations (QuranEnc offers many more under the same terms).
+6. Audiobooks (LibriVox, public domain) and an educational video directory.
+7. AI-assisted discovery ("why this is relevant"), always labelled, never for religious rulings.
+8. Email newsletter, reader reviews and community lists (with moderation); password reset by email (needs an email provider).
+9. Admin-managed categories and collections (currently defined in code).
+
+## 8. Known limitations (honest list)
+- **Nothing is deployed.** There are no Cloudflare credentials in this environment.
+- **External links are untested from here.** The build environment's network blocks gutenberg.org, everyayah.com, sunnah.com and quran.com. Book links use Project Gutenberg's documented URL patterns; run the link monitor after deploying. The reader proxy was tested against a local fixture, not the live site.
+- **Catalogue size:** 1,233 records (1,209 distinct titles), almost all English; no Bengali or Arabic books yet. Records come from an extract of PG's catalogue (see `data/PROVENANCE.md`).
+- **No PDF downloads.** Project Gutenberg does not publish PDFs, and the site does not invent them.
+- **Project Gutenberg's robot policy** discourages automated access. The reader fetches one HTML file per book on demand and caches it. At scale, point `GUTENBERG_ORIGIN` at an official mirror or pre-load books into R2.
+- **Search** is client-side over a 300 KB index: fine for this catalogue size, not for millions of records.
+- **QuranEnc requires keeping translations current.** Re-check versions periodically.
+- **No password reset yet** (needs an email service).
+
+## 9. Testing results (2026-12-18, local `wrangler pages dev` with D1)
+- `npm run build`: Quran gate passed (114 surahs, 6,236 ayahs, 7 checksums, 6,236 ayahs cross-checked, 14 orthographic residuals); 2,272 indexable pages generated.
+- `node tests/run.mjs`: **49 passed, 0 failed**. Covers auth and admin bootstrap, cookie flags, validation, rate limiting, CSRF refusal, sync merge rules, role enforcement, all rights and workflow rules, duplicate ISBN, audit trail, reports, anonymous events, stats, reader sanitisation, and Quran and SEO content assertions.
+- `node tests/ui.cjs` (Chromium, desktop + Pixel 7): **28 passed, 0 failed, 0 console errors** (including CSP). Covers search suggestions, concept / typo / transliteration search, browse filters, Quran translation and notes switching, bookmarks, continue reading, jump, Arabic search, reference search, reader search and TOC, explorer, My Library, sign-up sync, admin dashboard / create / list, mobile overflow and menu.
+- Bugs found and fixed during testing: duplicate module instances cancelled out toggles (menu, Save, theme); CSP blocked cover styles; desktop header wrapping; oversized sticky reader bar on mobile; sitemap dropped the Arabic homepage; admin save message lost.
+
+## 10. Deployment instructions (not executed)
+
+```bash
+cd library
+npm ci
+npm run build                                   # Quran integrity gate + static site
+npx wrangler login                              # or set CLOUDFLARE_API_TOKEN (Pages:Edit, D1:Edit)
+npx wrangler d1 create nimonas-world-library    # copy the database_id into wrangler.toml
+npx wrangler d1 migrations apply nimonas-world-library --remote
+npx wrangler pages project create nimonas-world-library --production-branch main
+npx wrangler pages secret put ADMIN_EMAILS --project-name nimonas-world-library   # your staff email(s)
+npx wrangler pages deploy dist --project-name nimonas-world-library --branch preview   # preview URL first
+# Bind D1 to the Pages project (dashboard: Settings > Functions > D1 bindings, name DB), if wrangler.toml binding is not picked up.
+# After review: deploy with --branch main, then attach the custom domain library.nimonas.com.bd
+# ONLY after backing up the existing "nimonas-library" project.
+node scripts/check-links.mjs                    # then rebuild + redeploy to apply results
+```
+
+Before any later schema change: `scripts/backup-d1.sh`.
+
+## 11. Operating costs (Cloudflare list prices; verify current pricing before committing)
+
+| Item | Launch | Growth |
+|---|---|---|
+| Pages static hosting + bandwidth | Free | Free |
+| Functions (Workers) | Free tier: 100k requests/day | Workers Paid ≈ US$5/month includes 10M requests |
+| D1 | Free tier (5 GB, generous daily reads) | Usage-based, typically a few dollars/month at this scale |
+| R2 (only when hosting authorised files) | Not used | ≈ US$0.015 per GB-month, no egress fees |
+| Domain | Already owned | |
+| **Total** | **US$0/month** | **≈ US$5–15/month** until traffic is very large |
+
+There are no servers to patch and no paid search service at launch; the client-side index handles the current catalogue.

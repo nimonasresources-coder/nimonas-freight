@@ -1,0 +1,768 @@
+// Static site generator for NIMONAS WORLD LIBRARY.
+// Output: dist/ (Cloudflare Pages). Functions in functions/ are served beside it.
+import { mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, existsSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { loadGutenberg, CATEGORIES, langName, slugify } from './lib/catalog.mjs';
+import { T, LANGS, num } from '../src/js/i18n.js';
+import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES } from './lib/directories.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const out = path.join(root, 'dist');
+const SITE = process.env.SITE_URL || 'https://library.nimonas.com.bd';
+const BUILT = new Date().toISOString().slice(0, 10);
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const write = (p, content) => {
+  const f = path.join(out, p);
+  mkdirSync(path.dirname(f), { recursive: true });
+  writeFileSync(f, content);
+};
+const page = (p, html) => write(p.endsWith('/') ? p + 'index.html' : p, html);
+const sitemap = [];
+
+// ---------- data ----------
+const books = loadGutenberg(path.join(root, 'data', 'pg_catalog_extract.csv'));
+const linkStatusFile = path.join(root, 'data', 'link-status.json');
+const linkStatus = existsSync(linkStatusFile) ? JSON.parse(readFileSync(linkStatusFile, 'utf8')) : { checked_at: null, results: {} };
+const Q = (f) => JSON.parse(readFileSync(path.join(root, 'data', 'quran', f), 'utf8'));
+const hafs = Q('qpc-hafs.json');
+const chapters = Q('chapters.json');
+const bn = Q('bengali_zakaria.json');
+const en = Q('english_saheeh.json');
+const searchAr = Q('tanzil-simple-clean.json');
+const everyayah = Q('everyayah.json');
+const qsources = Q('sources.json');
+const srcOf = (f) => qsources.files.find((x) => x.local_file === f);
+const BASMALA = srcOf('qpc-hafs.json').source_metadata.bismillah.trim();
+
+const QURAN_SOURCES = {
+  arabic: {
+    title: 'Mushaf al-Madinah, Hafs ʿan ʿAsim (text edition)',
+    publisher: 'King Fahd Glorious Quran Printing Complex (KFGQPC)',
+    via: `Quranpedia.net data dump ${srcOf('qpc-hafs.json').source_metadata.dump_version}`,
+    url: 'https://api.quranpedia.net/dumps/LICENSE.md',
+    note: 'Text edition: line and page breaks of the printed mushaf are not reproduced.',
+    crosscheck: 'Cross-checked letter by letter against the Tanzil Uthmani text (tanzil.net, CC BY 3.0).',
+  },
+  bn: {
+    title: srcOf('bengali_zakaria.json').source_metadata.title,
+    translator: 'Dr. Abu Bakr Muhammad Zakaria',
+    version: srcOf('bengali_zakaria.json').source_metadata.version,
+    publisher: 'QuranEnc.com (The Noble Quran Encyclopedia)',
+    url: srcOf('bengali_zakaria.json').source_metadata.browse_url,
+  },
+  en: {
+    title: srcOf('english_saheeh.json').source_metadata.title,
+    translator: 'Saheeh International',
+    version: srcOf('english_saheeh.json').source_metadata.version,
+    publisher: 'QuranEnc.com (The Noble Quran Encyclopedia)',
+    url: srcOf('english_saheeh.json').source_metadata.browse_url,
+  },
+  dataset: { name: 'quran-json', url: qsources.upstream, commit: qsources.upstream_commit },
+};
+
+// Reciters offered (subset of the EveryAyah list, Hafs, per-ayah MP3). Linked, not hosted.
+const RECITERS = ['Alafasy_128kbps', 'Abdul_Basit_Murattal_192kbps', 'Husary_128kbps', 'Minshawy_Murattal_128kbps', 'Abdurrahmaan_As-Sudais_192kbps', 'Saood_ash-Shuraym_128kbps']
+  .map((id) => everyayah.recitations.find((r) => r.id === id))
+  .filter(Boolean)
+  .map((r) => ({ id: r.id, name: r.name, kbps: r.bitrate_kbps }));
+
+const authors = new Map();
+for (const b of books) for (const a of b.agents) {
+  if (!authors.has(a.slug)) authors.set(a.slug, { ...a, works: [] });
+  authors.get(a.slug).works.push({ id: b.id, role: a.role });
+}
+const byCat = new Map(CATEGORIES.map((c) => [c.slug, []]));
+for (const b of books) for (const c of b.categories) byCat.get(c)?.push(b);
+
+const quranCount = 114;
+byCat.get('quran-islamic').quran = true;
+
+// ---------- layout ----------
+// Versioned directory so module imports resolve to one URL per build (no duplicate module instances).
+const BUILD_ID = Date.now().toString(36);
+const asset = (p) => `/assets/${BUILD_ID}/${p}`;
+function layout({ lang = 'en', title, desc, pathname, alternates, body, noindex = false, jsonld = [], scripts = [], bodyClass = '' }) {
+  const t = T[lang], L = LANGS[lang];
+  const canonical = SITE + pathname;
+  const alt = alternates || { [lang]: pathname };
+  const p = L.prefix;
+  const langLinks = Object.keys(LANGS).map((l) => {
+    const href = alt[l] || (LANGS[l].prefix || '') + '/';
+    return `<option value="${href}"${l === lang ? ' selected' : ''} lang="${l}">${LANGS[l].name}</option>`;
+  }).join('');
+  if (!noindex) sitemap.push({ loc: canonical, alternates: alt });
+  return `<!DOCTYPE html>
+<html lang="${lang}" dir="${L.dir}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${canonical}">
+${Object.entries(alt).map(([l, h]) => `<link rel="alternate" hreflang="${l}" href="${SITE}${h}">`).join('\n')}
+${alt.en ? `<link rel="alternate" hreflang="x-default" href="${SITE}${alt.en}">` : ''}
+${noindex ? '<meta name="robots" content="noindex, follow">' : ''}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NIMONAS WORLD LIBRARY">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:image" content="${SITE}/assets/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f1e3a">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="${asset('css/site.css')}">
+${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
+</head>
+<body class="${bodyClass}" data-lang="${lang}">
+<a class="skip" href="#main">${t.skip}</a>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="logo" href="${p}/" aria-label="${esc(t.brand)}">
+      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 28V12l11 6 11-6v16l-11-6z" fill="none" stroke="var(--gold)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="20" cy="9" r="1.6" fill="var(--gold)"/></svg>
+      <span><b>NIMONAS</b><small>${lang === 'en' ? 'WORLD LIBRARY' : esc(t.brand)}</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="${p}/quran/">${t.navQuran}</a>
+      <a href="/categories/">${t.navCategories}</a>
+      <a href="/browse/">${t.navBrowse}</a>
+      <a href="/journeys/">${t.navJourneys}</a>
+      <a href="/explorer/">${t.navExplorer}</a>
+    </nav>
+    <form class="header-search" action="/search/" role="search">
+      <label class="sr" for="hq">${t.search}</label>
+      <input id="hq" name="q" type="search" placeholder="${esc(t.search)}…" autocomplete="off" data-suggest>
+    </form>
+    <div class="header-tools">
+      <label class="sr" for="langsel">${t.language}</label>
+      <select id="langsel" class="lang-select" data-lang-select>${langLinks}</select>
+      <a class="btn-ghost" href="/library/">${t.navMyLibrary}</a>
+      <a class="btn-gold" href="/account/" data-account-link>${t.navSignIn}</a>
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false" data-menu>☰</button>
+    </div>
+  </div>
+</header>
+<main id="main">
+${body}
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div>
+      <p class="footer-brand">NIMONAS WORLD LIBRARY</p>
+      <p>${t.footerMission}</p>
+      <p class="muted">${t.footerPromise}</p>
+    </div>
+    <div>
+      <a href="${p}/quran/">${t.navQuran}</a><br>
+      <a href="/categories/">${t.navCategories}</a><br>
+      <a href="/journeys/">${t.navJourneys}</a><br>
+      <a href="/about/">${t.navAbout}</a>
+    </div>
+    <div>
+      <a href="/about/sources/">Sources &amp; licences</a><br>
+      <a href="/about/report/">${t.reportIssue}</a><br>
+      <a href="/about/privacy/">Privacy</a>
+    </div>
+    <div class="a11y-tools">
+      <button type="button" data-toggle="dark">${t.darkMode}</button>
+      <button type="button" data-toggle="contrast">${t.highContrast}</button>
+      <button type="button" data-toggle="lowbw">${t.lowBandwidth}</button>
+    </div>
+  </div>
+  <div class="wrap muted small">Catalogue built ${BUILT}. Free and legal access only: downloads are offered only where the licence or public-domain status allows it.</div>
+</footer>
+<script type="module" src="${asset('js/app.js')}"></script>
+${scripts.map((s) => `<script type="module" src="${asset('js/' + s)}"></script>`).join('\n')}
+</body>
+</html>`;
+}
+
+const cover = (b, size = '') => {
+  const a = b.agents.find((x) => x.role === 'author') || b.agents[0];
+  const hue = (b.source_id * 47) % 360;
+  return `<div class="cover ${size}" style="--h:${hue}" aria-hidden="true"><img alt="" loading="lazy" decoding="async" data-cover src="https://www.gutenberg.org/cache/epub/${b.source_id}/pg${b.source_id}.cover.medium.jpg"><span class="cover-t">${esc(b.title.split(':')[0].slice(0, 60))}</span><span class="cover-a">${esc(a ? a.name : '')}</span></div>`;
+};
+const bookCard = (b) => {
+  const a = b.agents.filter((x) => x.role === 'author').map((x) => x.name).join(', ') || 'Anonymous';
+  return `<a class="book-card" href="/book/${b.slug}/">${cover(b)}<span class="bc-title">${esc(b.title.split(':')[0])}</span><span class="bc-author">${esc(a)}</span></a>`;
+};
+const crumbs = (items) => `<nav class="crumbs" aria-label="Breadcrumb"><ol>${items.map(([n, h], i) => `<li>${h && i < items.length - 1 ? `<a href="${h}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`}</li>`).join('')}</ol></nav>`;
+const crumbLD = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([n, h], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: h ? SITE + h : undefined })) });
+
+// ---------- editorial collections (only titles present in the catalogue) ----------
+const pick = (ids) => ids.map((i) => books.find((b) => b.source_id === i)).filter(Boolean);
+const COLLECTIONS = [
+  { slug: 'books-that-changed-history', title: 'Books That Changed History', blurb: 'Works that reshaped politics, science and how people think.', items: pick([1, 1228, 61, 147, 1232, 132, 815, 1080, 30]) },
+  { slug: 'greatest-works-of-literature', title: 'The Greatest Works of Literature', blurb: 'Novels, plays and poems read across generations and languages.', items: pick([100, 996, 1184, 135, 98, 768, 219, 33, 74, 76, 345, 84, 246]) },
+  { slug: 'best-books-for-children', title: 'Best Books for Children', blurb: 'Stories that have delighted young readers for over a century.', items: pick([11, 16, 55, 120, 236, 57, 128, 46]) },
+  { slug: 'foundations-of-science', title: 'Foundations of Science', blurb: 'Primary texts of natural science and mathematics.', items: books.filter((b) => b.categories.includes('science-technology') || b.categories.includes('mathematics-statistics')).slice(0, 24) },
+  { slug: 'great-philosophical-works', title: 'Great Philosophical Works', blurb: 'Ethics, politics and the examined life.', items: books.filter((b) => b.shelves.includes('Philosophy & Ethics')).slice(0, 24) },
+  { slug: 'science-fiction-pioneers', title: 'Pioneers of Science Fiction', blurb: 'Where time machines, alien invasions and modern science fiction began.', items: books.filter((b) => b.shelves.includes('Science-Fiction & Fantasy')).slice(0, 24) },
+];
+
+// ---------- client data ----------
+const compact = books.map((b) => ({
+  i: b.id, s: b.slug, t: b.title, a: b.agents.map((x) => [x.name, x.role === 'author' ? 0 : 1]),
+  l: b.languages, c: b.categories, k: b.subjects.slice(0, 6), y: b.issued ? b.issued.slice(0, 4) : '',
+  f: b.formats.filter((f) => f.download).map((f) => f.format), r: b.formats.some((f) => f.kind === 'read') ? 1 : 0, ty: b.type,
+}));
+write('data/catalog.json', JSON.stringify(compact));
+write('data/categories.json', JSON.stringify(CATEGORIES.map((c) => ({ ...c, count: (byCat.get(c.slug) || []).length }))));
+const surahIndex = chapters.chapters.map((c) => ({ n: c.id, ar: c.name, tr: c.transliteration, en: c.translation, v: c.total_verses, type: c.type }));
+write('data/surahs.json', JSON.stringify(surahIndex));
+write('data/reciters.json', JSON.stringify(RECITERS));
+
+// ---------- Quran ----------
+const juzStarts = chapters.indexes.juzs;
+const juzOf = (s, a) => { let j = 1; for (const z of juzStarts) if (s > z.sura || (s === z.sura && a >= z.aya)) j = z.index; return j; };
+const BN_SURAH_NAMES = null; // Bengali surah names are shown as transliteration + Arabic; no unverified renderings.
+
+for (let s = 1; s <= 114; s++) {
+  const ayahs = hafs[s].map((a, i) => ({
+    n: i + 1,
+    ar: a.text,
+    bn: bn[s][i].text, bnn: bn[s][i].footnotes || '',
+    en: en[s][i].text, enn: en[s][i].footnotes || '',
+    juz: juzOf(s, i + 1),
+  }));
+  write(`data/quran/${s}.json`, JSON.stringify({ surah: s, ayahs }));
+}
+write('data/quran/search.json', JSON.stringify(Object.fromEntries(Object.entries(searchAr).map(([k, v]) => [k, v.map((a) => a.text)]))));
+write('data/quran/sources.json', JSON.stringify(QURAN_SOURCES));
+
+const quranAttribution = (lang) => `
+<section class="attribution" id="sources">
+  <h2>${T[lang].sourceAttribution}</h2>
+  <p class="notice">${T[lang].translationNotice}</p>
+  <dl>
+    <dt>Arabic text</dt><dd>${esc(QURAN_SOURCES.arabic.title)}, ${esc(QURAN_SOURCES.arabic.publisher)}. Obtained via ${esc(QURAN_SOURCES.arabic.via)} (<a href="${QURAN_SOURCES.arabic.url}" rel="noopener">licence</a>). ${esc(QURAN_SOURCES.arabic.note)} ${esc(QURAN_SOURCES.arabic.crosscheck)}</dd>
+    <dt>বাংলা অনুবাদ (Bengali)</dt><dd>${esc(QURAN_SOURCES.bn.title)}: ${esc(QURAN_SOURCES.bn.translator)}, version ${esc(QURAN_SOURCES.bn.version)}, published by ${esc(QURAN_SOURCES.bn.publisher)} (<a href="${QURAN_SOURCES.bn.url}" rel="noopener">source</a>). Reproduced verbatim.</dd>
+    <dt>English translation</dt><dd>${esc(QURAN_SOURCES.en.title)}: ${esc(QURAN_SOURCES.en.translator)}, version ${esc(QURAN_SOURCES.en.version)}, published by ${esc(QURAN_SOURCES.en.publisher)} (<a href="${QURAN_SOURCES.en.url}" rel="noopener">source</a>). Reproduced verbatim.</dd>
+    <dt>Recitation audio</dt><dd>Streamed from EveryAyah.com, which hosts the files; NIMONAS does not host or redistribute recitation audio.</dd>
+    <dt>Dataset</dt><dd>Assembled from the <a href="${QURAN_SOURCES.dataset.url}" rel="noopener">quran-json</a> dataset (CC BY-SA 4.0), commit <code>${QURAN_SOURCES.dataset.commit.slice(0, 12)}</code>, with every file verified against its published SHA-256 checksum at build time.</dd>
+  </dl>
+</section>`;
+
+for (const lang of ['en', 'bn', 'ar']) {
+  const t = T[lang], p = LANGS[lang].prefix;
+  const alts = { en: '/quran/', bn: '/bn/quran/', ar: '/ar/quran/' };
+  const list = surahIndex.map((c) => `<li><a href="${p}/quran/${c.n}/" class="surah-link"><span class="sn">${num(c.n, lang)}</span><span class="st"><b>${esc(c.tr)}</b><small>${lang === 'en' ? esc(c.en) : ''} ${num(c.v, lang)} ${t.ayahs} · ${c.type === 'meccan' ? t.meccan : t.medinan}</small></span><span class="sa" lang="ar" dir="rtl">${esc(c.ar)}</span></a></li>`).join('');
+  const juzList = juzStarts.map((z) => `<li><a href="${p}/quran/${z.sura}/#a${z.aya}"><b>${t.juz} ${num(z.index, lang)}</b><small>${esc(surahIndex[z.sura - 1].tr)} ${num(z.sura, lang)}:${num(z.aya, lang)}</small></a></li>`).join('');
+  page(`${p}/quran/`, layout({
+    lang, pathname: `${p}/quran/`, alternates: alts, bodyClass: 'islamic',
+    title: `${t.navQuran} | ${t.brand}`,
+    desc: lang === 'bn' ? 'সম্পূর্ণ কুরআন: ১১৪টি সূরা, আরবি উসমানি লিপি, বাংলা ও ইংরেজি অনুবাদ, তিলাওয়াত ও তাফসির। নিবন্ধন ছাড়াই পড়ুন।' : lang === 'ar' ? 'القرآن الكريم كاملًا: ١١٤ سورة بالرسم العثماني مع ترجمات معانيه والتلاوات والتفسير.' : 'Read the complete Quran: all 114 surahs in the Uthmani script with verified Bengali and English translations, recitations and tafsir. No account needed.',
+    jsonld: [crumbLD([[t.brand, p + '/'], [t.navQuran, null]])],
+    scripts: ['quran-index.js'],
+    body: `
+<section class="islamic-hero">
+  <div class="wrap">
+    ${crumbs([[t.brand, p + '/'], [t.navQuran, null]])}
+    <p class="basmala" lang="ar" dir="rtl">${esc(BASMALA)}</p>
+    <h1>${t.navQuran}</h1>
+    <p class="lead">${lang === 'bn' ? 'অ্যাকাউন্ট ছাড়াই এখনই পড়া শুরু করুন। প্রতিটি অনুবাদ অনুবাদক ও উৎসসহ চিহ্নিত।' : lang === 'ar' ? 'ابدأ القراءة فورًا دون حساب. كل ترجمة منسوبة إلى مترجمها ومصدرها.' : 'Begin reading immediately, no account needed. Every translation is identified by translator and source.'}</p>
+    <div class="continue" data-continue hidden></div>
+    <form class="quran-jump" data-quran-jump>
+      <label>${t.surah} <select name="s">${surahIndex.map((c) => `<option value="${c.n}">${num(c.n, lang)}. ${esc(c.tr)}</option>`).join('')}</select></label>
+      <label>${t.ayah} <input name="a" type="number" min="1" value="1" inputmode="numeric"></label>
+      <button class="btn-gold">${t.goToAyah}</button>
+    </form>
+  </div>
+</section>
+<div class="wrap islamic-hub">
+  <nav class="hub-tabs" aria-label="${t.navQuran}">
+    <a href="${p}/quran/" aria-current="page">${t.surahs}</a>
+    <a href="/islamic/tafsir/">${t.tafsir}</a>
+    <a href="/islamic/hadith/">${t.hadith}</a>
+    <a href="/islamic/books/">${t.islamicBooks}</a>
+    <a href="/islamic/media/">${t.audioVideo}</a>
+  </nav>
+  <form class="quran-search" action="${p}/quran/search/" data-quran-search>
+    <label class="sr" for="qs">Search the Quran</label>
+    <input id="qs" name="q" type="search" placeholder="${lang === 'bn' ? 'আরবি, বাংলা বা ইংরেজিতে কুরআনে খুঁজুন' : lang === 'ar' ? 'ابحث في القرآن' : 'Search the Quran in Arabic, Bengali or English'}">
+    <button class="btn-gold">${t.search}</button>
+  </form>
+  <h2>${t.surahs}</h2>
+  <ol class="surah-list">${list}</ol>
+  <h2>${t.juz}</h2>
+  <ol class="juz-list">${juzList}</ol>
+  ${quranAttribution(lang)}
+</div>`,
+  }));
+
+  // search page (noindex)
+  page(`${p}/quran/search/`, layout({
+    lang, pathname: `${p}/quran/search/`, noindex: true, bodyClass: 'islamic',
+    title: `Search the Quran | ${t.brand}`, desc: 'Search the Quran text and translations.',
+    scripts: ['quran-search.js'],
+    body: `<div class="wrap narrow">${crumbs([[t.brand, p + '/'], [t.navQuran, p + '/quran/'], [t.search, null]])}<h1>${t.search}</h1>
+<form class="quran-search" data-quran-search-page><input name="q" type="search" aria-label="${t.search}"><button class="btn-gold">${t.search}</button></form>
+<p class="muted small">Arabic search ignores vowel marks. It matches against the Tanzil “simple-clean” edition (no vowel marks), and Arabic previews show that edition; each result opens the full KFGQPC text. You can also type a reference such as 2:255.</p>
+<div data-results aria-live="polite"></div></div>`,
+  }));
+
+  for (const c of surahIndex) {
+    const s = c.n;
+    const primary = lang === 'ar' ? null : lang; // translation shown in the static HTML
+    const ayahHtml = hafs[s].map((a, i) => {
+      const n = i + 1;
+      const tr = primary === 'bn' ? bn[s][i].text : primary === 'en' ? en[s][i].text : '';
+      return `<article class="ayah" id="a${n}" data-ayah="${n}">
+<div class="ayah-tools"><span class="ayah-num">${num(s, lang)}:${num(n, lang)}</span><button type="button" class="icon-btn" data-play="${n}" aria-label="${t.listen} ${n}" hidden>▶</button><button type="button" class="icon-btn" data-bm="${n}" aria-label="${t.bookmark} ${n}">☆</button><a class="icon-btn" href="https://quran.com/${s}:${n}/tafsirs" rel="noopener external" target="_blank" title="${t.tafsir} (quran.com, ${t.externalSource})">${t.tafsir} ↗</a></div>
+<p class="ar" lang="ar" dir="rtl">${esc(a.text)} <span class="end">﴿${num(n, 'ar')}﴾</span></p>
+<p class="tr" lang="${primary || 'en'}" dir="ltr" data-tr${primary ? '' : ' hidden'}>${esc(tr)}</p>
+</article>`;
+    }).join('\n');
+    const showBasmala = s !== 1 && s !== 9;
+    const pathname = `${p}/quran/${s}/`;
+    page(pathname, layout({
+      lang, pathname, bodyClass: 'islamic quran-reader',
+      alternates: { en: `/quran/${s}/`, bn: `/bn/quran/${s}/`, ar: `/ar/quran/${s}/` },
+      title: `${lang === 'ar' ? 'سورة ' + c.ar : `Surah ${c.tr} (${c.ar})`} | ${lang === 'bn' ? 'বাংলা অনুবাদসহ' : lang === 'ar' ? 'القرآن الكريم' : c.en} | ${t.brand}`,
+      desc: lang === 'bn' ? `সূরা ${c.tr} (${c.ar}), ${num(c.v, 'bn')} আয়াত: আরবি উসমানি লিপি, ড. আবু বকর মুহাম্মাদ যাকারিয়ার বাংলা অনুবাদ ও তিলাওয়াত।` : lang === 'ar' ? `سورة ${c.ar}، ${num(c.v, 'ar')} آية، بالرسم العثماني مع التلاوة.` : `Read Surah ${c.tr} (${c.en}), ${c.v} ayahs, in the Uthmani script with the Saheeh International translation, Bengali translation and recitation.`,
+      jsonld: [crumbLD([[t.brand, p + '/'], [t.navQuran, p + '/quran/'], [`${t.surah} ${c.tr}`, null]])],
+      scripts: ['quran.js'],
+      body: `
+<div class="reader-bar" data-reader-bar data-surah="${s}" data-verses="${c.v}" data-lang="${lang}">
+  <div class="wrap reader-bar-row">
+    <label>${t.translation}
+      <select data-tr-select>
+        <option value="${primary || 'none'}">${primary === 'bn' ? 'বাংলা: আবু বকর যাকারিয়া' : primary === 'en' ? 'English: Saheeh International' : t.arabicOnly}</option>
+        ${primary !== 'en' ? '<option value="en">English: Saheeh International</option>' : ''}
+        ${primary !== 'bn' ? '<option value="bn">বাংলা: আবু বকর যাকারিয়া</option>' : ''}
+        <option value="both">বাংলা + English</option>
+        ${primary ? `<option value="none">${t.arabicOnly}</option>` : ''}
+      </select></label>
+    <label>${t.fontSize} <input type="range" min="1.4" max="3.4" step="0.2" value="2.2" data-font></label>
+    <label>${t.reciter} <select data-reciter>${RECITERS.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select></label>
+    <label class="check"><input type="checkbox" data-notes> ${t.notes}</label>
+    <button type="button" class="btn-gold" data-play-all hidden>${t.listen}</button>
+  </div>
+</div>
+<div class="wrap narrow">
+  ${crumbs([[t.brand, p + '/'], [t.navQuran, p + '/quran/'], [`${num(s, lang)}. ${c.tr}`, null]])}
+  <header class="surah-head">
+    <p class="surah-ar" lang="ar" dir="rtl">سُورَةُ ${esc(c.ar)}</p>
+    <h1>${num(s, lang)}. ${esc(c.tr)}${lang === 'en' ? ` <small>${esc(c.en)}</small>` : ''}</h1>
+    <p class="muted">${num(c.v, lang)} ${t.ayahs} · ${c.type === 'meccan' ? t.meccan : t.medinan} · ${t.juz} ${num(juzOf(s, 1), lang)}</p>
+    ${showBasmala ? `<p class="basmala" lang="ar" dir="rtl">${esc(BASMALA)}</p>` : ''}
+  </header>
+  <div class="ayahs" data-ayahs>
+${ayahHtml}
+  </div>
+  <nav class="surah-nav">
+    ${s > 1 ? `<a href="${p}/quran/${s - 1}/" rel="prev">← ${t.prev}: ${esc(surahIndex[s - 2].tr)}</a>` : '<span></span>'}
+    ${s < 114 ? `<a href="${p}/quran/${s + 1}/" rel="next">${t.next}: ${esc(surahIndex[s].tr)} →</a>` : '<span></span>'}
+  </nav>
+  ${quranAttribution(lang)}
+</div>
+<audio data-audio preload="none"></audio>`,
+    }));
+  }
+}
+
+// ---------- Islamic hub sub-pages ----------
+const extLink = (u, label) => `<a href="${esc(u)}" rel="noopener external" target="_blank">${esc(label)} ↗</a>`;
+page('/islamic/', `<!doctype html><meta http-equiv="refresh" content="0;url=/quran/"><link rel="canonical" href="${SITE}/quran/">`);
+page('/islamic/hadith/', layout({
+  pathname: '/islamic/hadith/', bodyClass: 'islamic',
+  title: 'Hadith Library: the major collections | NIMONAS WORLD LIBRARY',
+  desc: 'A guide to the major hadith collections (Sahih al-Bukhari, Sahih Muslim, the Sunan, Muwatta Malik, Riyad as-Salihin) with links to reliable free editions.',
+  jsonld: [crumbLD([['NIMONAS WORLD LIBRARY', '/'], ['Quran & Islamic Knowledge', '/quran/'], ['Hadith', null]])],
+  body: `<div class="wrap">${crumbs([['NIMONAS WORLD LIBRARY', '/'], ['Quran & Islamic Knowledge', '/quran/'], ['Hadith', null]])}
+<h1>Hadith Library</h1>
+<p class="lead">The major collections, with their compilers and where to read them free. NIMONAS does not yet host hadith text: no hadith source with clear redistribution terms has been verified, so each collection links to an established free edition instead.</p>
+<p class="notice">We never invent or paraphrase a hadith, and we never assign a grading ourselves. Gradings shown on the linked sites are those sites' attributions to named scholars.</p>
+<div class="dir-grid">${HADITH_COLLECTIONS.map((h) => `<article class="dir-card"><p class="ar-title" lang="ar" dir="rtl">${esc(h.ar)}</p><h2>${esc(h.en)}</h2><p class="muted">${esc(h.compiler)}</p><p>${esc(h.about)}</p><p>${h.links.map((l) => extLink(l.url, l.label)).join(' · ')}</p></article>`).join('')}</div>
+<p class="muted small">External links have not yet been checked from our servers (see <a href="/about/sources/">Sources &amp; licences</a>).</p></div>`,
+}));
+page('/islamic/tafsir/', layout({
+  pathname: '/islamic/tafsir/', bodyClass: 'islamic',
+  title: 'Tafsir Library | NIMONAS WORLD LIBRARY',
+  desc: 'Classical and contemporary tafsir works with author and edition details, and where to read them free.',
+  body: `<div class="wrap">${crumbs([['NIMONAS WORLD LIBRARY', '/'], ['Quran & Islamic Knowledge', '/quran/'], ['Tafsir', null]])}
+<h1>Tafsir Library</h1>
+<p class="lead">Inside the Quran reader, the Bengali translation's explanatory notes by Dr. Abu Bakr Muhammad Zakaria (QuranEnc edition) open under each ayah, clearly separated from the translation. For the classical works below we link to established free editions. A classical work being old does not make a modern translation or edition public domain.</p>
+<div class="dir-grid">${TAFSIR_WORKS.map((w) => `<article class="dir-card"><p class="ar-title" lang="ar" dir="rtl">${esc(w.ar)}</p><h2>${esc(w.en)}</h2><p class="muted">${esc(w.author)}</p><p>${esc(w.about)}</p><p>${w.links.map((l) => extLink(l.url, l.label)).join(' · ')}</p></article>`).join('')}</div></div>`,
+}));
+page('/islamic/books/', layout({
+  pathname: '/islamic/books/', bodyClass: 'islamic',
+  title: 'Islamic Books | NIMONAS WORLD LIBRARY',
+  desc: 'Islamic books by subject: aqeedah, tafsir, hadith, fiqh, seerah, history and more.',
+  body: `<div class="wrap">${crumbs([['NIMONAS WORLD LIBRARY', '/'], ['Quran & Islamic Knowledge', '/quran/'], ['Islamic books', null]])}
+<h1>Islamic Books</h1>
+<p class="lead">Subject structure for the Islamic collection. Titles appear here only after their rights are verified in the admin rights workflow: no Islamic book in the current catalogue has yet passed that check, so these subjects are empty rather than filled with unverified files.</p>
+<ul class="subject-grid">${['Aqeedah', 'Tafsir', 'Hadith', 'Fiqh', 'Usul al-Fiqh', 'Seerah', 'History of Islam', 'Lives of the Sahabah', 'Lives of the Prophets', 'Islamic Ethics', 'Islamic Spirituality', 'Dua and Dhikr', 'Salah', 'Zakat', 'Fasting', 'Hajj and Umrah', 'Family and Society', 'Islamic Economics', 'Islamic Finance', 'Arabic Language', 'Quranic Arabic', 'Islamic Civilisation', 'Contemporary Islamic Issues', "Children's Islamic Education"].map((s) => `<li><span>${esc(s)}</span><small>0 verified titles</small></li>`).join('')}</ul>
+<p>Know a free, legitimately licensed edition? <a href="/about/report/?type=suggest">Suggest a resource</a>: every suggestion goes through copyright review.</p></div>`,
+}));
+page('/islamic/media/', layout({
+  pathname: '/islamic/media/', bodyClass: 'islamic',
+  title: 'Islamic Audio & Video | NIMONAS WORLD LIBRARY',
+  desc: 'Quran recitations and Islamic learning media from established sources.',
+  body: `<div class="wrap">${crumbs([['NIMONAS WORLD LIBRARY', '/'], ['Quran & Islamic Knowledge', '/quran/'], ['Audio & video', null]])}
+<h1>Islamic Audio &amp; Video</h1>
+<h2>Recitation in the reader</h2>
+<p>Every surah page streams ayah-by-ayah recitation from EveryAyah.com, with ${RECITERS.length} reciters: ${RECITERS.map((r) => esc(r.name)).join(', ')}. The play buttons appear only once the audio actually loads.</p>
+<h2>Sources</h2>
+<div class="dir-grid">${MEDIA_SOURCES.map((m) => `<article class="dir-card"><h3>${esc(m.name)}</h3><p>${esc(m.about)}</p><p>${extLink(m.url, m.url.replace(/^https:\/\//, ''))}</p></article>`).join('')}</div></div>`,
+}));
+
+// ---------- books ----------
+for (const b of books) {
+  const authorsHtml = b.agents.map((a) => `<a href="/author/${a.slug}/">${esc(a.name)}</a>${a.dates ? ` <span class="muted">(${esc(a.dates)})</span>` : ''}${a.role !== 'author' ? ` <span class="role">${esc(a.role)}</span>` : ''}`).join('<br>') || 'Anonymous';
+  const ls = (u) => linkStatus.results[u];
+  const actionLabel = (f) => f.kind === 'read' ? 'READ ONLINE' : `DOWNLOAD ${{ EPUB: 'EPUB', 'Kindle (KF8)': 'KINDLE', 'Plain text (UTF-8)': 'TXT' }[f.format] || f.format.toUpperCase()}`;
+  // A format is shown unless the link checker found it broken.
+  const shown = b.formats.filter((f) => !ls(f.url) || ls(f.url).ok);
+  const actions = shown.map((f) => `<a class="${f.kind === 'read' ? 'btn-gold' : 'btn-outline'}" href="${f.url}" rel="noopener external"${f.download ? ' download' : ''} data-track="${f.kind}" data-book="${b.id}">${actionLabel(f)}<small>${esc(f.format)}</small></a>`).join('');
+  const reader = b.type === 'book' ? `<a class="btn-outline" href="/read/?id=${b.source_id}" data-track="reader" data-book="${b.id}">READ IN NIMONAS READER<small>font size, night mode, bookmarks</small></a>` : '';
+  const related = books.filter((x) => x !== b && x.categories[0] === b.categories[0] && x.subjects.some((s) => b.subjects.includes(s))).slice(0, 6);
+  const sameAuthor = b.agents.length ? books.filter((x) => x !== b && x.agents.some((a) => a.slug === b.agents[0].slug)).slice(0, 6) : [];
+  const cat = CATEGORIES.find((c) => c.slug === b.categories[0]);
+  const verified = b.formats.map((f) => ls(f.url)).filter(Boolean);
+  const pathname = `/book/${b.slug}/`;
+  page(pathname, layout({
+    pathname,
+    title: `${b.title.split(':')[0]}${b.agents[0] ? ' by ' + b.agents[0].name : ''}: free ${b.formats.length ? 'EPUB, Kindle & online' : ''} | NIMONAS WORLD LIBRARY`,
+    desc: `${b.title}${b.agents[0] ? ', by ' + b.agents[0].name : ''}. ${b.subjects.slice(0, 3).join('; ')}. Public domain in the USA; available free from Project Gutenberg.`.slice(0, 300),
+    jsonld: [
+      { '@context': 'https://schema.org', '@type': 'Book', name: b.title, url: SITE + pathname, inLanguage: b.languages, author: b.agents.filter((a) => a.role === 'author').map((a) => ({ '@type': 'Person', name: a.name })), translator: b.agents.filter((a) => a.role === 'translator').map((a) => ({ '@type': 'Person', name: a.name })), about: b.subjects, isAccessibleForFree: true, sameAs: b.source.url, bookFormat: 'https://schema.org/EBook', license: b.rights.license_url },
+      crumbLD([['Home', '/'], [cat.name.en, `/category/${cat.slug}/`], [b.title.split(':')[0], null]]),
+    ],
+    body: `<div class="wrap">
+${crumbs([['Home', '/'], [cat.name.en, `/category/${cat.slug}/`], [b.title.split(':')[0], null]])}
+<article class="book-detail">
+  <div class="bd-cover">${cover(b, 'lg')}</div>
+  <div class="bd-main">
+    <h1>${esc(b.title)}</h1>
+    <p class="bd-authors">${authorsHtml}</p>
+    <div class="bd-actions">${actions}${reader}<a class="btn-ghost" href="${b.source.url}" rel="noopener external">VISIT ORIGINAL SOURCE<small>${esc(b.source.name)}</small></a><button type="button" class="btn-ghost" data-save="${b.id}" data-title="${esc(b.title)}" data-slug="${b.slug}">☆ Save to My Library</button></div>
+    <p class="muted small">${verified.length ? `Links checked ${esc(linkStatus.checked_at)}.` : 'Download links use Project Gutenberg\'s stable format URLs and have not yet been checked by our link monitor.'} No PDF is listed because Project Gutenberg does not publish one for this title.</p>
+    <dl class="meta">
+      <dt>Language</dt><dd>${b.languages.map(langName).join(', ')}</dd>
+      <dt>Subjects</dt><dd>${b.subjects.map((s) => `<a href="/search/?q=${encodeURIComponent(s.split(' -- ')[0])}">${esc(s)}</a>`).join('<br>') || '—'}</dd>
+      <dt>Categories</dt><dd>${b.categories.map((c) => { const k = CATEGORIES.find((x) => x.slug === c); return `<a href="/category/${c}/">${esc(k.name.en)}</a>`; }).join(', ')}</dd>
+      ${b.locc.length ? `<dt>LoC classification</dt><dd>${esc(b.locc.join(', '))}</dd>` : ''}
+      <dt>Type</dt><dd>${esc(b.type)}</dd>
+      <dt>Released on Project Gutenberg</dt><dd>${esc(b.issued || '—')} <span class="muted small">(digital release date, not first publication)</span></dd>
+      <dt>Source</dt><dd><a href="${b.source.url}" rel="noopener">${esc(b.source.name)} e-book #${b.source_id}</a></dd>
+      <dt>Rights</dt><dd><b>${esc(b.rights.label)}</b>. ${esc(b.rights.note)} <a href="${b.rights.license_url}" rel="noopener">Licence</a>.</dd>
+      <dt>Record</dt><dd class="muted small">From the ${esc(b.rights.verified_from)}. Catalogue built ${BUILT}.</dd>
+    </dl>
+  </div>
+</article>
+${sameAuthor.length ? `<section><h2>More by ${esc(b.agents[0].name)}</h2><div class="shelf">${sameAuthor.map(bookCard).join('')}</div></section>` : ''}
+${related.length ? `<section><h2>Similar books</h2><div class="shelf">${related.map(bookCard).join('')}</div></section>` : ''}
+</div>`,
+  }));
+}
+
+// ---------- authors ----------
+for (const a of authors.values()) {
+  const works = a.works.map((w) => books.find((b) => b.id === w.id));
+  const pathname = `/author/${a.slug}/`;
+  page(pathname, layout({
+    pathname, title: `${a.name}${a.dates ? ' (' + a.dates + ')' : ''}: free books | NIMONAS WORLD LIBRARY`,
+    desc: `Free, public-domain works by or involving ${a.name}${a.dates ? ' (' + a.dates + ')' : ''}: ${works.length} title${works.length > 1 ? 's' : ''} in the NIMONAS catalogue.`,
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'Person', name: a.name, url: SITE + pathname }],
+    body: `<div class="wrap">${crumbs([['Home', '/'], ['Authors', '/authors/'], [a.name, null]])}<h1>${esc(a.name)}</h1><p class="muted">${esc(a.dates)}</p><p>${works.length} title${works.length > 1 ? 's' : ''} in the catalogue.</p><div class="shelf grid">${works.map(bookCard).join('')}</div></div>`,
+  }));
+}
+const authorsSorted = [...authors.values()].sort((x, y) => x.sort.localeCompare(y.sort));
+page('/authors/', layout({
+  pathname: '/authors/', title: 'Authors A–Z | NIMONAS WORLD LIBRARY', desc: `${authorsSorted.length} authors, translators and editors in the NIMONAS catalogue.`,
+  body: `<div class="wrap">${crumbs([['Home', '/'], ['Authors', null]])}<h1>Authors A–Z</h1><p class="muted">${authorsSorted.length} people in the catalogue.</p><ul class="az">${authorsSorted.map((a) => `<li><a href="/author/${a.slug}/">${esc(a.sort)}</a> <span class="muted small">${esc(a.dates)} · ${a.works.length}</span></li>`).join('')}</ul></div>`,
+}));
+
+// ---------- categories ----------
+const catCard = (c, lang = 'en') => {
+  const n = c.slug === 'quran-islamic' ? quranCount : (byCat.get(c.slug) || []).length;
+  const href = c.slug === 'quran-islamic' ? `${LANGS[lang].prefix}/quran/` : `/category/${c.slug}/`;
+  return `<a class="cat-card cat-${c.slug}" href="${href}"><span class="cat-name">${esc(c.name[lang])}</span><span class="cat-count">${n ? (c.slug === 'quran-islamic' ? `${num(114, lang)} ${T[lang].surahs}` : `${num(n, lang)} ${T[lang].titles}`) : T[lang].noTitlesYet}</span></a>`;
+};
+page('/categories/', layout({
+  pathname: '/categories/', title: 'All categories | NIMONAS WORLD LIBRARY', desc: 'Browse the library by subject: 20 categories from Quran & Islamic Knowledge to Science, History and Literature.',
+  body: `<div class="wrap">${crumbs([['Home', '/'], ['Categories', null]])}<h1>Categories</h1><p class="muted">${T.en.honestCount}</p><div class="cat-grid">${CATEGORIES.map((c) => catCard(c)).join('')}</div></div>`,
+}));
+for (const c of CATEGORIES) {
+  if (c.slug === 'quran-islamic') continue;
+  const list = byCat.get(c.slug) || [];
+  const pathname = `/category/${c.slug}/`;
+  const subjects = {};
+  for (const b of list) for (const s of b.subjects) { const k = s.split(' -- ')[0]; subjects[k] = (subjects[k] || 0) + 1; }
+  const topSubjects = Object.entries(subjects).sort((a, b) => b[1] - a[1]).slice(0, 16);
+  page(pathname, layout({
+    pathname, noindex: list.length === 0,
+    title: `${c.name.en}: free books | NIMONAS WORLD LIBRARY`,
+    desc: `${list.length} free, legally accessible ${c.name.en.toLowerCase()} titles: read online or download EPUB and Kindle editions.`,
+    jsonld: [crumbLD([['Home', '/'], ['Categories', '/categories/'], [c.name.en, null]])],
+    body: `<div class="wrap">${crumbs([['Home', '/'], ['Categories', '/categories/'], [c.name.en, null]])}
+<h1>${esc(c.name.en)} <small lang="bn">${esc(c.name.bn)}</small> <small lang="ar" dir="rtl">${esc(c.name.ar)}</small></h1>
+<p class="muted">${list.length ? `${list.length} titles` : T.en.noTitlesYet}. Subcategories: ${c.subcategories.join(' · ')}</p>
+${topSubjects.length ? `<p class="chips">${topSubjects.map(([s, n]) => `<a class="chip" href="/browse/?cat=${c.slug}&q=${encodeURIComponent(s)}">${esc(s)} <b>${n}</b></a>`).join('')}</p>` : ''}
+<p><a class="btn-outline" href="/browse/?cat=${c.slug}">Filter and sort these titles →</a></p>
+<div class="shelf grid">${list.slice(0, 60).map(bookCard).join('')}</div>
+${list.length > 60 ? `<p><a href="/browse/?cat=${c.slug}">See all ${list.length} titles →</a></p>` : ''}</div>`,
+  }));
+}
+
+// ---------- collections ----------
+for (const col of COLLECTIONS) {
+  page(`/collections/${col.slug}/`, layout({
+    pathname: `/collections/${col.slug}/`, title: `${col.title} | NIMONAS WORLD LIBRARY`, desc: `${col.blurb} ${col.items.length} free titles.`,
+    body: `<div class="wrap">${crumbs([['Home', '/'], ['Collections', '/collections/'], [col.title, null]])}<h1>${esc(col.title)}</h1><p class="lead">${esc(col.blurb)}</p><p class="muted small">Editor's selection from titles verified in the catalogue. Every item is public domain in the USA via Project Gutenberg.</p><div class="shelf grid">${col.items.map(bookCard).join('')}</div></div>`,
+  }));
+}
+page('/collections/', layout({
+  pathname: '/collections/', title: 'Featured collections | NIMONAS WORLD LIBRARY', desc: 'Editorial collections of great free books.',
+  body: `<div class="wrap">${crumbs([['Home', '/'], ['Collections', null]])}<h1>Featured collections</h1><div class="col-grid">${COLLECTIONS.map((c) => `<a class="col-card" href="/collections/${c.slug}/"><h2>${esc(c.title)}</h2><p>${esc(c.blurb)}</p><span>${c.items.length} titles</span></a>`).join('')}</div></div>`,
+}));
+
+// ---------- learning journeys ----------
+const byIds = (ids) => pick(ids).map((b) => ({ label: b.title.split(':')[0], href: `/book/${b.slug}/`, kind: 'Book' }));
+const firstOf = (pred, n = 3) => books.filter(pred).slice(0, n).map((b) => ({ label: b.title.split(':')[0], href: `/book/${b.slug}/`, kind: 'Book' }));
+const qlink = (s, label) => ({ label, href: `/quran/${s}/`, kind: 'Quran' });
+const JOURNEYS = [
+  { slug: 'introduction-to-islam', title: 'Introduction to Islam', level: 'Beginner', steps: [
+    ['Begin with the Opening', [qlink(1, 'Surah Al-Fatihah (1)'), qlink(112, 'Surah Al-Ikhlas (112): the oneness of God')]],
+    ['Introduction to the Quran', [qlink(2, 'Surah Al-Baqarah (2), ayahs 1–5: guidance and the believers'), { label: 'Tafsir Library: how commentary works', href: '/islamic/tafsir/', kind: 'Guide' }]],
+    ['The five pillars in the Quran', [qlink(2, 'Al-Baqarah 2:183–185 (fasting)'), qlink(22, 'Surah Al-Hajj (22)')]],
+    ['Life of the Prophet ﷺ', [qlink(33, 'Surah Al-Ahzab (33)'), qlink(48, 'Surah Al-Fath (48)')]],
+    ['Introduction to Hadith', [{ label: 'Hadith Library: the major collections', href: '/islamic/hadith/', kind: 'Guide' }]],
+    ['Character and ethics', [qlink(31, 'Surah Luqman (31): a father\'s counsel'), qlink(49, 'Surah Al-Hujurat (49): conduct and community')]],
+  ] },
+  { slug: 'understanding-the-quran', title: 'Understanding the Quran', level: 'Intermediate', steps: [
+    ['Structure: surahs, ayahs and juz', [{ label: 'Surah and juz index', href: '/quran/', kind: 'Quran' }]],
+    ['Reading with translation and notes', [qlink(1, 'Al-Fatihah with Bengali notes (turn on "Translator\'s notes")')]],
+    ['Major themes', [qlink(36, 'Surah Ya-Sin (36)'), qlink(55, 'Surah Ar-Rahman (55)'), qlink(67, 'Surah Al-Mulk (67)')]],
+    ['Introduction to Tafsir', [{ label: 'Tafsir Library', href: '/islamic/tafsir/', kind: 'Guide' }]],
+  ] },
+  { slug: 'world-history', title: 'World History', level: 'Beginner → Advanced', steps: [
+    ['Ancient civilisations', firstOf((b) => b.shelves.includes('History - Ancient'))],
+    ['Medieval history', firstOf((b) => b.shelves.includes('History - Medieval/Middle Ages'))],
+    ['Early modern world', firstOf((b) => b.shelves.includes('History - Early Modern (c. 1450-1750)'))],
+    ['Revolutions and the modern age', byIds([1, 147, 61, 815])],
+    ['Warfare and strategy', byIds([132]).concat(firstOf((b) => b.shelves.includes('History - Warfare'), 2))],
+  ] },
+  { slug: 'science-and-mathematics', title: 'Science & Mathematics', level: 'Beginner → Advanced', steps: [
+    ['Mathematics', firstOf((b) => b.categories.includes('mathematics-statistics'))],
+    ['Physics', firstOf((b) => b.shelves.includes('Science - Physics'))],
+    ['Biology and evolution', byIds([1228]).concat(firstOf((b) => b.shelves.includes('Science - Biology'), 2))],
+    ['Engineering and technology', firstOf((b) => b.categories.includes('engineering'))],
+  ] },
+  { slug: 'philosophy-and-critical-thinking', title: 'Philosophy & Critical Thinking', level: 'Beginner → Advanced', steps: [
+    ['Introduction to philosophy', firstOf((b) => b.shelves.includes('Philosophy & Ethics'))],
+    ['Political philosophy', byIds([1232, 147, 61, 815])],
+    ['Satire and argument', byIds([1080])],
+  ] },
+].map((j) => ({ ...j, steps: j.steps.filter(([, items]) => items.length) }));
+for (const j of JOURNEYS) {
+  page(`/journeys/${j.slug}/`, layout({
+    pathname: `/journeys/${j.slug}/`, title: `${j.title}: a learning journey | NIMONAS WORLD LIBRARY`, desc: `A step-by-step ${j.level.toLowerCase()} reading path: ${j.title}.`,
+    scripts: ['journey.js'],
+    body: `<div class="wrap narrow">${crumbs([['Home', '/'], ['Learning Journeys', '/journeys/'], [j.title, null]])}<h1>${esc(j.title)}</h1><p class="muted">${esc(j.level)} · ${j.steps.length} stages · progress is saved on this device${' '}and in your account when signed in.</p>
+<ol class="journey" data-journey="${j.slug}">${j.steps.map(([title, items], i) => `<li><label class="check"><input type="checkbox" data-step="${i}"> <b>${i + 1}. ${esc(title)}</b></label><ul>${items.map((it) => `<li><span class="kind">${it.kind}</span> <a href="${it.href}">${esc(it.label)}</a></li>`).join('')}</ul></li>`).join('')}</ol></div>`,
+  }));
+}
+page('/journeys/', layout({
+  pathname: '/journeys/', title: 'Learning Journeys | NIMONAS WORLD LIBRARY', desc: 'Guided reading paths: Introduction to Islam, Understanding the Quran, World History, Science, Philosophy.',
+  body: `<div class="wrap">${crumbs([['Home', '/'], ['Learning Journeys', null]])}<h1>Learning Journeys</h1><p class="lead">Know what to read next. Each stage links to real resources in the library.</p><div class="col-grid">${JOURNEYS.map((j) => `<a class="col-card" href="/journeys/${j.slug}/"><h2>${esc(j.title)}</h2><p>${esc(j.level)}</p><span>${j.steps.length} stages</span></a>`).join('')}</div></div>`,
+}));
+
+// ---------- explorer ----------
+const explorer = CATEGORIES.filter((c) => c.slug !== 'quran-islamic' && (byCat.get(c.slug) || []).length).map((c) => {
+  const subj = {};
+  for (const b of byCat.get(c.slug)) for (const s of b.subjects) { const k = s.split(' -- ')[0]; (subj[k] ||= []).push(b.slug); }
+  return { slug: c.slug, name: c.name.en, count: byCat.get(c.slug).length, topics: Object.entries(subj).sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([name, slugs]) => ({ name, count: slugs.length, books: slugs.slice(0, 5).map((s) => { const b = books.find((x) => x.slug === s); return { s, t: b.title.split(':')[0] }; }) })) };
+});
+explorer.unshift({ slug: 'quran-islamic', name: 'Quran & Islamic Knowledge', count: 114, topics: [
+  { name: 'The Quran: 114 surahs', count: 114, link: '/quran/' }, { name: 'Tafsir', count: TAFSIR_WORKS.length, link: '/islamic/tafsir/' }, { name: 'Hadith collections', count: HADITH_COLLECTIONS.length, link: '/islamic/hadith/' }, { name: 'Recitation', count: RECITERS.length, link: '/islamic/media/' }, { name: 'Learning journey: Introduction to Islam', count: 6, link: '/journeys/introduction-to-islam/' },
+] });
+write('data/explorer.json', JSON.stringify(explorer));
+page('/explorer/', layout({
+  pathname: '/explorer/', title: 'Knowledge Explorer | NIMONAS WORLD LIBRARY', desc: 'Explore connected topics and jump straight to the books that cover them.',
+  scripts: ['explorer.js'],
+  body: `<div class="wrap">${crumbs([['Home', '/'], ['Knowledge Explorer', null]])}<h1>Knowledge Explorer</h1><p class="lead">Pick a field. See how its topics connect, then open the books behind each one. The map is built from the subject headings of real catalogue records.</p>
+<div class="explorer"><div class="ex-fields" data-fields role="tablist"></div><svg class="ex-map" data-map viewBox="0 0 800 520" role="img" aria-label="Topic map"></svg><div class="ex-detail" data-detail aria-live="polite"></div></div></div>`,
+}));
+
+// ---------- browse, search, reader, account, library, admin, about ----------
+const app = (pathname, title, body, scripts, noindex = true) => page(pathname, layout({ pathname, title: `${title} | NIMONAS WORLD LIBRARY`, desc: title, body, scripts, noindex }));
+app('/browse/', 'Browse the catalogue', `<div class="wrap">${crumbs([['Home', '/'], ['Browse', null]])}<h1>Browse the catalogue</h1>
+<div class="browse"><form class="filters" data-filters aria-label="Filters">
+<label>Keyword <input name="q" type="search"></label>
+<label>Category <select name="cat"><option value="">All</option>${CATEGORIES.filter((c) => c.slug !== 'quran-islamic').map((c) => `<option value="${c.slug}">${esc(c.name.en)}</option>`).join('')}</select></label>
+<label>Language <select name="lang"><option value="">All</option>${[...new Set(books.flatMap((b) => b.languages))].map((l) => `<option value="${l}">${langName(l)}</option>`).join('')}</select></label>
+<label>Format <select name="fmt"><option value="">Any</option><option>EPUB</option><option>Kindle (KF8)</option><option>Plain text (UTF-8)</option></select></label>
+<label>Type <select name="type"><option value="">Any</option>${[...new Set(books.map((b) => b.type))].map((t) => `<option>${t}</option>`).join('')}</select></label>
+<label>Rights <select name="rights"><option value="">Any</option><option value="public_domain">Public domain</option></select></label>
+<label>Sort <select name="sort"><option value="title">Title</option><option value="author">Author</option><option value="recent">Recently added (to Gutenberg)</option><option value="oldest">Earliest added</option></select></label>
+</form><div><p class="muted" data-count aria-live="polite"></p><div class="shelf grid" data-results></div><button class="btn-outline" data-more hidden>Show more</button></div></div></div>`, ['browse.js']);
+app('/search/', 'Search', `<div class="wrap">${crumbs([['Home', '/'], ['Search', null]])}<h1>Search</h1>
+<form class="big-search" data-search-page role="search"><input name="q" type="search" aria-label="Search" placeholder="${esc(T.en.searchPlaceholder)}"><button class="btn-gold">Search</button></form>
+<div data-search-results aria-live="polite"></div></div>`, ['search-page.js']);
+app('/read/', 'Reader', `<div class="reader" data-reader><div class="reader-top"><a href="javascript:history.back()" class="btn-ghost">←</a><span data-r-title>Loading…</span><div class="reader-ctrl"><button data-r="smaller" aria-label="Smaller text">A−</button><button data-r="bigger" aria-label="Larger text">A+</button><button data-r="theme" aria-label="Day or night">◐</button><button data-r="toc" aria-label="Contents">☰</button><button data-r="find" aria-label="Search in book">⌕</button><button data-r="mark" aria-label="Bookmark">☆</button></div></div><div class="reader-progress"><span data-r-progress></span></div><aside class="reader-toc" data-r-toc hidden></aside><form class="reader-find" data-r-find hidden><input type="search" placeholder="Search in this book"><span data-r-hits></span></form><article class="reader-body" data-r-body></article></div>`, ['reader.js']);
+app('/r/', 'Resource', `<div class="wrap">${crumbs([['Home', '/'], ['Resource', null]])}<div data-resource><p class="muted">Loading…</p></div></div>`, ['resource.js']);
+app('/account/', 'Sign in', `<div class="wrap narrow">${crumbs([['Home', '/'], ['Account', null]])}<div data-account></div></div>`, ['account.js']);
+app('/library/', 'My Library', `<div class="wrap">${crumbs([['Home', '/'], ['My Library', null]])}<h1>My Library</h1><div data-my-library></div></div>`, ['library.js']);
+app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading…</p></div>`, ['admin.js']);
+page('/about/', layout({
+  pathname: '/about/', title: 'About NIMONAS WORLD LIBRARY', desc: 'Our mission, principles and how the library works.',
+  body: `<div class="wrap narrow prose">${crumbs([['Home', '/'], ['About', null]])}<h1>About NIMONAS WORLD LIBRARY</h1>
+<p class="lead">Knowledge should not be unnecessarily difficult to find.</p>
+<h2>Principles</h2><ul>
+<li><b>Legitimate access only.</b> A download is offered only where public-domain status, an open licence or the publisher's permission allows it. Material that is free to read but not to redistribute is linked at its original source. We never bypass paywalls, DRM or access controls.</li>
+<li><b>No invented content.</b> We never invent books, links, download counts, ratings or reviews. Every count on this site is measured from the catalogue.</li>
+<li><b>Quranic integrity.</b> The Arabic text comes from the King Fahd Complex edition, is checked against an independent transcription on every build, and is never machine-generated or edited. Translations are named by translator, version and publisher, and kept separate from commentary.</li>
+<li><b>Privacy.</b> You can browse, read and download without an account. Accounts exist only to sync your bookmarks and progress.</li></ul>
+<h2>What is in the library today</h2><ul>
+<li>${books.length} catalogue records from Project Gutenberg (an extract of its catalogue: e-book numbers 1–${Math.max(...books.map((b) => b.source_id))}), ${authors.size} people, ${books.filter((b) => b.formats.length).length} with EPUB, Kindle and plain-text editions.</li>
+<li>The complete Quran: 114 surahs, 6,236 ayahs, with Bengali and English translations and streamed recitation from ${RECITERS.length} reciters.</li>
+<li>Directories of ${HADITH_COLLECTIONS.length} hadith collections and ${TAFSIR_WORKS.length} tafsir works, linked to established free editions.</li></ul>
+<p><a href="/about/sources/">Sources &amp; licences →</a></p></div>`,
+}));
+page('/about/sources/', layout({
+  pathname: '/about/sources/', title: 'Sources & licences | NIMONAS WORLD LIBRARY', desc: 'Every content source used by NIMONAS WORLD LIBRARY, with its licence and how we use it.',
+  body: `<div class="wrap prose">${crumbs([['Home', '/'], ['About', '/about/'], ['Sources & licences', null]])}<h1>Sources &amp; licences</h1>
+<table class="table"><thead><tr><th>Source</th><th>What we use</th><th>Licence / terms</th><th>How we use it</th></tr></thead><tbody>
+${OPEN_SOURCES.map((s) => `<tr><td><a href="${s.url}" rel="noopener">${esc(s.name)}</a></td><td>${esc(s.content)}</td><td>${esc(s.terms)}</td><td>${esc(s.use)}</td></tr>`).join('')}
+</tbody></table>
+<h2>Link verification</h2><p>${linkStatus.checked_at ? `Last link check: ${esc(linkStatus.checked_at)}, ${Object.keys(linkStatus.results).length} URLs tested.` : 'External links have not yet been checked from our servers. The link monitor (scripts/check-links.mjs) runs on a schedule after deployment; any broken format is removed from book pages automatically.'}</p></div>`,
+}));
+page('/about/report/', layout({
+  pathname: '/about/report/', title: 'Report an issue or suggest a resource | NIMONAS WORLD LIBRARY', desc: 'Report copyright concerns, incorrect metadata or harmful content, or suggest a free resource.',
+  scripts: ['report.js'],
+  body: `<div class="wrap narrow">${crumbs([['Home', '/'], ['About', '/about/'], ['Report', null]])}<h1>Report an issue or suggest a resource</h1>
+<form class="form" data-report><label>Type <select name="type"><option value="copyright">Copyright concern</option><option value="metadata">Incorrect metadata</option><option value="broken">Broken link</option><option value="harmful">Harmful content</option><option value="suggest">Suggest a free resource</option></select></label>
+<label>Page or resource URL <input name="url" type="url"></label><label>Details <textarea name="details" required maxlength="4000" rows="6"></textarea></label><label>Your email (optional, so we can reply) <input name="email" type="email"></label><button class="btn-gold">Send</button><p data-msg aria-live="polite"></p></form></div>`,
+}));
+page('/about/privacy/', layout({
+  pathname: '/about/privacy/', title: 'Privacy | NIMONAS WORLD LIBRARY', desc: 'How NIMONAS WORLD LIBRARY handles your data.',
+  body: `<div class="wrap narrow prose">${crumbs([['Home', '/'], ['About', '/about/'], ['Privacy', null]])}<h1>Privacy</h1><ul><li>No advertising trackers and no third-party analytics scripts.</li><li>Without an account, your bookmarks, reading progress and settings stay in your browser's local storage.</li><li>With an account we store your email, a salted password hash, and the bookmarks, lists and progress you create. Your library is private to you.</li><li>Usage statistics (downloads, reads, searches) are counted without personal identifiers.</li><li>Recitation audio streams from EveryAyah.com and book covers load from Project Gutenberg; those sites receive your IP address when you load the files. Low-bandwidth mode turns covers off.</li></ul></div>`,
+}));
+
+// ---------- home pages ----------
+const recent = [...books].sort((a, b) => (b.issued || '').localeCompare(a.issued || '')).slice(0, 12);
+const dayIndex = Math.floor(Date.now() / 86400000);
+for (const lang of ['en', 'bn', 'ar']) {
+  const t = T[lang], p = LANGS[lang].prefix;
+  page(`${p}/`, layout({
+    lang, pathname: `${p}/`, alternates: { en: '/', bn: '/bn/', ar: '/ar/' },
+    title: `${t.brand}: ${t.tagline}`,
+    desc: t.heroLead,
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'NIMONAS WORLD LIBRARY', url: SITE + '/', potentialAction: { '@type': 'SearchAction', target: `${SITE}/search/?q={query}`, 'query-input': 'required name=query' } }],
+    scripts: ['home.js'],
+    body: `
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">${t.brand}</p>
+    <h1>${t.tagline}</h1>
+    <p class="lead">${t.heroLead}</p>
+    <form class="big-search" action="/search/" role="search">
+      <label class="sr" for="bq">${t.searchPlaceholder}</label>
+      <input id="bq" name="q" type="search" placeholder="${esc(t.searchPlaceholder)}" autocomplete="off" data-suggest>
+      <button class="btn-gold">${t.search}</button>
+    </form>
+    <p class="hero-hints">${['Islamic history', 'Darwin', 'Shakespeare', 'Al-Fatihah', 'ইতিহাস', 'children', 'economics'].map((q) => `<a href="/search/?q=${encodeURIComponent(q)}">${esc(q)}</a>`).join('')}</p>
+    <ul class="stats" aria-label="${t.honestCount}">
+      <li><b>${num(books.length, lang)}</b> ${lang === 'en' ? 'catalogue records' : lang === 'bn' ? 'ক্যাটালগ রেকর্ড' : 'سجلًا في الفهرس'}</li>
+      <li><b>${num(authors.size, lang)}</b> ${lang === 'en' ? 'authors & translators' : lang === 'bn' ? 'লেখক ও অনুবাদক' : 'مؤلفًا ومترجمًا'}</li>
+      <li><b>${num(6236, lang)}</b> ${lang === 'en' ? 'Quran ayahs, with 2 translations' : lang === 'bn' ? 'কুরআনের আয়াত, ২টি অনুবাদসহ' : 'آية قرآنية مع ترجمتين'}</li>
+    </ul>
+  </div>
+</section>
+<div class="wrap">
+  <section class="daily" data-daily>
+    <article class="day-card islamic-card">
+      <h2>${t.quranOfDay}</h2>
+      <div data-ayah-of-day><p class="muted">…</p></div>
+    </article>
+    <article class="day-card">
+      <h2>${t.bookOfDay}</h2>
+      ${(() => { const b = COLLECTIONS[1].items[dayIndex % COLLECTIONS[1].items.length]; return `<a class="book-inline" href="/book/${b.slug}/" data-book-of-day>${cover(b)}<span><b>${esc(b.title.split(':')[0])}</b><br>${esc(b.agents[0]?.name || '')}</span></a>`; })()}
+    </article>
+  </section>
+  <section>
+    <div class="sec-head"><h2>${t.categories}</h2><a href="/categories/">${t.exploreAll} →</a></div>
+    <div class="cat-grid">${CATEGORIES.map((c) => catCard(c, lang)).join('')}</div>
+  </section>
+  <section>
+    <div class="sec-head"><h2>${t.collections}</h2><a href="/collections/">${t.exploreAll} →</a></div>
+    ${COLLECTIONS.slice(0, 3).map((col) => `<h3 class="shelf-title"><a href="/collections/${col.slug}/">${esc(col.title)}</a></h3><div class="shelf">${col.items.slice(0, 8).map(bookCard).join('')}</div>`).join('')}
+  </section>
+  <section>
+    <div class="sec-head"><h2>${t.navJourneys}</h2><a href="/journeys/">${t.exploreAll} →</a></div>
+    <div class="col-grid">${JOURNEYS.slice(0, 4).map((j) => `<a class="col-card" href="/journeys/${j.slug}/"><h3>${esc(j.title)}</h3><p>${esc(j.level)}</p><span>${j.steps.length} stages</span></a>`).join('')}</div>
+  </section>
+  <section>
+    <div class="sec-head"><h2>${t.recentlyAdded}</h2><a href="/browse/?sort=recent">${t.exploreAll} →</a></div>
+    <div class="shelf">${recent.map(bookCard).join('')}</div>
+  </section>
+  <p class="muted small">${t.honestCount}</p>
+</div>`,
+  }));
+}
+
+// ---------- 404, robots, sitemap, headers, manifest ----------
+write('404.html', layout({ pathname: '/404', noindex: true, title: 'Page not found | NIMONAS WORLD LIBRARY', desc: 'Not found', body: `<div class="wrap narrow"><h1>Page not found</h1><p>Try searching the library instead.</p><form class="big-search" action="/search/"><input name="q" type="search" aria-label="Search"><button class="btn-gold">Search</button></form></div>` }));
+write('robots.txt', `User-agent: *\nDisallow: /api/\nDisallow: /admin/\nDisallow: /search/\nDisallow: /account/\nDisallow: /library/\nDisallow: /read/\nSitemap: ${SITE}/sitemap.xml\n`);
+const urls = sitemap.filter((u) => !u.loc.endsWith('/404'));
+const chunk = 40000;
+const smFiles = [];
+for (let i = 0; i < urls.length; i += chunk) {
+  const name = `sitemap-${i / chunk + 1}.xml`;
+  smFiles.push(name);
+  write(name, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.slice(i, i + chunk).map((u) => `<url><loc>${u.loc}</loc><lastmod>${BUILT}</lastmod>${Object.keys(u.alternates).length > 1 ? Object.entries(u.alternates).map(([l, h]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${h}"/>`).join('') : ''}</url>`).join('\n')}\n</urlset>`);
+}
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${smFiles.map((f) => `<sitemap><loc>${SITE}/${f}</loc><lastmod>${BUILT}</lastmod></sitemap>`).join('')}</sitemapindex>`);
+write('_headers', `/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: https://www.gutenberg.org; media-src https://everyayah.com https://*.everyayah.com; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/data/*
+  Cache-Control: public, max-age=3600
+/admin/*
+  Cache-Control: no-store
+`);
+write('manifest.webmanifest', JSON.stringify({ name: 'NIMONAS WORLD LIBRARY', short_name: 'NIMONAS', start_url: '/', display: 'standalone', background_color: '#f7f3ea', theme_color: '#0f1e3a', icons: [{ src: '/assets/img/favicon.svg', sizes: 'any', type: 'image/svg+xml' }] }));
+
+// ---------- assets ----------
+cpSync(path.join(root, 'src', 'css'), path.join(out, 'assets', BUILD_ID, 'css'), { recursive: true });
+cpSync(path.join(root, 'src', 'js'), path.join(out, 'assets', BUILD_ID, 'js'), { recursive: true });
+cpSync(path.join(root, 'src', 'img'), path.join(out, 'assets', 'img'), { recursive: true });
+const fonts = [
+  ['@fontsource/inter/files', ['inter-latin-400-normal.woff2', 'inter-latin-600-normal.woff2']],
+  ['@fontsource/literata/files', ['literata-latin-400-normal.woff2', 'literata-latin-600-normal.woff2', 'literata-latin-400-italic.woff2']],
+  ['@fontsource/noto-naskh-arabic/files', ['noto-naskh-arabic-arabic-400-normal.woff2', 'noto-naskh-arabic-arabic-700-normal.woff2']],
+  ['@fontsource/noto-sans-bengali/files', ['noto-sans-bengali-bengali-400-normal.woff2', 'noto-sans-bengali-bengali-600-normal.woff2']],
+];
+mkdirSync(path.join(out, 'assets', 'fonts'), { recursive: true });
+for (const [dir, files] of fonts) for (const f of files) cpSync(path.join(root, 'node_modules', dir, f), path.join(out, 'assets', 'fonts', f));
+
+// ---------- build report ----------
+const report = {
+  built: BUILT,
+  catalogue_records: books.length,
+  distinct_titles: new Set(books.map((b) => b.title.toLowerCase())).size,
+  records_with_download_formats: books.filter((b) => b.formats.some((f) => f.download)).length,
+  download_links_total: books.reduce((n, b) => n + b.formats.filter((f) => f.download).length, 0),
+  download_links_verified: Object.values(linkStatus.results).filter((r) => r.ok).length,
+  authors: authors.size,
+  quran: { surahs: 114, ayahs: 6236, translations: 2, reciters: RECITERS.length },
+  hadith_collections_linked: HADITH_COLLECTIONS.length,
+  tafsir_works_linked: TAFSIR_WORKS.length,
+  pages: urls.length,
+};
+write('data/build-report.json', JSON.stringify(report, null, 1));
+console.log('Build complete:', JSON.stringify(report));

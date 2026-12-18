@@ -1,0 +1,101 @@
+// Client search engine: multilingual, typo-tolerant, synonym-aware.
+// Searches only real records: catalogue, surahs, directories. Never invents results.
+const norm = (s) => String(s || '').toLowerCase().normalize('NFKD')
+  .replace(/[\u0300-\u036f\u064B-\u065F\u0670\u06D6-\u06ED]/g, '').replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+  .replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+const STOP = new Set('the a an of and to in on for about book books best introduction intro with by is how what learn'.split(' '));
+// Cross-language and concept synonyms (interface-level vocabulary, not religious content).
+const SYN = {
+  economics: ['economic', 'economy', 'political economy', 'commerce', 'wealth', 'অর্থনীতি', 'اقتصاد'],
+  history: ['historical', 'civilization', 'civilisation', 'ইতিহাস', 'تاريخ'],
+  islam: ['islamic', 'muslim', 'quran', 'koran', 'ইসলাম', 'ইসলামি', 'اسلام'],
+  quran: ['koran', 'qur', 'quran', 'কুরআন', 'কোরআন', 'قران', 'surah', 'sura'],
+  psychology: ['mind', 'mental', 'মনোবিজ্ঞান', 'علم النفس'],
+  philosophy: ['ethics', 'logic', 'দর্শন', 'فلسفه'],
+  science: ['scientific', 'natural history', 'physics', 'biology', 'বিজ্ঞান', 'علوم'],
+  children: ['juvenile', 'kids', 'fairy tales', 'children s stories', 'শিশু', 'اطفال'],
+  poetry: ['poems', 'verse', 'কবিতা', 'شعر'],
+  war: ['warfare', 'military', 'battles', 'যুদ্ধ'],
+  trade: ['commerce', 'economics'],
+  arabic: ['arab', 'arabs', 'আরবি', 'عربي'],
+  evolution: ['natural selection', 'darwin'],
+  novel: ['fiction', 'novels', 'উপন্যাস'],
+  mathematics: ['math', 'maths', 'geometry', 'arithmetic', 'algebra', 'গণিত', 'رياضيات'],
+};
+const expand = (tok) => {
+  const out = new Set([tok]);
+  for (const [k, vs] of Object.entries(SYN)) {
+    const all = [k, ...vs].map(norm);
+    if (all.includes(tok)) all.forEach((v) => out.add(v));
+  }
+  return [...out];
+};
+function lev1(a, b) { // true if edit distance <= 1 (with transposition)
+  if (a === b) return true;
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0; while (i < la && i < lb && a[i] === b[i]) i++;
+  if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
+let indexPromise;
+export function loadIndex() {
+  indexPromise ||= Promise.all([
+    fetch('/data/catalog.json').then((r) => r.json()),
+    fetch('/data/surahs.json').then((r) => r.json()),
+    fetch('/data/categories.json').then((r) => r.json()),
+    fetch('/api/resources?published=1').then((r) => (r.ok ? r.json() : { items: [] })).catch(() => ({ items: [] })),
+  ]).then(([cat, surahs, cats, extra]) => {
+    const docs = [];
+    for (const b of cat) docs.push({ type: b.ty === 'book' ? 'Book' : b.ty, title: b.t, sub: b.a.map((x) => x[0]).join(', '), href: `/book/${b.s}/`, f: [[b.t, 5], [b.a.map((x) => x[0]).join(' '), 4], [b.k.join(' '), 2], [b.c.join(' ').replace(/-/g, ' '), 1]] });
+    for (const r of extra.items || []) docs.push({ type: r.type, title: r.title, sub: r.authors || '', href: `/r/?id=${encodeURIComponent(r.id)}`, f: [[r.title, 5], [r.authors || '', 4], [(r.subjects || '') + ' ' + (r.tags || ''), 2], [r.description || '', 1]] });
+    for (const s of surahs) docs.push({ type: 'Surah', title: `Surah ${s.tr} (${s.ar})`, sub: `${s.en} · ${s.v} ayahs`, href: `/quran/${s.n}/`, f: [[`${s.tr} ${s.tr.replace(/-/g, '')} ${s.ar} surah sura ${s.n}`, 6], [s.en, 3], ['quran koran কুরআন قران', 1]] });
+    for (const c of cats) docs.push({ type: 'Category', title: c.name.en, sub: `${c.name.bn} · ${c.name.ar}`, href: c.slug === 'quran-islamic' ? '/quran/' : `/category/${c.slug}/`, f: [[`${c.name.en} ${c.name.bn} ${c.name.ar}`, 4], [c.subcategories.join(' '), 2]] });
+    docs.push({ type: 'Guide', title: 'Hadith Library', sub: 'Bukhari, Muslim, Sunan, Muwatta, Riyad as-Salihin', href: '/islamic/hadith/', f: [['hadith hadis হাদিস حديث sunnah bukhari muslim tirmidhi abu dawud nasai ibn majah muwatta riyad salihin nawawi forty', 5]] });
+    docs.push({ type: 'Guide', title: 'Tafsir Library', sub: 'Ibn Kathir, al-Tabari, al-Qurtubi, al-Saʿdi, Jalalayn', href: '/islamic/tafsir/', f: [['tafsir tafseer তাফসির تفسير commentary ibn kathir tabari qurtubi saadi jalalayn', 5]] });
+    for (const d of docs) {
+      d.tokens = d.f.map(([text, w]) => [norm(text).split(' ').filter(Boolean), w]);
+      d.full = norm(d.f.map((x) => x[0]).join(' '));
+    }
+    return docs;
+  });
+  return indexPromise;
+}
+
+export async function search(q, limit = 50) {
+  const docs = await loadIndex();
+  const nq = norm(q);
+  if (!nq) return [];
+  let toks = nq.split(' ').filter((t) => !STOP.has(t));
+  if (!toks.length) toks = nq.split(' ');
+  const groups = toks.map(expand);
+  const out = [];
+  for (const d of docs) {
+    let score = 0, matched = 0;
+    const why = [];
+    for (const g of groups) {
+      let best = 0;
+      for (const [tokens, w] of d.tokens) {
+        for (const t of tokens) {
+          for (const v of g) {
+            let s = 0;
+            if (v.includes(' ')) { if (d.full.includes(v)) s = 1; }
+            else if (t === v) s = 1;
+            else if (v.length >= 3 && t.startsWith(v)) s = 0.75;
+            else if (v.length >= 5 && lev1(t, v)) s = 0.5;
+            if (s * w > best) best = s * w;
+          }
+        }
+      }
+      if (best) { matched++; score += best; }
+    }
+    if (!matched) continue;
+    if (matched < groups.length) score *= matched / groups.length / 2;
+    if (d.full.includes(nq)) score += 4;
+    if (norm(d.title).startsWith(nq)) score += 3;
+    out.push({ ...d, score });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+export { norm };

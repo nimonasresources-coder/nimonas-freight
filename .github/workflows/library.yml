@@ -1,0 +1,30 @@
+name: library
+on:
+  push:
+    paths: ['library/**', '.github/workflows/library.yml']
+  pull_request:
+    paths: ['library/**']
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: library
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: library/package-lock.json
+      - run: npm ci
+      - run: npm run build            # includes the Quran integrity gate
+      - run: printf 'ADMIN_EMAILS=admin@example.test\n' > .dev.vars
+      - run: npx wrangler d1 migrations apply nimonas-world-library --local
+      - name: API and content tests
+        run: |
+          npx wrangler pages dev dist --port 8788 --ip 127.0.0.1 --binding GUTENBERG_ORIGIN=http://127.0.0.1:8790 > wrangler.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8788/ >/dev/null && break; sleep 1; done
+          node tests/run.mjs
+        env:
+          WRANGLER_SEND_METRICS: 'false'

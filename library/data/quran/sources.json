@@ -1,0 +1,136 @@
+{
+ "upstream": "https://github.com/risan/quran-json",
+ "upstream_commit": "6523a9ad3b73bb7e8cb3a9cdf0ea774b8bab3123",
+ "files": [
+  {
+   "path": "data/audio/everyayah.json",
+   "url": "https://everyayah.com/data/recitations.js",
+   "source": "EveryAyah",
+   "license": "everyayah.com states no licence: its license, terms and readme paths all return 404 and the homepage carries no matching terms. Treated as unknown -- we link to the files rather than redistribute them.",
+   "license_status": "unknown",
+   "license_url": "https://everyayah.com/data/",
+   "sha256": "51d6b0eabf67fb0a0050c1ea839c11792413985061d6f29a37989532aac175e8",
+   "bytes": 10167,
+   "revision": "e20bba6abe2cc37f77f5aae5266f39cc55b9ca77",
+   "local_file": "everyayah.json"
+  },
+  {
+   "path": "data/tanzil/uthmani.json",
+   "url": "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2&agree=true",
+   "source": "tanzil.net",
+   "license": "Tanzil Quran Text / Copyright (C) 2007-2021 Tanzil Project / Creative Commons Attribution 3.0. Permission is granted to copy and distribute verbatim copies of this text, but CHANGING IT IS NOT ALLOWED.",
+   "license_status": "granted",
+   "license_url": "https://tanzil.net/docs/text_license",
+   "sha256": "adaebb377c60eba1bab6ef652959c7a0b4ccb4d0ca42145945c14ecdbeb4b761",
+   "bytes": 1764243,
+   "revision": "e20bba6abe2cc37f77f5aae5266f39cc55b9ca77",
+   "local_file": "tanzil-uthmani.json"
+  },
+  {
+   "path": "data/tanzil/simple-clean.json",
+   "url": "https://tanzil.net/pub/download/index.php?quranType=simple-clean&outType=txt-2&agree=true",
+   "source": "tanzil.net",
+   "license": "Tanzil Quran Text / Copyright (C) 2007-2021 Tanzil Project / Creative Commons Attribution 3.0. Permission is granted to copy and distribute verbatim copies of this text, but CHANGING IT IS NOT ALLOWED.",
+   "license_status": "granted",
+   "license_url": "https://tanzil.net/docs/text_license",
+   "sha256": "c073e908f5ca16978328652d38648e65c15c69f4ea15c5392056c226339eacfa",
+   "bytes": 1174536,
+   "revision": "0df59b5888c8c6ba5d4524fcc8206ca5cdf8e0cd",
+   "local_file": "tanzil-simple-clean.json"
+  },
+  {
+   "path": "data/tanzil/chapters.json",
+   "url": "https://tanzil.net/res/text/metadata/quran-data.xml",
+   "source": "tanzil.net",
+   "license": "Tanzil Quran Text / Copyright (C) 2007-2021 Tanzil Project / Creative Commons Attribution 3.0. Permission is granted to copy and distribute verbatim copies of this text, but CHANGING IT IS NOT ALLOWED.",
+   "license_status": "granted",
+   "license_url": "https://tanzil.net/docs/text_license",
+   "sha256": "5b18adae945fcb6f9fbb865dd7dc596f89a63607a4e6617ca9e37f7f10d3386b",
+   "bytes": 89238,
+   "revision": "e20bba6abe2cc37f77f5aae5266f39cc55b9ca77",
+   "local_file": "chapters.json"
+  },
+  {
+   "path": "data/quranenc/english_saheeh.json",
+   "url": "https://quranenc.com/downloads/sqlite/english_saheeh.zip",
+   "source": "quranenc.com/english_saheeh v1.1.2",
+   "license": "QuranEnc.com permits download and re-publication of translation contents on 7 conditions: no modification/addition/deletion; credit the publisher and QuranEnc.com; state the version number; keep the transcript information; report notes back; keep up to date with the latest version; no inappropriate advertising.",
+   "license_status": "granted",
+   "license_url": "https://quranenc.com/en/home/api",
+   "sha256": "c12b5bed64837cb744e075fdd3b79f885aee1522d92468f36c38ff565bfdc439",
+   "bytes": 1317330,
+   "revision": "e20bba6abe2cc37f77f5aae5266f39cc55b9ca77",
+   "source_metadata": {
+    "provider": "quranenc",
+    "key": "english_saheeh",
+    "language": "en",
+    "direction": "ltr",
+    "title": "English Translation - Noor International Center",
+    "version": "1.1.2",
+    "browse_url": "https://quranenc.com/en/browse/english_saheeh/",
+    "terms_url": "https://quranenc.com/en/home/api"
+   },
+   "local_file": "english_saheeh.json"
+  },
+  {
+   "path": "data/quranenc/bengali_zakaria.json",
+   "url": "https://quranenc.com/downloads/sqlite/bengali_zakaria.zip",
+   "source": "quranenc.com/bengali_zakaria v1.1.1",
+   "license": "QuranEnc.com permits download and re-publication of translation contents on 7 conditions: no modification/addition/deletion; credit the publisher and QuranEnc.com; state the version number; keep the transcript information; report notes back; keep up to date with the latest version; no inappropriate advertising.",
+   "license_status": "granted",
+   "license_url": "https://quranenc.com/en/home/api",
+   "sha256": "dc09d6ed6fbcc943d25599b55685b3d536618accfff9f0ef731895a837d10936",
+   "bytes": 13812651,
+   "revision": "a8b5918b0c6f636e61a0cb57fb3366667e45d712",
+   "source_sha256": "3fa5450da0fd89de6988763035eecc86b9bb3f38216539f2517d9f089fe5bd8e",
+   "source_bytes": 4178560,
+   "source_metadata": {
+    "provider": "quranenc",
+    "key": "bengali_zakaria",
+    "language": "bn",
+    "direction": "ltr",
+    "title": "Bengali Translation - Abu Bakr Zakaria",
+    "version": "1.1.1",
+    "browse_url": "https://quranenc.com/en/browse/bengali_zakaria/",
+    "terms_url": "https://quranenc.com/en/home/api",
+    "manual_registration": true
+   },
+   "local_file": "bengali_zakaria.json"
+  },
+  {
+   "path": "data/quranpedia/qpc-hafs.json",
+   "url": "https://api.quranpedia.net/dumps/mushafs-2.json.gz",
+   "source": "quranpedia.net dumps/mushafs-2 (qpc-hafs, QPC Hafs (KFGQPC))",
+   "license": "Qur'anpedia.net Data License (terms checked 2026-09-20; exact dump version is recorded per snapshot): 'Free to use inside apps, websites, bots, and research tools -- no attribution required ... Republishing this data -- in full or in part -- as a downloadable database or dataset requires: (1) crediting Qur'anpedia.net as the source with a link, and (2) stating this dump's version.' The same licence requires keeping a copy current via /api/v1/changes and holds the distributor responsible for outdated text; the snapshot records the dump version it was taken from. The underlying riwayah text is KFGQPC's printed mushaf per the dump's own description; the licence's own ownership clause treats the qira'at text as the ummah's shared heritage and claims only the digitisation, dabt and metadata. Fonts and per-page SVG packs are separate KFGQPC assets and are not published here.",
+   "license_status": "granted",
+   "license_url": "https://api.quranpedia.net/dumps/LICENSE.md",
+   "sha256": "0136b913aeb5a6a0389681f988215791ddd848c4347f7cf5e9d2574db7f1da49",
+   "bytes": 2051942,
+   "revision": "8528abfcb55d808562ae9675217c07890322178f",
+   "source_sha256": "af546911a592c7b8a5a35b668c0f885d7b37b52536c5032bd6fb2b42c5819f33",
+   "source_bytes": 414537,
+   "source_metadata": {
+    "provider": "quranpedia",
+    "mushaf_id": 2,
+    "name": "مصحف حفص نسخة نصية",
+    "dump_version": "2026-09-30",
+    "built_at": null,
+    "license_url": "https://api.quranpedia.net/dumps/LICENSE.md",
+    "description": "المصحف الكريم برواية حفص عن عاصم بالخط العثماني من إصدار مجمع الملك فهد لطباعة المصحف الشريف، غير موافق للمطبوع",
+    "bismillah": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ"
+   },
+   "local_file": "qpc-hafs.json"
+  }
+ ],
+ "quranenc_catalogue_entries": [
+  {
+   "key": "english_saheeh",
+   "lang": "en",
+   "direction": "ltr",
+   "version": "1.1.2",
+   "title": "English Translation - Noor International Center",
+   "description": "Issued by Noor International Center.",
+   "database_url": "https://quranenc.com/downloads/sqlite/english_saheeh.zip"
+  }
+ ]
+}
