@@ -6,6 +6,7 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { loadGutenberg, loadGutenbergText, loadWikisourceBn, CATEGORIES, langName, slugify, wsUrl } from './lib/catalog.mjs';
 import { T, LANGS, num } from '../src/js/i18n.js';
+import { WORLD_CLASSICS, WORLD_CLASSICS_REGIONS } from './lib/world-classics.mjs';
 import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES, FREE_SITES, ISLAMIC_APPS } from './lib/directories.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -190,6 +191,7 @@ ${body}
       <a href="/categories/">${t.navCategories}</a><br>
       <a href="/free-books-online/">${t.navFree}</a><br>
       <a href="/magazines/" lang="bn">পত্রপত্রিকা</a><br>
+      <a href="/world-classics/">50 World Classics</a><br>
       <a href="/journeys/">${t.navJourneys}</a><br>
       <a href="/about/">${t.navAbout}</a>
     </div>
@@ -708,6 +710,70 @@ app('/r/', 'Resource', `<div class="wrap">${crumbs([['Home', '/'], ['Resource', 
 app('/account/', 'Sign in', `<div class="wrap narrow">${crumbs([['Home', '/'], ['Account', null]])}<div data-account></div></div>`, ['account.js']);
 app('/library/', 'My Library', `<div class="wrap">${crumbs([['Home', '/'], ['My Library', null]])}<h1>My Library</h1><div data-my-library></div></div>`, ['library.js']);
 app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading…</p></div>`, ['admin.js']);
+// ---------- 50 World Classics (curated, public domain, with a Persian section) ----------
+{
+  const pgAll = new Map([...pgBooks, ...longTail].map((b) => [String(b.source_id), b]));
+  const items = WORLD_CLASSICS.map((c) => {
+    const rec = c.pg ? pgAll.get(String(c.pg)) : null;
+    const href = rec ? (featuredPg.has(rec.source_id) ? `/book/${rec.slug}/` : `/ebook/${c.pg}/`) : c.alt?.url;
+    return { ...c, rec, href, ext: !rec };
+  });
+  const missing = items.filter((c) => c.pg && !c.rec).map((c) => c.pg);
+  if (missing.length) throw new Error('World Classics: Gutenberg numbers not in the catalogue: ' + missing.join(', '));
+  const died = (d) => (/^\d+$/.test(d) ? d : esc(d));
+  const card = (c) => `<article class="wc-card" id="wc-${c.pg || 'x' + slugify(c.title, 20)}">
+  <a class="wc-cover" href="${c.href}"${c.ext ? ' rel="noopener external"' : ''} tabindex="-1" aria-hidden="true">${c.rec ? cover(c.rec) : `<div class="cover" style="--h:150"><span class="cover-t">${esc(c.title)}</span><span class="cover-a">${esc(c.author)}</span></div>`}</a>
+  <div class="wc-body">
+    <h3><a href="${c.href}"${c.ext ? ' rel="noopener external"' : ''}>${esc(c.title)}</a></h3>
+    <p class="wc-bn" lang="bn">${esc(c.bn)}</p>
+    <p class="wc-meta">${esc(c.author)} <span class="muted">· ${esc(c.nat)} · d. ${died(c.died)}</span></p>
+    <p class="wc-genre"><span class="chip">${esc(c.genre)}</span></p>
+    <p class="muted small">${c.pg ? `Project Gutenberg #${c.pg}` : esc(c.alt.name)}: ${esc(c.edition)}</p>
+    ${c.caution ? `<p class="wc-caution small">${esc(c.caution)}</p>` : ''}
+    ${c.bnNote ? `<p class="small" lang="en">${esc(c.bnNote)}</p>` : ''}
+    <p class="wc-actions"><a class="btn-gold" href="${c.href}"${c.ext ? ' rel="noopener external"' : ''}>${c.ext ? 'Find a scan ↗' : 'Read free'}</a>${c.pg ? ` <a class="btn-ghost" href="https://www.gutenberg.org/ebooks/${c.pg}" rel="noopener external">Gutenberg ↗</a>` : ''} <a class="btn-ghost" href="/search/?q=${encodeURIComponent(c.bn.split(' (')[0])}" lang="bn">বাংলায় খুঁজুন</a></p>
+  </div>
+</article>`;
+  const count = (k) => items.filter((c) => c.region === k).length;
+  page('/world-classics/', layout({
+    pathname: '/world-classics/',
+    title: '50 World Classics in the Public Domain, with Persian classics | বিশ্বসাহিত্যের ৫০ ক্লাসিক | NIMONAS LIBRARY',
+    desc: '50 famous world classics free to read: Persian (Ferdowsi, Khayyam, Rumi, Saadi, Hafez), European, Russian, American and Asian. Every author died before 1955, in old translations that are also public domain.',
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: '50 World Classics', itemListElement: items.map((c, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Book', name: c.title, author: { '@type': 'Person', name: c.author }, url: c.ext ? c.href : SITE + c.href } })) }],
+    body: `<section class="hero wc-hero"><div class="wrap">
+  <p class="eyebrow">NIMONAS LIBRARY · CURATED</p>
+  <p class="hero-bn" lang="bn">বিশ্বসাহিত্যের ৫০টি অমর ক্লাসিক</p>
+  <h1>50 World Classics, free for everyone</h1>
+  <p class="lead">From Ferdowsi's Shahnameh to Tolstoy's War and Peace: every author on this list died before 1955, and every edition we point to was translated by someone who also died long ago. Read them here, download them from Project Gutenberg, or look for a Bangla edition.</p>
+  <nav class="chips wc-nav" aria-label="Regions">${WORLD_CLASSICS_REGIONS.map((r) => `<a class="chip" href="#${r.key}"><span lang="bn">${esc(r.bn)}</span> <b>${count(r.key)}</b></a>`).join('')}<a class="chip" href="#table">Full table</a></nav>
+</div></section>
+<div class="wrap wc-main">
+  <aside class="notice wc-why"><b>Why these are free.</b> In most countries a book becomes public domain 70 years after its author's death; for a translation, the translator's death counts too. Every original author here died before 1955, and every translator we list died before 1956 (one exception is marked). A few countries protect works for longer (Mexico: 100 years), so authors who died after 1925 (Tagore, Doyle, Gibran, Iqbal) may still be protected there.</aside>
+  ${WORLD_CLASSICS_REGIONS.map((r) => `<section id="${r.key}" class="wc-region${r.key === 'persian' ? ' wc-persian' : ''}">
+    <div class="sec-head"><h2>${esc(r.en)} <span lang="bn" class="muted">${esc(r.bn)}</span></h2><span class="muted">${count(r.key)} books</span></div>
+    <p class="muted">${esc(r.blurb)}</p>
+    <div class="wc-grid">${items.filter((c) => c.region === r.key).map(card).join('')}</div>
+  </section>`).join('')}
+  <section id="table">
+    <h2>Full table <span lang="bn" class="muted">পূর্ণ তালিকা</span></h2>
+    <div class="table-wrap"><table class="wc-table">
+      <thead><tr><th>#</th><th>Book title (English)</th><th>Suggested Bangla title</th><th>Author &amp; nationality</th><th>Author died</th><th>Genre</th><th>Best public-domain English source</th></tr></thead>
+      <tbody>${items.map((c, i) => `<tr><td>${i + 1}</td><td><a href="${c.href}"${c.ext ? ' rel="noopener external"' : ''}>${esc(c.title)}</a></td><td lang="bn">${esc(c.bn)}</td><td>${esc(c.author)}, ${esc(c.nat)}</td><td>${died(c.died)}</td><td>${esc(c.genre)}</td><td>${c.pg ? `<a href="https://www.gutenberg.org/ebooks/${c.pg}" rel="noopener external">Project Gutenberg #${c.pg}</a>` : `<a href="${c.alt.url}" rel="noopener external">${esc(c.alt.name)}</a>`}<br><span class="muted small">${esc(c.edition)}</span>${c.caution ? '<br><span class="wc-caution small">See note</span>' : ''}</td></tr>`).join('')}</tbody>
+    </table></div>
+  </section>
+  <section class="prose">
+    <h2>Notes for readers and translators</h2>
+    <ul>
+      <li><b>Bangla titles</b> are suggestions for a reader's or translator's use. Many of these books already have Bangla translations; those are still under copyright unless the translator died more than 60 years ago (the term in both Bangladesh and India), so use our search to find public-domain Bangla editions on Bangla Wikisource.</li>
+      <li><b>Modern translations are not free</b>, even of ancient books. A Rumi or Hafez translation made in the 1990s belongs to its translator; only the old translations listed here are public domain.</li>
+      <li><b>The Art of War</b> and <b>The Tale of Genji</b> are not linked in their famous Giles (d. 1958) and Waley (d. 1966) translations, which are still protected in many countries. Genji is listed in Suematsu's older version.</li>
+      <li>Checked against Project Gutenberg's official catalogue, ${BUILT}.</li>
+    </ul>
+  </section>
+</div>`,
+  }));
+}
+
 // ---------- Bangla magazines, newspapers and multi-volume series (Bangla Wikisource) ----------
 const PERIODICALS = bnMeta.periodicals || [];
 const PERIODICAL_ISSUES = PERIODICALS.reduce((n, x) => n + x.issues.length, 0);
@@ -868,7 +934,7 @@ for (const lang of ['en', 'bn', 'ar']) {
   </section>
   <section class="free-band">
     <div><h2>${t.navFree}</h2><p>${lang === 'bn' ? 'আমাদের লাইব্রেরিতে নেই? একবার খুঁজলেই ১৪টি বৈধ ফ্রি বইয়ের সাইটে একই বই খুঁজে দেখুন।' : lang === 'ar' ? 'لم تجده هنا؟ ابحث مرة واحدة في ١٤ موقعًا قانونيًا للكتب المجانية.' : 'Not in our library? Search 14 legal free-book websites at once.'}</p></div>
-    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a></div>
+    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a><a class="chip" href="/world-classics/">50 World Classics</a></div>
   </section>
   <p class="muted small">${t.honestCount}</p>
 </div>`,
