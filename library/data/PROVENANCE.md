@@ -1,10 +1,26 @@
 # Data provenance
 
-## data/pg_catalog_extract.csv
-Project Gutenberg's own catalogue format (`pg_catalog.csv`, columns `Text#, Type, Issued, Title, Language, Authors, Subjects, LoCC, Bookshelves`), covering e-book numbers 1–1254 (1,233 records).
-The full, current file is published by Project Gutenberg at https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv.
-gutenberg.org could not be reached from the build environment, so this extract was taken from a copy of that file kept in a public GitHub repository; two independent copies were byte-identical. Only metadata is used; all links point to gutenberg.org.
-**To expand to the full catalogue (~75,000 records):** download the official file from the URL above into this path and rebuild. No code changes are needed.
+## data/pg_catalog_extract.csv and data/pg_popularity.json
+Rows copied verbatim from Project Gutenberg's official catalogue, https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv (downloaded 2026-12-18; 79,769 records).
+`pg_popularity.json` holds Project Gutenberg's own published figure, "downloads in the last 30 days", read from the `pgterms:downloads` field of its RDF feed, https://www.gutenberg.org/cache/epub/feeds/rdf-files.tar.bz2, on the date in the file.
+
+Selection (`scripts/import/gutenberg.py`, 6,724 records):
+* the 6,000 most-downloaded English text e-books by that 30-day figure;
+* every text whose subjects or bookshelves mention Bengal, Bangla or Tagore;
+* every record from the previous extract (e-book numbers 1–1254), so existing URLs keep working.
+
+To refresh: download both feeds and run `python3 scripts/import/gutenberg.py pg_catalog.csv rdf-files.tar.bz2 6000`, then rebuild.
+
+## data/bn_wikisource.json
+Built by `scripts/import/bn-wikisource.py` from the official Wikimedia dump of Bangla Wikisource, https://dumps.wikimedia.org/bnwikisource/20261201/ (`pages-articles.xml.bz2`). The Wikisource API was not used: it rate-limits shared addresses.
+
+* A record is a book edition listed on a Wikisource author page (namespace লেখক) and tied to a scanned edition (নির্ঘণ্ট index page): 6,088 editions, 2,060 people.
+* Kept as given: the title written on the author page, each person's role (from the section heading: অনুবাদ → translator, সম্পাদ → editor), the year, the genre heading, the scan's proofreading status (Progress: V validated, T/C proofread, otherwise scan), and the licence template on the transcribed text (e.g. PD-India, PD-old, CC-BY-SA 4.0).
+* Skipped: index pages that no author page lists (no attribution available), disambiguation pages, and scans marked as having a source-file problem (Progress L).
+* Downloads (EPUB/PDF from Wikisource's own export tool, ws-export) are offered only for the 657 transcribed texts that carry a public-domain or Creative Commons tag. All other editions are linked for reading at bn.wikisource.org only.
+* URL slugs use a simple Bengali→Latin transliteration and are for addresses only; titles and names are always shown in Bangla as written on Wikisource.
+
+To refresh: `curl -s https://dumps.wikimedia.org/bnwikisource/latest/bnwikisource-latest-pages-articles.xml.bz2 | bzcat | python3 scripts/import/bn-wikisource.py YYYYMMDD`, then rebuild.
 
 ## data/quran/
 From the quran-json dataset, https://github.com/risan/quran-json, pinned to commit `6523a9ad3b73bb7e8cb3a9cdf0ea774b8bab3123` (CC BY-SA 4.0). `sources.json` records each file's original source, licence and SHA-256; `scripts/verify-quran.mjs` checks them on every build.

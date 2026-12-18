@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // End-to-end API and content tests against a running `wrangler pages dev` server.
 // Start the server with the reader pointed at the local fixture:
 //   npx wrangler pages dev dist --port 8788 --binding GUTENBERG_ORIGIN=http://127.0.0.1:8790
@@ -122,7 +123,7 @@ ok('invalid report rejected', r.status === 400);
 await anon.post('/api/events', { event: 'download', resource: 'pg-84' });
 await anon.post('/api/events', { event: 'search', query: 'zzzz no such topic', results: 0 });
 r = await admin.get('/api/admin/stats');
-ok('stats show downloads, failed searches and static catalogue', r.status === 200 && r.body.events.download >= 1 && r.body.failed_searches.some((f) => f.query === 'zzzz no such topic') && r.body.static_records === 1233, JSON.stringify(r.body).slice(0, 300));
+ok('stats show downloads, failed searches and static catalogue', r.status === 200 && r.body.events.download >= 1 && r.body.failed_searches.some((f) => f.query === 'zzzz no such topic') && r.body.static_records === JSON.parse(readFileSync(new URL('../dist/data/build-report.json', import.meta.url), 'utf8')).catalogue_records, JSON.stringify(r.body).slice(0, 300));
 r = await admin.get('/api/admin/reports');
 ok('reports visible to staff', r.body.items.some((x) => x.details.includes('automated suite')));
 

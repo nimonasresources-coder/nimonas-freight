@@ -22,7 +22,7 @@ The DNS zone, Cloudflare account settings and the existing library project's con
 ```
                  ┌──────────────────────── Cloudflare (edge, CDN) ────────────────────────┐
  Browser ──────▶ │ Pages: static site (dist/)     Pages Functions: /api/*        D1 (SQLite) │
- (no account     │  · 2,272 pre-rendered pages    · auth & sessions             · users       │
+ (no account     │  · ~15,600 pre-rendered pages · auth & sessions             · users       │
   needed)        │  · JSON data for search,       · personal library sync       · resources   │
                  │    browse, Quran reader        · admin, rights workflow      · rights      │
                  │  · self-hosted fonts           · reports, usage tallies      · formats     │
@@ -68,7 +68,8 @@ The DNS zone, Cloudflare account settings and the existing library project's con
 
 | Source | Used for | Terms | How |
 |---|---|---|---|
-| Project Gutenberg catalogue | 1,233 book records (e-book numbers 1–1254) | Works public domain in the USA | Metadata indexed; files linked at gutenberg.org |
+| Project Gutenberg catalogue + RDF feed | 6,724 book records: the 6,000 most-downloaded English e-books (PG's published 30-day counts), Bengal/Bangla-related titles, and e-book numbers 1–1254 | Works public domain in the USA | Metadata indexed; files linked at gutenberg.org; popularity used only for ordering, shown with its source and date |
+| Bangla Wikisource (official Wikimedia dump 2026-12-01) | 6,088 Bangla book editions by 2,060 writers, translators and editors; 665 with full typed text; 209 translations into Bangla | Public-domain or freely licensed works (Wikisource policy); licence tag kept per text | Metadata indexed; read at bn.wikisource.org; EPUB/PDF via ws-export only for texts tagged PD or CC |
 | KFGQPC Hafs text via Quranpedia (dump 2026-09-30) | Displayed Arabic Quran text | Free for websites; credit when republished | Verbatim, credited |
 | Tanzil Uthmani + simple-clean | Independent cross-check; vowel-free search; juz boundaries | CC BY 3.0, verbatim only | Verbatim |
 | QuranEnc: Abu Bakr Zakaria (bn) v1.1.1, Saheeh International (en) v1.1.2 | Translations + translator notes | Republish verbatim with credit and version | Verbatim, credited with version |
@@ -100,7 +101,7 @@ Security: same-origin check on every state-changing request; `__Host-` cookie th
 
 ### Completed and tested
 - Homepage: hero, multilingual search with suggestions, 20 category cards with measured counts, featured collections, learning journeys, recently added, Ayah of the Day and Book of the Day. All three languages (`/`, `/bn/`, `/ar/` RTL).
-- 1,233 book pages (one profile per work with all its formats: READ ONLINE, DOWNLOAD EPUB, KINDLE and TXT, VISIT ORIGINAL SOURCE, READ IN NIMONAS READER), 648 author pages, category pages, 6 collections, A–Z authors.
+- 12,812 book pages: 6,724 from Project Gutenberg (READ ONLINE, DOWNLOAD EPUB, KINDLE and TXT, VISIT ORIGINAL SOURCE, READ IN NIMONAS READER) and 6,088 Bangla editions from Bangla Wikisource (READ ONLINE or VIEW SCANNED BOOK at Wikisource; DOWNLOAD EPUB/PDF only where the text carries a PD or CC tag). Author pages for everyone with 2+ records (others link to search, which keeps the site under Cloudflare Pages' 20,000-file limit); A–Z authors in English and a separate Bangla authors list; category pages with separate English and Bangla shelves; 10 collections, including Most Read on Project Gutenberg, Bangla Classics, Translated into Bangla, and Bengal & Bangla Literature in English. Browse adds a source filter and "most read first" sort; search ranks by match, then by PG downloads or Wikisource proofreading status.
 - Browse with filters (keyword, category, language, format, type, rights) and sorting.
 - Search: title, author, subject, transliteration-aware (fatiha → Al-Faatiha), typo tolerance, cross-language synonyms (Bengali and Arabic terms), honest empty state. Zero-result queries are logged for editors.
 - Quran centre: 114 surahs × 3 languages (342 static pages), 30 juz index, jump to surah:ayah, translation switcher (Bengali / English / both / Arabic only), translator notes shown separately as commentary, Arabic font size, 6 reciters (controls appear only when audio actually loads), per-ayah bookmarks, continue-reading, Quran search (vowel-insensitive Arabic, Bengali, English, and references like 2:255), full source attribution on every page.
@@ -128,7 +129,7 @@ Security: same-origin check on every state-changing request; `__Host-` cookie th
 ## 8. Known limitations (honest list)
 - **Nothing is deployed.** There are no Cloudflare credentials in this environment.
 - **External links are untested from here.** The build environment's network blocks gutenberg.org, everyayah.com, sunnah.com and quran.com. Book links use Project Gutenberg's documented URL patterns; run the link monitor after deploying. The reader proxy was tested against a local fixture, not the live site.
-- **Catalogue size:** 1,233 records (1,209 distinct titles), almost all English; no Bengali or Arabic books yet. Records come from an extract of PG's catalogue (see `data/PROVENANCE.md`).
+- **Catalogue size:** 12,812 records (English and Bangla). No Arabic books beyond the Quran yet. Most Bangla Wikisource editions (5,274) are scans whose text is not yet proofread on Wikisource; they are labelled "Scanned pages". Bangla records have no cover images (typographic covers are generated). The Wikisource EPUB/PDF export links (ws-export.wmcloud.org) could not be tested from the build environment. Site size is near Cloudflare Pages' free-plan file limit (15,714 of 20,000 files); growing further needs a paid plan or fewer static pages.
 - **No PDF downloads.** Project Gutenberg does not publish PDFs, and the site does not invent them.
 - **Project Gutenberg's robot policy** discourages automated access. The reader fetches one HTML file per book on demand and caches it. At scale, point `GUTENBERG_ORIGIN` at an official mirror or pre-load books into R2.
 - **Search** is client-side over a 300 KB index: fine for this catalogue size, not for millions of records.
@@ -136,9 +137,9 @@ Security: same-origin check on every state-changing request; `__Host-` cookie th
 - **No password reset yet** (needs an email service).
 
 ## 9. Testing results (2026-12-18, local `wrangler pages dev` with D1)
-- `npm run build`: Quran gate passed (114 surahs, 6,236 ayahs, 7 checksums, 6,236 ayahs cross-checked, 14 orthographic residuals); 2,272 indexable pages generated.
+- `npm run build`: Quran gate passed (114 surahs, 6,236 ayahs, 7 checksums, 6,236 ayahs cross-checked, 14 orthographic residuals); about 15,600 indexable pages generated (15,714 files).
 - `node tests/run.mjs`: **49 passed, 0 failed**. Covers auth and admin bootstrap, cookie flags, validation, rate limiting, CSRF refusal, sync merge rules, role enforcement, all rights and workflow rules, duplicate ISBN, audit trail, reports, anonymous events, stats, reader sanitisation, and Quran and SEO content assertions.
-- `node tests/ui.cjs` (Chromium, desktop + Pixel 7): **28 passed, 0 failed, 0 console errors** (including CSP). Covers search suggestions, concept / typo / transliteration search, browse filters, Quran translation and notes switching, bookmarks, continue reading, jump, Arabic search, reference search, reader search and TOC, explorer, My Library, sign-up sync, admin dashboard / create / list, mobile overflow and menu.
+- `node tests/ui.cjs` (Chromium, desktop + Pixel 7): **33 passed, 0 failed, 0 console errors** (including CSP). Covers search suggestions, concept / typo / transliteration search, browse filters, Quran translation and notes switching, bookmarks, continue reading, jump, Arabic search, reference search, reader search and TOC, explorer, My Library, sign-up sync, admin dashboard / create / list, mobile overflow and menu, Bangla browse filter, Bangla book page, Bangla search, the Translated into Bangla collection, and popularity ranking.
 - Bugs found and fixed during testing: duplicate module instances cancelled out toggles (menu, Save, theme); CSP blocked cover styles; desktop header wrapping; oversized sticky reader bar on mobile; sitemap dropped the Arabic homepage; admin save message lost.
 
 ## 10. Deployment instructions (not executed)

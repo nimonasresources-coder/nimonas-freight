@@ -324,3 +324,8 @@ html.dark .surah-ar { color: #8fd0c5; }
 [dir="rtl"] .ar { text-align: right; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print { .site-header, .site-footer, .reader-bar, .ayah-tools { display: none; } }
+
+/* Bangla catalogue records: typographic covers set in Bengali */
+.cover-bn .cover-t { font: 600 .95rem/1.35 'Noto Sans Bengali', var(--sans); }
+.cover-bn .cover-a { font-family: 'Noto Sans Bengali', var(--sans); letter-spacing: 0; font-size: .78rem; }
+.cover-bn.lg .cover-t { font-size: 1.3rem; }

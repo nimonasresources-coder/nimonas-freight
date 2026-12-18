@@ -48,7 +48,7 @@ export function loadIndex() {
     fetch('/api/resources?published=1').then((r) => (r.ok ? r.json() : { items: [] })).catch(() => ({ items: [] })),
   ]).then(([cat, surahs, cats, extra]) => {
     const docs = [];
-    for (const b of cat) docs.push({ type: b.ty === 'book' ? 'Book' : b.ty, title: b.t, sub: b.a.map((x) => x[0]).join(', '), href: `/book/${b.s}/`, f: [[b.t, 5], [b.a.map((x) => x[0]).join(' '), 4], [b.k.join(' '), 2], [b.c.join(' ').replace(/-/g, ' '), 1]] });
+    for (const b of cat) docs.push({ type: b.ty === 'book' ? (b.o === 'bnws' ? 'বাংলা বই' : 'Book') : b.ty, pop: b.p || 0, title: b.t, sub: b.a.map((x) => x[0]).join(', '), href: `/book/${b.s}/`, f: [[b.t, 5], [b.a.map((x) => x[0]).join(' '), 5], [b.k.join(' '), 2], [b.c.join(' ').replace(/-/g, ' '), 1]] });
     for (const r of extra.items || []) docs.push({ type: r.type, title: r.title, sub: r.authors || '', href: `/r/?id=${encodeURIComponent(r.id)}`, f: [[r.title, 5], [r.authors || '', 4], [(r.subjects || '') + ' ' + (r.tags || ''), 2], [r.description || '', 1]] });
     for (const s of surahs) docs.push({ type: 'Surah', title: `Surah ${s.tr} (${s.ar})`, sub: `${s.en} · ${s.v} ayahs`, href: `/quran/${s.n}/`, f: [[`${s.tr} ${s.tr.replace(/-/g, '')} ${s.ar} surah sura ${s.n}`, 6], [s.en, 3], ['quran koran কুরআন قران', 1]] });
     for (const c of cats) docs.push({ type: 'Category', title: c.name.en, sub: `${c.name.bn} · ${c.name.ar}`, href: c.slug === 'quran-islamic' ? '/quran/' : `/category/${c.slug}/`, f: [[`${c.name.en} ${c.name.bn} ${c.name.ar}`, 4], [c.subcategories.join(' '), 2]] });
@@ -93,7 +93,9 @@ export async function search(q, limit = 50) {
     if (!matched) continue;
     if (matched < groups.length) score *= matched / groups.length / 2;
     if (d.full.includes(nq)) score += 4;
-    if (norm(d.title).startsWith(nq)) score += 3;
+    const nt = norm(d.title);
+    if (nt === nq) score += 3;
+    if (d.pop) score += Math.log10(1 + d.pop) * 0.8; // Gutenberg 30-day downloads / Wikisource proofreading status
     out.push({ ...d, score });
   }
   return out.sort((a, b) => b.score - a.score).slice(0, limit);

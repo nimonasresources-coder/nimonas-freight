@@ -75,8 +75,63 @@ const SHELF = [
   [/Novels|Literature|Poetry|Short Stories|Plays|Romance|Adventure|Humour|Crime|Science-Fiction|Classics/, 'literature-fiction'],
 ];
 
-const LANG_NAMES = { en: 'English', la: 'Latin', fr: 'French', it: 'Italian', es: 'Spanish', de: 'German', bn: 'Bengali', ar: 'Arabic' };
-export const langName = (c) => LANG_NAMES[c] || c;
+const LANG_NAMES = { en: 'English', bn: 'Bangla (Bengali)', ar: 'Arabic', und: 'Not specified' };
+const DN = new Intl.DisplayNames(['en'], { type: 'language' });
+export const langName = (c) => { if (LANG_NAMES[c]) return LANG_NAMES[c]; try { return DN.of(c) || c; } catch { return c; } };
+
+// Bangla Wikisource editions (data/bn_wikisource.json, built by scripts/import/bn-wikisource.py).
+// Only links to bn.wikisource.org; nothing is rehosted. Downloads are offered only for transcribed
+// texts that carry a public-domain or Creative Commons licence tag on Wikisource.
+const WS = 'https://bn.wikisource.org/wiki/';
+const wsUrl = (t) => WS + encodeURIComponent(t.replace(/ /g, '_')).replace(/%3A/g, ':').replace(/%2F/g, '/');
+const ROLE_BN = { author: 'author', translator: 'translator', editor: 'editor', illustrator: 'illustrator' };
+export function loadWikisourceBn(file) {
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  return data.records.map((r, n) => {
+    const lic = r.licence || '';
+    const isPD = /^(PD|Pd)[-/]/.test(lic);
+    const isCC = /^(CC|cc)-/.test(lic);
+    const readUrl = r.work ? wsUrl(r.work) : wsUrl(r.index);
+    const formats = [{ kind: 'read', format: r.work ? 'Wikisource text' : 'Wikisource scan', url: readUrl, download: false }];
+    if (r.work && (isPD || isCC)) {
+      const ex = (f) => `https://ws-export.wmcloud.org/?format=${f}&lang=bn&page=${encodeURIComponent(r.work)}`;
+      formats.push({ kind: 'download', format: 'EPUB', url: ex('epub'), download: true }, { kind: 'download', format: 'PDF', url: ex('pdf'), download: true });
+    }
+    const rights = isPD
+      ? { status: 'public_domain', label: 'Public domain', note: `Tagged ${lic} on Bangla Wikisource. Check the copyright law of your country before redistributing.` }
+      : isCC
+        ? { status: 'cc', label: lic.replace(/-/g, ' ').replace(/^cc/i, 'CC'), note: 'Creative Commons licence stated on Bangla Wikisource. Credit Wikisource and its contributors when sharing.' }
+        : { status: 'free_to_read', label: 'Free to read on Bangla Wikisource', note: 'Bangla Wikisource accepts only public-domain or freely licensed works. The licence for this scan is recorded on its file page at Wikisource, not in our data, so we link to it for reading and do not offer a download here.' };
+    let h = 0; for (const ch of r.id) h = (h * 31 + ch.charCodeAt(0)) % 360;
+    return {
+      id: r.id,
+      origin: 'bnws',
+      source_id: r.wikidata || r.id,
+      hue: h,
+      cover: null,
+      reader: false,
+      pop: 0,
+      type: 'book',
+      title: r.title,
+      slug: `bn/${r.slug}`,
+      agents: r.agents.map((a) => ({ name: a.name, sort: a.name, dates: '', role: ROLE_BN[a.role] || 'author', slug: a.slug })),
+      languages: r.languages,
+      subjects: r.genre && r.genre !== 'অন্যান্য' ? [r.genre] : [],
+      shelves: [],
+      locc: [],
+      categories: r.categories,
+      issued: null,
+      year: r.year,
+      status: r.status, // validated | proofread | scan (Wikisource proofreading status)
+      wikidata: r.wikidata,
+      index: r.index,
+      work: r.work,
+      source: { name: 'Bangla Wikisource', url: readUrl, institution: 'Wikimedia Foundation / Wikisource contributors', index_url: wsUrl(r.index) },
+      rights: { ...rights, license_url: 'https://bn.wikisource.org/wiki/উইকিসংকলন:কপিরাইট_নীতি', attribution: 'Bangla Wikisource contributors', verified_from: `Bangla Wikisource dump ${data.dump_date}` },
+      formats,
+    };
+  });
+}
 
 // "Marx, Karl, 1818-1883" -> { name: "Karl Marx", sort: "Marx, Karl", dates: "1818-1883" }
 export function parseAgent(raw) {
@@ -98,7 +153,7 @@ export function parseAgent(raw) {
   return { name, sort, dates, role, slug: slugify(name + (dates ? '-' + dates.replace(/[^0-9]/g, '').slice(0, 4) : '')) };
 }
 
-export function loadGutenberg(file) {
+export function loadGutenberg(file, popularity = { counts: {} }) {
   const rows = parseCSV(readFileSync(file, 'utf8'));
   return rows.map((r) => {
     const id = Number(r['Text#']);
@@ -134,7 +189,13 @@ export function loadGutenberg(file) {
       : [];
     return {
       id: `pg-${id}`,
+      origin: 'pg',
       source_id: id,
+      hue: (id * 47) % 360,
+      cover: isText ? `https://www.gutenberg.org/cache/epub/${id}/pg${id}.cover.medium.jpg` : null,
+      reader: isText,
+      // Project Gutenberg's own published figure: downloads in the last 30 days (data/pg_popularity.json).
+      pop: popularity.counts[String(id)] || 0,
       type: { Text: 'book', Dataset: 'dataset', StillImage: 'image', MovingImage: 'video', Collection: 'collection', Sound: 'audiobook' }[r.Type] || 'book',
       title,
       slug: `${id}-${slugify(title)}`,

@@ -15,7 +15,7 @@ async function run(query) {
   }
   const groups = {};
   for (const r of res) (groups[r.type] ||= []).push(r);
-  out.innerHTML = `<p class="muted">${res.length} result${res.length > 1 ? 's' : ''}</p>` + Object.entries(groups).map(([type, items]) => `<h2>${esc(type)}${items.length > 1 ? 's' : ''} <small class="muted">${items.length}</small></h2>${items.map((r) => `<div class="result"><h3><a href="${r.href}">${esc(r.title)}</a></h3><p class="muted">${esc(r.sub)}</p></div>`).join('')}`).join('');
+  out.innerHTML = `<p class="muted">${res.length} result${res.length > 1 ? 's' : ''}</p>` + Object.entries(groups).map(([type, items]) => `<h2${/[\u0980-\u09FF]/.test(type) ? ' lang="bn"' : ''}>${esc(type)}${items.length > 1 && /^[A-Za-z]/.test(type) ? 's' : ''} <small class="muted">${items.length}</small></h2>${items.map((r) => { const L = /[\u0980-\u09FF]/.test(r.title + r.sub) ? ' lang="bn"' : ''; return `<div class="result"><h3><a href="${r.href}"${L}>${esc(r.title)}</a></h3><p class="muted"${L}>${esc(r.sub)}</p></div>`; }).join('')}`).join('');
 }
 form.addEventListener('submit', (e) => { e.preventDefault(); const v = form.elements.q.value; history.replaceState(null, '', '?q=' + encodeURIComponent(v)); run(v); });
 run(q);

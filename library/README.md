@@ -31,7 +31,8 @@ npm run test:ui                    # browser, desktop + mobile (28 checks)
 | `scripts/build.mjs` | Static site generator |
 | `scripts/verify-quran.mjs` | Quran integrity gate (checksums, counts, cross-check) |
 | `scripts/check-links.mjs` | External link monitor |
-| `scripts/lib/` | Catalogue normaliser, Islamic directories |
+| `scripts/lib/` | Catalogue normaliser (Gutenberg + Bangla Wikisource), Islamic directories |
+| `scripts/import/` | Re-runnable importers: `gutenberg.py` (official PG catalogue + download counts), `bn-wikisource.py` (official Bangla Wikisource dump). See `data/PROVENANCE.md`. |
 | `src/` | CSS, browser modules, images |
 | `functions/api/[[path]].js` | API |
 | `migrations/` | D1 schema |

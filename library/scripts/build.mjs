@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { loadGutenberg, CATEGORIES, langName, slugify } from './lib/catalog.mjs';
+import { loadGutenberg, loadWikisourceBn, CATEGORIES, langName, slugify } from './lib/catalog.mjs';
 import { T, LANGS, num } from '../src/js/i18n.js';
 import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES } from './lib/directories.mjs';
 
@@ -25,7 +25,18 @@ const page = (p, html) => write(p.endsWith('/') ? p + 'index.html' : p, html);
 const sitemap = [];
 
 // ---------- data ----------
-const books = loadGutenberg(path.join(root, 'data', 'pg_catalog_extract.csv'));
+const popularity = JSON.parse(readFileSync(path.join(root, 'data', 'pg_popularity.json'), 'utf8'));
+const pgBooks = loadGutenberg(path.join(root, 'data', 'pg_catalog_extract.csv'), popularity);
+const bnBooks = loadWikisourceBn(path.join(root, 'data', 'bn_wikisource.json'));
+const bnMeta = JSON.parse(readFileSync(path.join(root, 'data', 'bn_wikisource.json'), 'utf8'));
+const books = [...pgBooks, ...bnBooks];
+const STATUS_BN = { validated: 'Validated text (proofread twice)', proofread: 'Proofread text', scan: 'Scanned pages (text not yet proofread)' };
+// Ranking used for shelves: Project Gutenberg's published 30-day downloads; Bangla editions by Wikisource proofreading status.
+const rank = (b) => b.origin === 'pg' ? b.pop : ({ validated: 3, proofread: 2, scan: 1 }[b.status] || 0);
+const byRank = (a, b) => rank(b) - rank(a);
+const pgById = new Map(pgBooks.map((b) => [b.source_id, b]));
+const bySlug = new Map(books.map((b) => [b.slug, b]));
+const byId = new Map(books.map((b) => [b.id, b]));
 const linkStatusFile = path.join(root, 'data', 'link-status.json');
 const linkStatus = existsSync(linkStatusFile) ? JSON.parse(readFileSync(linkStatusFile, 'utf8')) : { checked_at: null, results: {} };
 const Q = (f) => JSON.parse(readFileSync(path.join(root, 'data', 'quran', f), 'utf8'));
@@ -76,8 +87,14 @@ for (const b of books) for (const a of b.agents) {
   if (!authors.has(a.slug)) authors.set(a.slug, { ...a, works: [] });
   authors.get(a.slug).works.push({ id: b.id, role: a.role });
 }
+// People with 2+ records get their own page; the rest link to a search for their name (keeps the site under the host's file limit).
+const authorHref = (a) => (authors.get(a.slug)?.works.length || 0) >= 2 ? `/author/${a.slug}/` : `/search/?q=${encodeURIComponent(a.name)}`;
 const byCat = new Map(CATEGORIES.map((c) => [c.slug, []]));
 for (const b of books) for (const c of b.categories) byCat.get(c)?.push(b);
+for (const list of byCat.values()) list.sort(byRank);
+const bySubject = new Map();
+for (const b of books) for (const s of b.subjects) { if (!bySubject.has(s)) bySubject.set(s, []); bySubject.get(s).push(b); }
+for (const list of bySubject.values()) list.sort(byRank);
 
 const quranCount = 114;
 byCat.get('quran-islamic').quran = true;
@@ -185,19 +202,33 @@ ${scripts.map((s) => `<script type="module" src="${asset('js/' + s)}"></script>`
 
 const cover = (b, size = '') => {
   const a = b.agents.find((x) => x.role === 'author') || b.agents[0];
-  const hue = (b.source_id * 47) % 360;
-  return `<div class="cover ${size}" style="--h:${hue}" aria-hidden="true"><img alt="" loading="lazy" decoding="async" data-cover src="https://www.gutenberg.org/cache/epub/${b.source_id}/pg${b.source_id}.cover.medium.jpg"><span class="cover-t">${esc(b.title.split(':')[0].slice(0, 60))}</span><span class="cover-a">${esc(a ? a.name : '')}</span></div>`;
+  const bn = b.languages.includes('bn') ? ' lang="bn"' : '';
+  return `<div class="cover ${size}${bn ? ' cover-bn' : ''}" style="--h:${b.hue}" aria-hidden="true">${b.cover ? `<img alt="" loading="lazy" decoding="async" data-cover src="${b.cover}">` : ''}<span class="cover-t"${bn}>${esc(b.title.split(':')[0].slice(0, 60))}</span><span class="cover-a"${bn}>${esc(a ? a.name : '')}</span></div>`;
 };
 const bookCard = (b) => {
   const a = b.agents.filter((x) => x.role === 'author').map((x) => x.name).join(', ') || 'Anonymous';
-  return `<a class="book-card" href="/book/${b.slug}/">${cover(b)}<span class="bc-title">${esc(b.title.split(':')[0])}</span><span class="bc-author">${esc(a)}</span></a>`;
+  const bn = b.languages.includes('bn') ? ' lang="bn"' : '';
+  return `<a class="book-card" href="/book/${b.slug}/">${cover(b)}<span class="bc-title"${bn}>${esc(b.title.split(':')[0])}</span><span class="bc-author"${bn}>${esc(a)}</span></a>`;
 };
 const crumbs = (items) => `<nav class="crumbs" aria-label="Breadcrumb"><ol>${items.map(([n, h], i) => `<li>${h && i < items.length - 1 ? `<a href="${h}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`}</li>`).join('')}</ol></nav>`;
 const crumbLD = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([n, h], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: h ? SITE + h : undefined })) });
 
 // ---------- editorial collections (only titles present in the catalogue) ----------
-const pick = (ids) => ids.map((i) => books.find((b) => b.source_id === i)).filter(Boolean);
+const pick = (ids) => ids.map((i) => pgById.get(i)).filter(Boolean);
+const top = (list, n) => [...list].sort(byRank).slice(0, n);
+const BENGAL_RX = /Bengal|Bangla|Tagore/i;
+const bnText = bnBooks.filter((b) => b.work && b.status !== 'scan');
+// Writers with more editions on Bangla Wikisource first (a measured count, not an opinion).
+const bnEditions = new Map();
+for (const b of bnBooks) for (const a of b.agents) if (a.role === 'author') bnEditions.set(a.slug, (bnEditions.get(a.slug) || 0) + 1);
+// At most `per` titles per lead author, keeping the given order.
+const diverse = (list, per, n) => { const c = new Map(); return list.filter((b) => { const k = b.agents[0]?.slug || ''; c.set(k, (c.get(k) || 0) + 1); return c.get(k) <= per; }).slice(0, n); };
+const bnAuthorSize = (b) => Math.max(0, ...b.agents.filter((a) => a.role === 'author').map((a) => bnEditions.get(a.slug) || 0));
 const COLLECTIONS = [
+  { slug: 'most-read-on-project-gutenberg', title: 'Most Read on Project Gutenberg', blurb: `The most downloaded English e-books on Project Gutenberg in the last 30 days (figures published by Project Gutenberg, ${popularity.fetched}).`, note: 'Ranked by Project Gutenberg\'s own published download counts. Every item is public domain in the USA.', items: top(pgBooks.filter((b) => b.languages.includes('en')), 60) },
+  { slug: 'bangla-classics', title: 'Bangla Classics: Proofread Texts', title_bn: 'বাংলা ক্লাসিক: প্রুফ-সংশোধিত পাঠ', blurb: 'Public-domain Bangla books typed up and proofread by Bangla Wikisource volunteers from scans of the original printed editions.', note: 'Only public-domain editions whose full text is proofread or validated on Bangla Wikisource; writers with the most editions on Wikisource first, up to six titles per writer.', items: diverse(bnText.filter((b) => b.rights.status === 'public_domain').sort((a, b) => bnAuthorSize(b) - bnAuthorSize(a) || rank(b) - rank(a) || (a.year || '9999').localeCompare(b.year || '9999')), 6, 150) },
+  { slug: 'translated-into-bangla', title: 'Translated into Bangla', title_bn: 'বাংলায় অনূদিত', blurb: 'Translations into Bangla listed on Bangla Wikisource, each credited to its translator.', note: 'Editions in which Wikisource records a translator.', items: bnBooks.filter((b) => b.agents.some((a) => a.role === 'translator')).sort(byRank) },
+  { slug: 'bengal-and-bangla-literature-in-english', title: 'Bengal & Bangla Literature in English', blurb: 'Tagore and other Bangla writers in English translation, and books about Bengal, from Project Gutenberg.', note: 'Project Gutenberg records whose subjects or bookshelves mention Bengal, Bangla or Tagore.', items: pgBooks.filter((b) => BENGAL_RX.test(b.subjects.join(' ') + ' ' + b.shelves.join(' ') + ' ' + b.agents.map((a) => a.name).join(' '))).sort(byRank) },
   { slug: 'books-that-changed-history', title: 'Books That Changed History', blurb: 'Works that reshaped politics, science and how people think.', items: pick([1, 1228, 61, 147, 1232, 132, 815, 1080, 30]) },
   { slug: 'greatest-works-of-literature', title: 'The Greatest Works of Literature', blurb: 'Novels, plays and poems read across generations and languages.', items: pick([100, 996, 1184, 135, 98, 768, 219, 33, 74, 76, 345, 84, 246]) },
   { slug: 'best-books-for-children', title: 'Best Books for Children', blurb: 'Stories that have delighted young readers for over a century.', items: pick([11, 16, 55, 120, 236, 57, 128, 46]) },
@@ -209,8 +240,9 @@ const COLLECTIONS = [
 // ---------- client data ----------
 const compact = books.map((b) => ({
   i: b.id, s: b.slug, t: b.title, a: b.agents.map((x) => [x.name, x.role === 'author' ? 0 : 1]),
-  l: b.languages, c: b.categories, k: b.subjects.slice(0, 6), y: b.issued ? b.issued.slice(0, 4) : '',
-  f: b.formats.filter((f) => f.download).map((f) => f.format), r: b.formats.some((f) => f.kind === 'read') ? 1 : 0, ty: b.type,
+  l: b.languages, c: b.categories, k: b.subjects.slice(0, 4), y: b.issued ? b.issued.slice(0, 4) : '',
+  f: b.formats.filter((f) => f.download).map((f) => f.format), ty: b.type,
+  o: b.origin, p: rank(b), h: b.hue, cv: b.cover ? b.source_id : 0, rt: b.rights.status,
 }));
 write('data/catalog.json', JSON.stringify(compact));
 write('data/categories.json', JSON.stringify(CATEGORIES.map((c) => ({ ...c, count: (byCat.get(c.slug) || []).length }))));
@@ -414,50 +446,73 @@ page('/islamic/media/', layout({
 }));
 
 // ---------- books ----------
+const ROLE_LABEL = { author: '', translator: 'translator', editor: 'editor', illustrator: 'illustrator', contributor: 'contributor' };
 for (const b of books) {
-  const authorsHtml = b.agents.map((a) => `<a href="/author/${a.slug}/">${esc(a.name)}</a>${a.dates ? ` <span class="muted">(${esc(a.dates)})</span>` : ''}${a.role !== 'author' ? ` <span class="role">${esc(a.role)}</span>` : ''}`).join('<br>') || 'Anonymous';
+  const isBn = b.origin === 'bnws';
+  const L = b.languages.includes('bn') ? ' lang="bn"' : '';
+  const authorsHtml = b.agents.map((a) => `<a href="${authorHref(a)}"${L}>${esc(a.name)}</a>${a.dates ? ` <span class="muted">(${esc(a.dates)})</span>` : ''}${a.role !== 'author' ? ` <span class="role">${esc(ROLE_LABEL[a.role] ?? a.role)}</span>` : ''}`).join('<br>') || 'Anonymous';
   const ls = (u) => linkStatus.results[u];
-  const actionLabel = (f) => f.kind === 'read' ? 'READ ONLINE' : `DOWNLOAD ${{ EPUB: 'EPUB', 'Kindle (KF8)': 'KINDLE', 'Plain text (UTF-8)': 'TXT' }[f.format] || f.format.toUpperCase()}`;
+  const actionLabel = (f) => f.kind === 'read' ? (isBn ? (b.work ? 'READ ONLINE' : 'VIEW SCANNED BOOK') : 'READ ONLINE') : `DOWNLOAD ${{ EPUB: 'EPUB', PDF: 'PDF', 'Kindle (KF8)': 'KINDLE', 'Plain text (UTF-8)': 'TXT' }[f.format] || f.format.toUpperCase()}`;
   // A format is shown unless the link checker found it broken.
   const shown = b.formats.filter((f) => !ls(f.url) || ls(f.url).ok);
-  const actions = shown.map((f) => `<a class="${f.kind === 'read' ? 'btn-gold' : 'btn-outline'}" href="${f.url}" rel="noopener external"${f.download ? ' download' : ''} data-track="${f.kind}" data-book="${b.id}">${actionLabel(f)}<small>${esc(f.format)}</small></a>`).join('');
-  const reader = b.type === 'book' ? `<a class="btn-outline" href="/read/?id=${b.source_id}" data-track="reader" data-book="${b.id}">READ IN NIMONAS READER<small>font size, night mode, bookmarks</small></a>` : '';
-  const related = books.filter((x) => x !== b && x.categories[0] === b.categories[0] && x.subjects.some((s) => b.subjects.includes(s))).slice(0, 6);
-  const sameAuthor = b.agents.length ? books.filter((x) => x !== b && x.agents.some((a) => a.slug === b.agents[0].slug)).slice(0, 6) : [];
+  const actions = shown.map((f) => `<a class="${f.kind === 'read' ? 'btn-gold' : 'btn-outline'}" href="${f.url}" rel="noopener external"${f.download && !isBn ? ' download' : ''} data-track="${f.kind}" data-book="${b.id}">${actionLabel(f)}<small>${esc(f.format)}</small></a>`).join('');
+  const reader = b.reader ? `<a class="btn-outline" href="/read/?id=${b.source_id}" data-track="reader" data-book="${b.id}">READ IN NIMONAS READER<small>font size, night mode, bookmarks</small></a>` : '';
+  const relSet = new Set();
+  for (const s of b.subjects) for (const x of bySubject.get(s) || []) { if (x !== b && x.categories[0] === b.categories[0]) relSet.add(x); if (relSet.size >= 6) break; }
+  const related = [...relSet].slice(0, 6);
+  const first = b.agents[0] && authors.get(b.agents[0].slug);
+  const sameAuthor = first ? first.works.map((w) => byId.get(w.id)).filter((x) => x && x !== b).sort(byRank).slice(0, 6) : [];
   const cat = CATEGORIES.find((c) => c.slug === b.categories[0]);
   const verified = b.formats.map((f) => ls(f.url)).filter(Boolean);
   const pathname = `/book/${b.slug}/`;
-  page(pathname, layout({
-    pathname,
-    title: `${b.title.split(':')[0]}${b.agents[0] ? ' by ' + b.agents[0].name : ''}: free ${b.formats.length ? 'EPUB, Kindle & online' : ''} | NIMONAS WORLD LIBRARY`,
-    desc: `${b.title}${b.agents[0] ? ', by ' + b.agents[0].name : ''}. ${b.subjects.slice(0, 3).join('; ')}. Public domain in the USA; available free from Project Gutenberg.`.slice(0, 300),
-    jsonld: [
-      { '@context': 'https://schema.org', '@type': 'Book', name: b.title, url: SITE + pathname, inLanguage: b.languages, author: b.agents.filter((a) => a.role === 'author').map((a) => ({ '@type': 'Person', name: a.name })), translator: b.agents.filter((a) => a.role === 'translator').map((a) => ({ '@type': 'Person', name: a.name })), about: b.subjects, isAccessibleForFree: true, sameAs: b.source.url, bookFormat: 'https://schema.org/EBook', license: b.rights.license_url },
-      crumbLD([['Home', '/'], [cat.name.en, `/category/${cat.slug}/`], [b.title.split(':')[0], null]]),
-    ],
-    body: `<div class="wrap">
-${crumbs([['Home', '/'], [cat.name.en, `/category/${cat.slug}/`], [b.title.split(':')[0], null]])}
-<article class="book-detail">
-  <div class="bd-cover">${cover(b, 'lg')}</div>
-  <div class="bd-main">
-    <h1>${esc(b.title)}</h1>
-    <p class="bd-authors">${authorsHtml}</p>
-    <div class="bd-actions">${actions}${reader}<a class="btn-ghost" href="${b.source.url}" rel="noopener external">VISIT ORIGINAL SOURCE<small>${esc(b.source.name)}</small></a><button type="button" class="btn-ghost" data-save="${b.id}" data-title="${esc(b.title)}" data-slug="${b.slug}">☆ Save to My Library</button></div>
-    <p class="muted small">${verified.length ? `Links checked ${esc(linkStatus.checked_at)}.` : 'Download links use Project Gutenberg\'s stable format URLs and have not yet been checked by our link monitor.'} No PDF is listed because Project Gutenberg does not publish one for this title.</p>
-    <dl class="meta">
+  const short = b.title.split(':')[0];
+  const by = b.agents[0] ? (isBn ? ' – ' : ' by ') + b.agents[0].name : '';
+  const metaRows = isBn ? `
+      <dt>Language</dt><dd>${b.languages.map(langName).join(', ')}</dd>
+      ${b.subjects.length ? `<dt>Genre (Wikisource)</dt><dd lang="bn">${esc(b.subjects[0])}</dd>` : ''}
+      <dt>Categories</dt><dd>${b.categories.map((c) => { const k = CATEGORIES.find((x) => x.slug === c); return `<a href="/category/${c}/">${esc(k.name.en)}</a> <span lang="bn">(${esc(k.name.bn)})</span>`; }).join(', ')}</dd>
+      ${b.year ? `<dt>Edition year</dt><dd>${esc(b.year)} <span class="muted small">(year of the scanned printed edition, as recorded on Wikisource)</span></dd>` : ''}
+      <dt>Text status</dt><dd>${esc(STATUS_BN[b.status] || b.status)}</dd>
+      <dt>Source</dt><dd><a href="${b.source.url}" rel="noopener">Bangla Wikisource</a> · <a href="${b.source.index_url}" rel="noopener">scan index</a>${b.wikidata ? ` · <a href="https://www.wikidata.org/wiki/${b.wikidata}" rel="noopener">Wikidata ${b.wikidata}</a>` : ''}</dd>
+      <dt>Rights</dt><dd><b>${esc(b.rights.label)}</b>. ${esc(b.rights.note)}</dd>
+      <dt>Record</dt><dd class="muted small">From the ${esc(b.rights.verified_from)}. Catalogue built ${BUILT}.</dd>` : `
       <dt>Language</dt><dd>${b.languages.map(langName).join(', ')}</dd>
       <dt>Subjects</dt><dd>${b.subjects.map((s) => `<a href="/search/?q=${encodeURIComponent(s.split(' -- ')[0])}">${esc(s)}</a>`).join('<br>') || '—'}</dd>
       <dt>Categories</dt><dd>${b.categories.map((c) => { const k = CATEGORIES.find((x) => x.slug === c); return `<a href="/category/${c}/">${esc(k.name.en)}</a>`; }).join(', ')}</dd>
       ${b.locc.length ? `<dt>LoC classification</dt><dd>${esc(b.locc.join(', '))}</dd>` : ''}
       <dt>Type</dt><dd>${esc(b.type)}</dd>
       <dt>Released on Project Gutenberg</dt><dd>${esc(b.issued || '—')} <span class="muted small">(digital release date, not first publication)</span></dd>
+      ${b.pop ? `<dt>Downloads</dt><dd>${b.pop.toLocaleString('en')} <span class="muted small">in the last 30 days on gutenberg.org, as published by Project Gutenberg on ${esc(popularity.fetched)}</span></dd>` : ''}
       <dt>Source</dt><dd><a href="${b.source.url}" rel="noopener">${esc(b.source.name)} e-book #${b.source_id}</a></dd>
       <dt>Rights</dt><dd><b>${esc(b.rights.label)}</b>. ${esc(b.rights.note)} <a href="${b.rights.license_url}" rel="noopener">Licence</a>.</dd>
-      <dt>Record</dt><dd class="muted small">From the ${esc(b.rights.verified_from)}. Catalogue built ${BUILT}.</dd>
+      <dt>Record</dt><dd class="muted small">From the ${esc(b.rights.verified_from)}. Catalogue built ${BUILT}.</dd>`;
+  const note = isBn
+    ? (b.formats.some((f) => f.download) ? 'EPUB and PDF files are generated on demand by Wikisource\'s own export tool (ws-export).' : 'This edition is read on Bangla Wikisource. No download is offered here because the licence is recorded on the scan\'s file page, not in our data.')
+    : `${verified.length ? `Links checked ${esc(linkStatus.checked_at)}.` : 'Download links use Project Gutenberg\'s stable format URLs and have not yet been checked by our link monitor.'} No PDF is listed because Project Gutenberg does not publish one for this title.`;
+  page(pathname, layout({
+    pathname,
+    title: isBn ? `${short}${by} | বাংলা বই | NIMONAS WORLD LIBRARY` : `${short}${by}: free ${b.formats.length ? 'EPUB, Kindle & online' : ''} | NIMONAS WORLD LIBRARY`,
+    desc: (isBn
+      ? `${b.title}${b.agents[0] ? ', ' + b.agents.map((a) => a.name).join(', ') : ''}${b.year ? ` (${b.year})` : ''}. বাংলা বই, বিনামূল্যে পড়ুন: Bangla book, free to read via Bangla Wikisource.`
+      : `${b.title}${b.agents[0] ? ', by ' + b.agents[0].name : ''}. ${b.subjects.slice(0, 3).join('; ')}. Public domain in the USA; available free from Project Gutenberg.`).slice(0, 300),
+    jsonld: [
+      { '@context': 'https://schema.org', '@type': 'Book', name: b.title, url: SITE + pathname, inLanguage: b.languages, author: b.agents.filter((a) => a.role === 'author').map((a) => ({ '@type': 'Person', name: a.name })), translator: b.agents.filter((a) => a.role === 'translator').map((a) => ({ '@type': 'Person', name: a.name })), about: b.subjects, isAccessibleForFree: true, sameAs: b.source.url, bookFormat: 'https://schema.org/EBook', ...(b.year ? { datePublished: b.year } : {}), license: b.rights.license_url },
+      crumbLD([['Home', '/'], [cat.name.en, `/category/${cat.slug}/`], [short, null]]),
+    ],
+    body: `<div class="wrap">
+${crumbs([['Home', '/'], [cat.name.en, `/category/${cat.slug}/`], [short, null]])}
+<article class="book-detail">
+  <div class="bd-cover">${cover(b, 'lg')}</div>
+  <div class="bd-main">
+    <h1${L}>${esc(b.title)}</h1>
+    <p class="bd-authors">${authorsHtml}</p>
+    <div class="bd-actions">${actions}${reader}<a class="btn-ghost" href="${b.source.url}" rel="noopener external">VISIT ORIGINAL SOURCE<small>${esc(b.source.name)}</small></a><button type="button" class="btn-ghost" data-save="${b.id}" data-title="${esc(b.title)}" data-slug="${b.slug}">☆ Save to My Library</button></div>
+    <p class="muted small">${note}</p>
+    <dl class="meta">${metaRows}
     </dl>
   </div>
 </article>
-${sameAuthor.length ? `<section><h2>More by ${esc(b.agents[0].name)}</h2><div class="shelf">${sameAuthor.map(bookCard).join('')}</div></section>` : ''}
+${sameAuthor.length ? `<section><h2>More by <span${L}>${esc(b.agents[0].name)}</span></h2><div class="shelf">${sameAuthor.map(bookCard).join('')}</div></section>` : ''}
 ${related.length ? `<section><h2>Similar books</h2><div class="shelf">${related.map(bookCard).join('')}</div></section>` : ''}
 </div>`,
   }));
@@ -465,19 +520,30 @@ ${related.length ? `<section><h2>Similar books</h2><div class="shelf">${related.
 
 // ---------- authors ----------
 for (const a of authors.values()) {
-  const works = a.works.map((w) => books.find((b) => b.id === w.id));
+  if (a.works.length < 2) continue;
+  const works = a.works.map((w) => byId.get(w.id)).sort(byRank);
   const pathname = `/author/${a.slug}/`;
+  const isBn = a.slug.startsWith('bn-');
+  const L = isBn ? ' lang="bn"' : '';
+  const roles = [...new Set(a.works.map((w) => w.role))];
   page(pathname, layout({
-    pathname, title: `${a.name}${a.dates ? ' (' + a.dates + ')' : ''}: free books | NIMONAS WORLD LIBRARY`,
-    desc: `Free, public-domain works by or involving ${a.name}${a.dates ? ' (' + a.dates + ')' : ''}: ${works.length} title${works.length > 1 ? 's' : ''} in the NIMONAS catalogue.`,
+    pathname, title: `${a.name}${a.dates ? ' (' + a.dates + ')' : ''}: ${isBn ? 'বাংলা বই · ' : ''}free books | NIMONAS WORLD LIBRARY`,
+    desc: `Free, legally accessible works by or involving ${a.name}${a.dates ? ' (' + a.dates + ')' : ''}: ${works.length} title${works.length > 1 ? 's' : ''} in the NIMONAS catalogue${isBn ? ', from Bangla Wikisource' : ''}.`,
     jsonld: [{ '@context': 'https://schema.org', '@type': 'Person', name: a.name, url: SITE + pathname }],
-    body: `<div class="wrap">${crumbs([['Home', '/'], ['Authors', '/authors/'], [a.name, null]])}<h1>${esc(a.name)}</h1><p class="muted">${esc(a.dates)}</p><p>${works.length} title${works.length > 1 ? 's' : ''} in the catalogue.</p><div class="shelf grid">${works.map(bookCard).join('')}</div></div>`,
+    body: `<div class="wrap">${crumbs([['Home', '/'], ['Authors', '/authors/'], [a.name, null]])}<h1${L}>${esc(a.name)}</h1><p class="muted">${esc(a.dates)}</p><p>${works.length} title${works.length > 1 ? 's' : ''} in the catalogue${roles.some((r) => r !== 'author') ? ` (as ${roles.map((r) => r === 'author' ? 'author' : ROLE_LABEL[r] || r).join(', ')})` : ''}.${isBn ? ` <a href="https://bn.wikisource.org/wiki/লেখক:${encodeURIComponent(a.name.replace(/ /g, '_'))}" rel="noopener">Author page on Bangla Wikisource</a>.` : ''}</p><div class="shelf grid">${works.map(bookCard).join('')}</div></div>`,
   }));
 }
-const authorsSorted = [...authors.values()].sort((x, y) => x.sort.localeCompare(y.sort));
+const authorsSorted = [...authors.values()].sort((x, y) => x.sort.localeCompare(y.sort, 'en'));
+const azList = (list) => `<ul class="az">${list.map((a) => `<li><a href="${authorHref(a)}"${a.slug.startsWith('bn-') ? ' lang="bn"' : ''}>${esc(a.sort)}</a> <span class="muted small">${esc(a.dates)} · ${a.works.length}</span></li>`).join('')}</ul>`;
+const enPeople = authorsSorted.filter((a) => !a.slug.startsWith('bn-'));
+const bnPeople = authorsSorted.filter((a) => a.slug.startsWith('bn-')).sort((x, y) => y.works.length - x.works.length || x.name.localeCompare(y.name, 'bn'));
 page('/authors/', layout({
   pathname: '/authors/', title: 'Authors A–Z | NIMONAS WORLD LIBRARY', desc: `${authorsSorted.length} authors, translators and editors in the NIMONAS catalogue.`,
-  body: `<div class="wrap">${crumbs([['Home', '/'], ['Authors', null]])}<h1>Authors A–Z</h1><p class="muted">${authorsSorted.length} people in the catalogue.</p><ul class="az">${authorsSorted.map((a) => `<li><a href="/author/${a.slug}/">${esc(a.sort)}</a> <span class="muted small">${esc(a.dates)} · ${a.works.length}</span></li>`).join('')}</ul></div>`,
+  body: `<div class="wrap">${crumbs([['Home', '/'], ['Authors', null]])}<h1>Authors A–Z</h1><p class="muted">${authorsSorted.length} people in the catalogue. <a href="/authors/bn/" lang="bn">বাংলা লেখক ও অনুবাদক (${bnPeople.length}) →</a></p>${azList(enPeople)}</div>`,
+}));
+page('/authors/bn/', layout({
+  pathname: '/authors/bn/', title: 'বাংলা লেখক ও অনুবাদক | Bangla authors & translators | NIMONAS WORLD LIBRARY', desc: `${bnPeople.length} Bangla writers, translators and editors from Bangla Wikisource, with their free-to-read editions.`,
+  body: `<div class="wrap">${crumbs([['Home', '/'], ['Authors', '/authors/'], ['বাংলা', null]])}<h1 lang="bn">বাংলা লেখক ও অনুবাদক</h1><p class="muted">${bnPeople.length} people, ordered by number of editions in the catalogue.</p>${azList(bnPeople)}</div>`,
 }));
 
 // ---------- categories ----------
@@ -500,23 +566,23 @@ for (const c of CATEGORIES) {
   page(pathname, layout({
     pathname, noindex: list.length === 0,
     title: `${c.name.en}: free books | NIMONAS WORLD LIBRARY`,
-    desc: `${list.length} free, legally accessible ${c.name.en.toLowerCase()} titles: read online or download EPUB and Kindle editions.`,
+    desc: `${list.length} free, legally accessible ${c.name.en.toLowerCase()} titles in English and Bangla: read online or download where the licence allows.`,
     jsonld: [crumbLD([['Home', '/'], ['Categories', '/categories/'], [c.name.en, null]])],
     body: `<div class="wrap">${crumbs([['Home', '/'], ['Categories', '/categories/'], [c.name.en, null]])}
 <h1>${esc(c.name.en)} <small lang="bn">${esc(c.name.bn)}</small> <small lang="ar" dir="rtl">${esc(c.name.ar)}</small></h1>
 <p class="muted">${list.length ? `${list.length} titles` : T.en.noTitlesYet}. Subcategories: ${c.subcategories.join(' · ')}</p>
 ${topSubjects.length ? `<p class="chips">${topSubjects.map(([s, n]) => `<a class="chip" href="/browse/?cat=${c.slug}&q=${encodeURIComponent(s)}">${esc(s)} <b>${n}</b></a>`).join('')}</p>` : ''}
 <p><a class="btn-outline" href="/browse/?cat=${c.slug}">Filter and sort these titles →</a></p>
-<div class="shelf grid">${list.slice(0, 60).map(bookCard).join('')}</div>
-${list.length > 60 ? `<p><a href="/browse/?cat=${c.slug}">See all ${list.length} titles →</a></p>` : ''}</div>`,
+${(() => { const en = list.filter((b) => b.origin === 'pg'), bnl = list.filter((b) => b.origin === 'bnws'); return `${en.length ? `<h2>Most read <span class="muted small">(Project Gutenberg, ${en.length} titles)</span></h2><div class="shelf grid">${en.slice(0, 48).map(bookCard).join('')}</div>` : ''}${bnl.length ? `<h2><span lang="bn">বাংলা বই</span> <span class="muted small">(Bangla Wikisource, ${bnl.length} editions)</span></h2><div class="shelf grid">${bnl.slice(0, 48).map(bookCard).join('')}</div>${bnl.length > 48 ? `<p><a href="/browse/?cat=${c.slug}&lang=bn" lang="bn">সব ${num(bnl.length, 'bn')}টি বাংলা বই দেখুন →</a></p>` : ''}` : ''}`; })()}
+${list.length > 48 ? `<p><a href="/browse/?cat=${c.slug}&sort=popular">See all ${list.length} titles →</a></p>` : ''}</div>`,
   }));
 }
 
 // ---------- collections ----------
 for (const col of COLLECTIONS) {
   page(`/collections/${col.slug}/`, layout({
-    pathname: `/collections/${col.slug}/`, title: `${col.title} | NIMONAS WORLD LIBRARY`, desc: `${col.blurb} ${col.items.length} free titles.`,
-    body: `<div class="wrap">${crumbs([['Home', '/'], ['Collections', '/collections/'], [col.title, null]])}<h1>${esc(col.title)}</h1><p class="lead">${esc(col.blurb)}</p><p class="muted small">Editor's selection from titles verified in the catalogue. Every item is public domain in the USA via Project Gutenberg.</p><div class="shelf grid">${col.items.map(bookCard).join('')}</div></div>`,
+    pathname: `/collections/${col.slug}/`, title: `${col.title}${col.title_bn ? ' | ' + col.title_bn : ''} | NIMONAS WORLD LIBRARY`, desc: `${col.blurb} ${col.items.length} free titles.`,
+    body: `<div class="wrap">${crumbs([['Home', '/'], ['Collections', '/collections/'], [col.title, null]])}<h1>${esc(col.title)}${col.title_bn ? ` <small lang="bn">${esc(col.title_bn)}</small>` : ''}</h1><p class="lead">${esc(col.blurb)}</p><p class="muted small">${esc(col.note || 'Editor\'s selection from titles verified in the catalogue. Every item is public domain in the USA via Project Gutenberg.')} ${col.items.length} titles.</p><div class="shelf grid">${col.items.map(bookCard).join('')}</div></div>`,
   }));
 }
 page('/collections/', layout({
@@ -579,7 +645,7 @@ page('/journeys/', layout({
 const explorer = CATEGORIES.filter((c) => c.slug !== 'quran-islamic' && (byCat.get(c.slug) || []).length).map((c) => {
   const subj = {};
   for (const b of byCat.get(c.slug)) for (const s of b.subjects) { const k = s.split(' -- ')[0]; (subj[k] ||= []).push(b.slug); }
-  return { slug: c.slug, name: c.name.en, count: byCat.get(c.slug).length, topics: Object.entries(subj).sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([name, slugs]) => ({ name, count: slugs.length, books: slugs.slice(0, 5).map((s) => { const b = books.find((x) => x.slug === s); return { s, t: b.title.split(':')[0] }; }) })) };
+  return { slug: c.slug, name: c.name.en, count: byCat.get(c.slug).length, topics: Object.entries(subj).sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([name, slugs]) => ({ name, count: slugs.length, books: slugs.slice(0, 5).map((s) => ({ s, t: bySlug.get(s).title.split(':')[0] })) })) };
 });
 explorer.unshift({ slug: 'quran-islamic', name: 'Quran & Islamic Knowledge', count: 114, topics: [
   { name: 'The Quran: 114 surahs', count: 114, link: '/quran/' }, { name: 'Tafsir', count: TAFSIR_WORKS.length, link: '/islamic/tafsir/' }, { name: 'Hadith collections', count: HADITH_COLLECTIONS.length, link: '/islamic/hadith/' }, { name: 'Recitation', count: RECITERS.length, link: '/islamic/media/' }, { name: 'Learning journey: Introduction to Islam', count: 6, link: '/journeys/introduction-to-islam/' },
@@ -599,10 +665,11 @@ app('/browse/', 'Browse the catalogue', `<div class="wrap">${crumbs([['Home', '/
 <label>Keyword <input name="q" type="search"></label>
 <label>Category <select name="cat"><option value="">All</option>${CATEGORIES.filter((c) => c.slug !== 'quran-islamic').map((c) => `<option value="${c.slug}">${esc(c.name.en)}</option>`).join('')}</select></label>
 <label>Language <select name="lang"><option value="">All</option>${[...new Set(books.flatMap((b) => b.languages))].map((l) => `<option value="${l}">${langName(l)}</option>`).join('')}</select></label>
-<label>Format <select name="fmt"><option value="">Any</option><option>EPUB</option><option>Kindle (KF8)</option><option>Plain text (UTF-8)</option></select></label>
+<label>Format <select name="fmt"><option value="">Any</option><option>EPUB</option><option>Kindle (KF8)</option><option>PDF</option><option>Plain text (UTF-8)</option></select></label>
+<label>Source <select name="src"><option value="">All</option><option value="pg">Project Gutenberg (English &amp; more)</option><option value="bnws">Bangla Wikisource (বাংলা)</option></select></label>
 <label>Type <select name="type"><option value="">Any</option>${[...new Set(books.map((b) => b.type))].map((t) => `<option>${t}</option>`).join('')}</select></label>
-<label>Rights <select name="rights"><option value="">Any</option><option value="public_domain">Public domain</option></select></label>
-<label>Sort <select name="sort"><option value="title">Title</option><option value="author">Author</option><option value="recent">Recently added (to Gutenberg)</option><option value="oldest">Earliest added</option></select></label>
+<label>Rights <select name="rights"><option value="">Any</option><option value="public_domain">Public domain</option><option value="cc">Creative Commons</option><option value="free_to_read">Free to read at source</option></select></label>
+<label>Sort <select name="sort"><option value="popular">Most read first</option><option value="title">Title</option><option value="author">Author</option><option value="recent">Recently added (to Gutenberg)</option><option value="oldest">Earliest added</option></select></label>
 </form><div><p class="muted" data-count aria-live="polite"></p><div class="shelf grid" data-results></div><button class="btn-outline" data-more hidden>Show more</button></div></div></div>`, ['browse.js']);
 app('/search/', 'Search', `<div class="wrap">${crumbs([['Home', '/'], ['Search', null]])}<h1>Search</h1>
 <form class="big-search" data-search-page role="search"><input name="q" type="search" aria-label="Search" placeholder="${esc(T.en.searchPlaceholder)}"><button class="btn-gold">Search</button></form>
@@ -622,7 +689,9 @@ page('/about/', layout({
 <li><b>Quranic integrity.</b> The Arabic text comes from the King Fahd Complex edition, is checked against an independent transcription on every build, and is never machine-generated or edited. Translations are named by translator, version and publisher, and kept separate from commentary.</li>
 <li><b>Privacy.</b> You can browse, read and download without an account. Accounts exist only to sync your bookmarks and progress.</li></ul>
 <h2>What is in the library today</h2><ul>
-<li>${books.length} catalogue records from Project Gutenberg (an extract of its catalogue: e-book numbers 1–${Math.max(...books.map((b) => b.source_id))}), ${authors.size} people, ${books.filter((b) => b.formats.length).length} with EPUB, Kindle and plain-text editions.</li>
+<li>${pgBooks.length.toLocaleString('en')} e-books from Project Gutenberg: the ${popularity.counts ? 'most-downloaded English titles (by Project Gutenberg\'s published 30-day download counts, ' + esc(popularity.fetched) + ')' : 'selected titles'}, books on Bengal and Bangla literature in English, and the first 1,254 e-book numbers. Each has EPUB, Kindle and plain-text editions linked at gutenberg.org.</li>
+<li>${bnBooks.length.toLocaleString('en')} Bangla book editions from Bangla Wikisource (dump of ${esc(bnMeta.dump_date)}), by ${new Set(bnBooks.flatMap((b) => b.agents.map((a) => a.slug))).size.toLocaleString('en')} writers, translators and editors; ${bnBooks.filter((b) => b.work).length} with full typed text, ${bnBooks.filter((b) => b.agents.some((a) => a.role === 'translator')).length} translations into Bangla.</li>
+<li>${authors.size.toLocaleString('en')} people in total.</li>
 <li>The complete Quran: 114 surahs, 6,236 ayahs, with Bengali and English translations and streamed recitation from ${RECITERS.length} reciters.</li>
 <li>Directories of ${HADITH_COLLECTIONS.length} hadith collections and ${TAFSIR_WORKS.length} tafsir works, linked to established free editions.</li></ul>
 <p><a href="/about/sources/">Sources &amp; licences →</a></p></div>`,
@@ -648,7 +717,8 @@ page('/about/privacy/', layout({
 }));
 
 // ---------- home pages ----------
-const recent = [...books].sort((a, b) => (b.issued || '').localeCompare(a.issued || '')).slice(0, 12);
+const recent = [...pgBooks].sort((a, b) => (b.issued || '').localeCompare(a.issued || '')).slice(0, 12);
+const homeShelves = (lang) => [COLLECTIONS[0], COLLECTIONS[1], COLLECTIONS[2]].map((col) => `<h3 class="shelf-title"><a href="/collections/${col.slug}/"${lang === 'bn' && col.title_bn ? ' lang="bn"' : ''}>${esc(lang === 'bn' && col.title_bn ? col.title_bn : col.title)}</a></h3><div class="shelf">${col.items.slice(0, 10).map(bookCard).join('')}</div>`).join('');
 const dayIndex = Math.floor(Date.now() / 86400000);
 for (const lang of ['en', 'bn', 'ar']) {
   const t = T[lang], p = LANGS[lang].prefix;
@@ -669,7 +739,7 @@ for (const lang of ['en', 'bn', 'ar']) {
       <input id="bq" name="q" type="search" placeholder="${esc(t.searchPlaceholder)}" autocomplete="off" data-suggest>
       <button class="btn-gold">${t.search}</button>
     </form>
-    <p class="hero-hints">${['Islamic history', 'Darwin', 'Shakespeare', 'Al-Fatihah', 'ইতিহাস', 'children', 'economics'].map((q) => `<a href="/search/?q=${encodeURIComponent(q)}">${esc(q)}</a>`).join('')}</p>
+    <p class="hero-hints">${['Islamic history', 'Darwin', 'Shakespeare', 'রবীন্দ্রনাথ', 'Al-Fatihah', 'শরৎচন্দ্র', 'children', 'economics'].map((q) => `<a href="/search/?q=${encodeURIComponent(q)}">${esc(q)}</a>`).join('')}</p>
     <ul class="stats" aria-label="${t.honestCount}">
       <li><b>${num(books.length, lang)}</b> ${lang === 'en' ? 'catalogue records' : lang === 'bn' ? 'ক্যাটালগ রেকর্ড' : 'سجلًا في الفهرس'}</li>
       <li><b>${num(authors.size, lang)}</b> ${lang === 'en' ? 'authors & translators' : lang === 'bn' ? 'লেখক ও অনুবাদক' : 'مؤلفًا ومترجمًا'}</li>
@@ -685,7 +755,7 @@ for (const lang of ['en', 'bn', 'ar']) {
     </article>
     <article class="day-card">
       <h2>${t.bookOfDay}</h2>
-      ${(() => { const b = COLLECTIONS[1].items[dayIndex % COLLECTIONS[1].items.length]; return `<a class="book-inline" href="/book/${b.slug}/" data-book-of-day>${cover(b)}<span><b>${esc(b.title.split(':')[0])}</b><br>${esc(b.agents[0]?.name || '')}</span></a>`; })()}
+      ${(() => { const gw = COLLECTIONS.find((c) => c.slug === 'greatest-works-of-literature'); const b = gw.items[dayIndex % gw.items.length]; return `<a class="book-inline" href="/book/${b.slug}/" data-book-of-day>${cover(b)}<span><b>${esc(b.title.split(':')[0])}</b><br>${esc(b.agents[0]?.name || '')}</span></a>`; })()}
     </article>
   </section>
   <section>
@@ -694,7 +764,7 @@ for (const lang of ['en', 'bn', 'ar']) {
   </section>
   <section>
     <div class="sec-head"><h2>${t.collections}</h2><a href="/collections/">${t.exploreAll} →</a></div>
-    ${COLLECTIONS.slice(0, 3).map((col) => `<h3 class="shelf-title"><a href="/collections/${col.slug}/">${esc(col.title)}</a></h3><div class="shelf">${col.items.slice(0, 8).map(bookCard).join('')}</div>`).join('')}
+    ${homeShelves(lang)}
   </section>
   <section>
     <div class="sec-head"><h2>${t.navJourneys}</h2><a href="/journeys/">${t.exploreAll} →</a></div>
@@ -754,6 +824,9 @@ for (const [dir, files] of fonts) for (const f of files) cpSync(path.join(root, 
 const report = {
   built: BUILT,
   catalogue_records: books.length,
+  project_gutenberg_records: pgBooks.length,
+  bangla_wikisource_records: bnBooks.length,
+  bangla_with_full_text: bnBooks.filter((b) => b.work).length,
   distinct_titles: new Set(books.map((b) => b.title.toLowerCase())).size,
   records_with_download_formats: books.filter((b) => b.formats.some((f) => f.download)).length,
   download_links_total: books.reduce((n, b) => n + b.formats.filter((f) => f.download).length, 0),

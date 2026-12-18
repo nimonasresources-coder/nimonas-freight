@@ -139,6 +139,22 @@ const OUT = (process.env.SHOTS || require('os').tmpdir()) + '/';
   check('mobile: no horizontal overflow on Quran page', !overflow);
   await mp.click('[data-menu]');
   check('mobile: menu opens', await mp.locator('.main-nav.open').isVisible());
+
+  // --- Bangla catalogue (Bangla Wikisource) ---
+  await page.goto(BASE + '/browse/?src=bnws', { waitUntil: 'load' });
+  await page.waitForSelector('[data-results] .book-card');
+  check('browse: Bangla Wikisource filter lists Bangla books', /^[\d,]+ matching/.test(await page.textContent('[data-count]')) && (await page.locator('[data-results] .bc-title[lang="bn"]').count()) > 0);
+  const firstBn = await page.locator('[data-results] .book-card').first().getAttribute('href');
+  await page.goto(BASE + firstBn, { waitUntil: 'load' });
+  check('Bangla book page: Bengali title, Wikisource source and rights shown', (await page.locator('h1[lang="bn"]').count()) === 1 && (await page.locator('.meta').innerText()).includes('Bangla Wikisource') && (await page.locator('.bd-actions a.btn-gold').getAttribute('href')).startsWith('https://bn.wikisource.org/wiki/'));
+  await page.goto(BASE + '/search/?q=' + encodeURIComponent('রবীন্দ্রনাথ'), { waitUntil: 'load' });
+  await page.waitForSelector('[data-search-results] .result');
+  check('Bangla search "রবীন্দ্রনাথ" finds Bangla books', (await page.locator('[data-search-results] .result [lang="bn"]').count()) > 0);
+  await page.goto(BASE + '/collections/translated-into-bangla/', { waitUntil: 'load' });
+  check('collection "Translated into Bangla" lists books', (await page.locator('.book-card').count()) > 50);
+  await page.goto(BASE + '/search/?q=darwin', { waitUntil: 'load' });
+  await page.waitForSelector('[data-search-results] .result');
+  check('popular book ranks first ("darwin" → Origin of Species)', (await page.locator('[data-search-results] .result').first().innerText()).includes('Origin of Species'));
   const failed = res.filter((x) => x.startsWith('FAIL')).length;
   console.log(res.join('\n'));
   console.log(`\n${res.length - failed} passed, ${failed} failed`);
