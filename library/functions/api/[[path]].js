@@ -209,6 +209,25 @@ async function sanitize(fragment, base) {
 }
 
 // ---------- router ----------
+// Emails the admin when an advertising enquiry arrives. Uses the Resend API
+// (RESEND_API_KEY secret, set in the Pages dashboard). Without the key it does
+// nothing: the enquiry is still saved under Reports in the admin dashboard.
+async function alertAdmin(env, type, url, details, email) {
+  const key = env.RESEND_API_KEY;
+  const to = String(env.ALERT_EMAIL || env.ADMIN_EMAILS || '').split(',').map((x) => x.trim()).filter(Boolean)[0];
+  if (!key || !to) return;
+  const space = url.replace(/^ad-space:/, '') || 'not chosen';
+  const text = `New advertising enquiry on NIMONAS LIBRARY\n\nAd space: ${space}\nFrom: ${email}\n\n${details}\n\nReply to this email to answer the advertiser.\nAll enquiries: ${env.SITE_URL || 'https://nimonaslibrary.com'}/admin/`;
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ from: env.ALERT_FROM || 'NIMONAS LIBRARY <onboarding@resend.dev>', to: [to], reply_to: email || undefined, subject: `New ad enquiry: ${space}`, text }),
+    });
+    if (!r.ok) console.log('alert email failed', r.status, (await r.text()).slice(0, 300));
+  } catch (e) { console.log('alert email error', String(e)); }
+}
+
 export async function onRequest(context) {
   const { request: req, env } = context;
   const url = new URL(req.url);
@@ -311,6 +330,7 @@ export async function onRequest(context) {
       const ip = req.headers.get('cf-connecting-ip') || 'local';
       if (!(await rateLimit(env, 'report|' + ip, 20, 3600e3))) return err(429, 'Too many reports. Try again later.');
       await env.DB.prepare('INSERT INTO reports (type, url, details, email, created_at) VALUES (?,?,?,?,?)').bind(body.type, str(body.url, 500), details, str(body.email, 254), now()).run();
+      if (body.type === 'advertise') context.waitUntil(alertAdmin(env, body.type, str(body.url, 500), details, str(body.email, 254)));
       return json({ ok: true }, 201);
     }
 
