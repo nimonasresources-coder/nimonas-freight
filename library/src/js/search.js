@@ -22,6 +22,18 @@ const SYN = {
   novel: ['fiction', 'novels', 'উপন্যাস'],
   mathematics: ['math', 'maths', 'geometry', 'arithmetic', 'algebra', 'গণিত', 'رياضيات'],
 };
+Object.assign(SYN, {
+  audiobook: ['audiobooks', 'audio', 'listen', 'অডিওবই', 'অডিও', 'শুনুন', 'كتب صوتية'],
+  novel: ['fiction', 'novels', 'উপন্যাস', 'upanyas', 'uponnash'],
+  poetry: ['poems', 'verse', 'কবিতা', 'kobita', 'kabita', 'شعر'],
+  story: ['stories', 'golpo', 'galpa', 'গল্প'],
+  tagore: ['rabindranath', 'thakur', 'রবীন্দ্রনাথ', 'ঠাকুর'],
+});
+// Sound-alike key for words typed in English letters, so "devdas" finds "debadas" and
+// "pather panchali" finds "pather pachali" (Bangla titles romanised on Wikisource).
+const phon = (t) => /^[a-z]+$/.test(t) ? t.replace(/ph/g, 'f').replace(/v/g, 'b').replace(/w/g, 'o').replace(/z/g, 'j').replace(/y/g, 'j').replace(/q/g, 'k').replace(/x/g, 'ks')
+  .replace(/([bcdgjkpt])h/g, '$1').replace(/sh/g, 's').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/ou/g, 'o').replace(/ng(?=[kg])/g, 'n')
+  .replace(/(.)\1+/g, '$1').replace(/(?<=[^aeiou])[ao](?=[^aeiou])/g, '').replace(/[ao]$/, '') : '';
 const expand = (tok) => {
   const out = new Set([tok]);
   for (const [k, vs] of Object.entries(SYN)) {
@@ -50,18 +62,20 @@ export function loadIndex() {
     fetch('/data/articles.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
   ]).then(([cat, surahs, cats, ia, extra, arts]) => {
     const docs = [];
-    for (const b of cat) docs.push({ type: b.ty === 'book' ? (b.o === 'bnws' ? 'বাংলা বই' : 'Book') : b.ty, pop: b.p || 0, title: b.t, sub: b.a.map((x) => x[0]).join(', '), href: `/book/${b.s}/`, f: [[b.t, 5], [b.a.map((x) => x[0]).join(' '), 5], [b.k.join(' '), 2], [b.c.join(' ').replace(/-/g, ' '), 1]] });
+    for (const b of cat) docs.push({ type: b.ty === 'book' ? (b.o === 'bnws' ? 'বাংলা বই' : 'Book') : b.ty, pop: b.p || 0, title: b.t, sub: b.a.map((x) => x[0]).join(', '), href: `/book/${b.s}/`, x: b.x || '', f: [[b.t, 5], [b.a.map((x) => x[0]).join(' '), 5], [b.x || '', 4], [b.k.join(' '), 2], [b.c.join(' ').replace(/-/g, ' '), 1]] });
     for (const x of ia) docs.push({ type: 'বাংলা বই · Internet Archive', pop: 0, ext: true, title: x.t, sub: `${x.b} · ${x.y} · ${x.en} (${x.au}) · old scan at Internet Archive`, href: x.h, f: [[x.t, 5], [`${x.b} ${x.en} ${x.au}`, 5], [`${x.k} internet archive bangla translation বাংলা অনুবাদ`, 1]] });
     for (const x of arts) docs.push({ type: x.ty, pop: 0, ext: x.ty !== 'Audiobook', title: x.t, sub: x.s, href: x.h, f: [[x.t, 5], [x.s, 2], [x.k, 1]] });
     docs.push({ type: 'Guide', title: 'Articles & Essays · প্রবন্ধ ও নিবন্ধ', sub: 'Business, trade, shipping, literature, Islamic thought, philosophy, science', href: '/articles/', f: [['articles essays article essay prabandha প্রবন্ধ নিবন্ধ business trade shipping literature', 5]] });
     for (const r of extra.items || []) docs.push({ type: r.type, title: r.title, sub: r.authors || '', href: `/r/?id=${encodeURIComponent(r.id)}`, f: [[r.title, 5], [r.authors || '', 4], [(r.subjects || '') + ' ' + (r.tags || ''), 2], [r.description || '', 1]] });
     for (const s of surahs) docs.push({ type: 'Surah', title: `Surah ${s.tr} (${s.ar})`, sub: `${s.en} · ${s.v} ayahs`, href: `/quran/${s.n}/`, f: [[`${s.tr} ${s.tr.replace(/-/g, '')} ${s.ar} surah sura ${s.n}`, 6], [s.en, 3], ['quran koran কুরআন قران', 1]] });
     for (const c of cats) docs.push({ type: 'Category', title: c.name.en, sub: `${c.name.bn} · ${c.name.ar}`, href: c.slug === 'quran-islamic' ? '/quran/' : `/category/${c.slug}/`, f: [[`${c.name.en} ${c.name.bn} ${c.name.ar}`, 4], [c.subcategories.join(' '), 2]] });
+    for (const c of cats) for (const x of c.subs || []) docs.push({ type: 'Category', title: `${x.en} · ${x.bn}`, sub: `${c.name.en} · ${c.name.bn} · ${x.n} titles`, href: `/category/${c.slug}/${x.key}/`, f: [[`${x.en} ${x.bn}`, 5], [`${c.name.en} ${c.name.bn}`, 1]] });
     docs.push({ type: 'Guide', title: 'Hadith Library', sub: 'Bukhari, Muslim, Sunan, Muwatta, Riyad as-Salihin', href: '/islamic/hadith/', f: [['hadith hadis হাদিস حديث sunnah bukhari muslim tirmidhi abu dawud nasai ibn majah muwatta riyad salihin nawawi forty', 5]] });
     docs.push({ type: 'Guide', title: 'Tafsir Library', sub: 'Ibn Kathir, al-Tabari, al-Qurtubi, al-Saʿdi, Jalalayn', href: '/islamic/tafsir/', f: [['tafsir tafseer তাফসির تفسير commentary ibn kathir tabari qurtubi saadi jalalayn', 5]] });
     for (const d of docs) {
       d.tokens = d.f.map(([text, w]) => [norm(text).split(' ').filter(Boolean), w]);
       d.full = norm(d.f.map((x) => x[0]).join(' '));
+      d.ph = new Set(norm(d.f.slice(0, 3).map((x) => x[0]).join(' ')).split(' ').map(phon).filter((p) => p.length >= 3));
     }
     return docs;
   });
@@ -91,6 +105,16 @@ export async function search(q, limit = 50) {
             else if (v.length >= 5 && lev1(t, v)) s = 0.5;
             if (s * w > best) best = s * w;
           }
+        }
+      }
+      if (!best && d.ph.size) {
+        // Sound-alike match on titles, writers and their romanised names.
+        for (const v of g) {
+          const pv = phon(v);
+          if (pv.length < 3) continue;
+          if (d.ph.has(pv)) { best = 3; break; }
+          if (pv.length >= 4) for (const p of d.ph) if (lev1(p, pv)) { best = 2; break; }
+          if (best) break;
         }
       }
       if (best) { matched++; score += best; }

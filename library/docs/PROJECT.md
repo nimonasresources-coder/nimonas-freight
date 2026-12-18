@@ -222,3 +222,12 @@ list on /advertise/#halal). The build fails unless each booked ad in `scripts/li
 - Pages change with a short fade where browsers support it (View Transitions); this is turned off for visitors who ask for reduced motion.
 - Links are fetched in advance when the visitor hovers over or presses them (the `Speculation-Rules` header and `/speculation-rules.json`).
 - The home page shows "Continue where you left off" for books and audiobooks. Audiobook positions are saved as `progress` items, so they sync to the visitor's account.
+
+## Finding books: subcategories, aliases, sound-alike search
+
+- `scripts/lib/subcategories.mjs`: subcategories per category (Novels, Poetry, Drama, …). Category pages show chips and split each subcategory into Bangla and English books; each subcategory has its own page `/category/<cat>/<sub>/`.
+- `scripts/lib/aliases.mjs`: other names people type (Tao Te Ching / Dao De Jing, Banglish book and writer names such as "devdas", "pather panchali", "rabindranath"). Added to the search index only (field `x` in catalog.json).
+- `src/js/search.js`: a sound-alike key (`phon`) so Banglish spellings like "shrikanto" or "anondomoth" still match.
+- Audiobooks are up front: 2nd nav link, a "Listen free" pill in the home hero, the audiobook band right after the hero, and a 🎧 badge on book cards that have a recording.
+- `/audiobooks/#bangla-youtube`: YouTube search links for public-domain Bangla classics only (FAMOUS_BANGLA authors, all died 1965 or earlier). Modern writers (Humayun Ahmed etc.) are under copyright and are not linked.
+- Copyrighted translations (e.g. Stephen Mitchell's Tao Te Ching, 1988) are not added; the public-domain Legge translation (PG 216) and its LibriVox recording are.
