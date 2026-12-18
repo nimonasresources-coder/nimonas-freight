@@ -1,0 +1,14 @@
+// Deploy: CLOUDFLARE_API_TOKEN=<token> npx wrangler@4 deploy   (run in this folder)
+// Remove: delete the Worker "nimonas-net-edge" in the Cloudflare dashboard. nimonas.net then works exactly as before.
+{
+  "name": "nimonas-net-edge",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "account_id": "cae3eb58bbf7988a84112e30e4751fbe",
+  "workers_dev": false,
+  "send_metrics": false,
+  "routes": [
+    { "pattern": "nimonas.net/*", "zone_name": "nimonas.net" },
+    { "pattern": "www.nimonas.net/*", "zone_name": "nimonas.net" }
+  ]
+}
