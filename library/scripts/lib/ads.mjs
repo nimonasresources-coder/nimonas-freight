@@ -2,7 +2,11 @@
 // a link, served from our own site. To place an ad, put the image in src/img/ads/ and fill in `ad` below;
 // remove it (set back to null) when the booking ends. Empty spaces show an "Advertise here" panel.
 //
-// ad: { advertiser, href, alt, img, imgMobile?, until: 'YYYY-MM-DD' }  (img paths are under /assets/img/ads/)
+// ad: { advertiser, href, alt, img, imgMobile?, until: 'YYYY-MM-DD', halal: true, approvedBy: 'name', approvedOn: 'YYYY-MM-DD' }
+//     (img paths are under /assets/img/ads/)
+// HALAL ONLY: only ads that are permissible in Islam and family-suitable (the full list is on /advertise/#halal).
+// The build fails unless an ad has halal: true and the name and date of the person who checked the banner and its link.
+// No ad networks (AdSense etc.), ever: they can show ads we have not checked.
 // price: monthly price in Bangladeshi taka (BDT) shown on /advertise/. Change the numbers here and redeploy.
 // AD_DISCOUNTS: longer bookings and non-profit rates, also shown on /advertise/.
 // Ads never appear on Quran or Islamic pages, in the reader, or on account and admin pages.

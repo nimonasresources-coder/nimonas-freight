@@ -47,10 +47,13 @@ export function loadIndex() {
     fetch('/data/categories.json').then((r) => r.json()),
     fetch('/data/archive-bn.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
     fetch('/api/resources?published=1').then((r) => (r.ok ? r.json() : { items: [] })).catch(() => ({ items: [] })),
-  ]).then(([cat, surahs, cats, ia, extra]) => {
+    fetch('/data/articles.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+  ]).then(([cat, surahs, cats, ia, extra, arts]) => {
     const docs = [];
     for (const b of cat) docs.push({ type: b.ty === 'book' ? (b.o === 'bnws' ? 'বাংলা বই' : 'Book') : b.ty, pop: b.p || 0, title: b.t, sub: b.a.map((x) => x[0]).join(', '), href: `/book/${b.s}/`, f: [[b.t, 5], [b.a.map((x) => x[0]).join(' '), 5], [b.k.join(' '), 2], [b.c.join(' ').replace(/-/g, ' '), 1]] });
     for (const x of ia) docs.push({ type: 'বাংলা বই · Internet Archive', pop: 0, ext: true, title: x.t, sub: `${x.b} · ${x.y} · ${x.en} (${x.au}) · old scan at Internet Archive`, href: x.h, f: [[x.t, 5], [`${x.b} ${x.en} ${x.au}`, 5], [`${x.k} internet archive bangla translation বাংলা অনুবাদ`, 1]] });
+    for (const x of arts) docs.push({ type: x.ty, pop: 0, ext: true, title: x.t, sub: x.s, href: x.h, f: [[x.t, 5], [x.s, 2], [x.k, 1]] });
+    docs.push({ type: 'Guide', title: 'Articles & Essays · প্রবন্ধ ও নিবন্ধ', sub: 'Business, trade, shipping, literature, Islamic thought, philosophy, science', href: '/articles/', f: [['articles essays article essay prabandha প্রবন্ধ নিবন্ধ business trade shipping literature', 5]] });
     for (const r of extra.items || []) docs.push({ type: r.type, title: r.title, sub: r.authors || '', href: `/r/?id=${encodeURIComponent(r.id)}`, f: [[r.title, 5], [r.authors || '', 4], [(r.subjects || '') + ' ' + (r.tags || ''), 2], [r.description || '', 1]] });
     for (const s of surahs) docs.push({ type: 'Surah', title: `Surah ${s.tr} (${s.ar})`, sub: `${s.en} · ${s.v} ayahs`, href: `/quran/${s.n}/`, f: [[`${s.tr} ${s.tr.replace(/-/g, '')} ${s.ar} surah sura ${s.n}`, 6], [s.en, 3], ['quran koran কুরআন قران', 1]] });
     for (const c of cats) docs.push({ type: 'Category', title: c.name.en, sub: `${c.name.bn} · ${c.name.ar}`, href: c.slug === 'quran-islamic' ? '/quran/' : `/category/${c.slug}/`, f: [[`${c.name.en} ${c.name.bn} ${c.name.ar}`, 4], [c.subcategories.join(' '), 2]] });

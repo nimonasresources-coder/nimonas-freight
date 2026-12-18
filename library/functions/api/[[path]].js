@@ -323,10 +323,12 @@ export async function onRequest(context) {
     if (a === 'reports' && method === 'POST') {
       const TYPES_R = ['copyright', 'metadata', 'broken', 'harmful', 'suggest', 'advertise'];
       if (!TYPES_R.includes(body.type)) return err(400, 'Choose a report type');
-      const details = str(body.details, 4000);
+      let details = str(body.details, 4000);
       if (!details || details.length < 5) return err(400, 'Please describe the issue');
       if (body.email && !isEmail(body.email)) return err(400, 'Email address is not valid');
       if (body.type === 'advertise' && !body.email) return err(400, 'Please give your email so we can reply');
+      if (body.type === 'advertise' && body.halal !== 'yes') return err(400, 'Please confirm that your ad follows our halal advertising policy');
+      if (body.type === 'advertise') details = str('[Advertiser confirmed the halal advertising policy]\n' + details, 4000);
       const ip = req.headers.get('cf-connecting-ip') || 'local';
       if (!(await rateLimit(env, 'report|' + ip, 20, 3600e3))) return err(429, 'Too many reports. Try again later.');
       await env.DB.prepare('INSERT INTO reports (type, url, details, email, created_at) VALUES (?,?,?,?,?)').bind(body.type, str(body.url, 500), details, str(body.email, 254), now()).run();

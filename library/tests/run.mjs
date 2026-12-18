@@ -120,6 +120,10 @@ r = await anon.post('/api/reports', { type: 'copyright', url: BASE + '/book/84-f
 ok('copyright report accepted', r.status === 201);
 r = await anon.post('/api/reports', { type: 'nonsense', details: 'x' });
 ok('invalid report rejected', r.status === 400);
+r = await anon.post('/api/reports', { type: 'advertise', url: 'ad-space:book', details: 'Bookshop banner, test from automated suite', email: 'ads@example.test' });
+ok('advertising enquiry without halal confirmation rejected', r.status === 400 && /halal/.test(r.body.error || ''));
+r = await anon.post('/api/reports', { type: 'advertise', url: 'ad-space:book', details: 'Bookshop banner, halal test from automated suite', email: 'ads@example.test', halal: 'yes' });
+ok('advertising enquiry with halal confirmation accepted', r.status === 201);
 await anon.post('/api/events', { event: 'download', resource: 'pg-84' });
 await anon.post('/api/events', { event: 'search', query: 'zzzz no such topic', results: 0 });
 r = await admin.get('/api/admin/stats');

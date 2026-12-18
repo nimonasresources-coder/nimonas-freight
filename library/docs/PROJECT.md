@@ -174,3 +174,18 @@ Before any later schema change: `scripts/backup-d1.sh`.
 | **Total** | **US$0/month** | **≈ US$5–15/month** until traffic is very large |
 
 There are no servers to patch and no paid search service at launch; the client-side index handles the current catalogue.
+
+## Articles & Essays (/articles/)
+
+Curated in `scripts/lib/articles.mjs`: famous essays and short, knowledge-rich books by topic (business, economics and
+trade, shipping, literature, Islamic thought, philosophy, science, society), in English (Project Gutenberg, authors and
+translators died before 1955) and Bangla (Bangla Wikisource, writers died in 1965 or earlier). It also links NIMONAS's
+own trade, shipping, L/C and LME lessons on nimonas.net and free official publications (WTO, UNCTAD, ICC, World Bank...).
+The build fails if a listed Gutenberg number or Bangla slug is not in the catalogue. Lessons and official reading are
+added to the site search through `data/articles.json`.
+
+## Advertising: halal only
+
+Ads are sold directly; no ad networks. Only ads that are permissible in Islam and family-suitable are accepted (full
+list on /advertise/#halal). The build fails unless each booked ad in `scripts/lib/ads.mjs` has `halal: true`,
+`approvedBy` and `approvedOn`. Advertising enquiries must tick the halal-policy box (checked by the API as well).
