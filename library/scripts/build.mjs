@@ -207,8 +207,8 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
 <header class="site-header">
   <div class="wrap header-row">
     <a class="logo" href="${p}/" aria-label="${esc(t.brand)}">
-      <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true" class="logo-mark"><defs><linearGradient id="nlBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f5543"/><stop offset="1" stop-color="#0e2a20"/></linearGradient><linearGradient id="nlGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc9b"/><stop offset=".55" stop-color="#d8ac52"/><stop offset="1" stop-color="#a97a2c"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#nlBg)"/><rect x="2.5" y="2.5" width="43" height="43" rx="9.8" fill="none" stroke="url(#nlGold)" stroke-opacity=".55" stroke-width=".8"/><path d="M12.5 39V23.5C12.5 16.5 18 12.2 24 8.8C30 12.2 35.5 16.5 35.5 23.5V39" fill="none" stroke="url(#nlGold)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M26.55 21.15L21.45 21.15L21.45 16.05L26.55 16.05ZM27.60 18.60L24.00 22.20L20.40 18.60L24.00 15.00Z" fill="url(#nlGold)"/><path d="M14.8 29.8c3.6-1 6.6-.55 9.2 1.3c2.6-1.85 5.6-2.3 9.2-1.3v8.2c-3.6-1-6.6-.55-9.2 1.3c-2.6-1.85-5.6-2.3-9.2-1.3z" fill="#fbf4e2"/><path d="M24 31.1V39.3" stroke="#c99a45" stroke-width="1.1"/><path d="M24 24.6v3M19.3 26.2l1.4 1.8M28.7 26.2l-1.4 1.8" stroke="url(#nlGold)" stroke-width="1.1" stroke-linecap="round"/></svg>
-      <span class="wordmark"><b>NIMONAS</b><small><i aria-hidden="true"></i>${lang === 'en' ? 'LIBRARY' : lang === 'bn' ? 'লাইব্রেরি' : 'مكتبة'}<i aria-hidden="true"></i></small></span>
+      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--green)"/><path d="M20 4.6C22.75 8.30 22.32 12.00 20 12.00C17.68 12.00 17.25 8.30 20 4.6Z" fill="#e0bd6e"/><path d="M12.4 8.2C14.49 10.90 14.16 13.60 12.4 13.60C10.64 13.60 10.31 10.90 12.4 8.2Z" transform="rotate(-16 12.4 13.60)" fill="#e0bd6e"/><path d="M27.6 8.2C29.69 10.90 29.36 13.60 27.6 13.60C25.84 13.60 25.51 10.90 27.6 8.2Z" transform="rotate(16 27.6 13.60)" fill="#e0bd6e"/><path d="M7 15.5c5-1.4 9.4-.9 13 1.8c3.6-2.7 8-3.2 13-1.8v15c-5-1.4-9.4-.9-13 1.8c-3.6-2.7-8-3.2-13-1.8z" fill="none" stroke="#f6efdc" stroke-width="2" stroke-linejoin="round"/><path d="M20 17.3v15" stroke="#e0bd6e" stroke-width="1.8"/></svg>
+      <span><b>NIMONAS</b><small>${lang === 'en' ? 'LIBRARY' : lang === 'bn' ? 'লাইব্রেরি' : 'مكتبة'}</small></span>
     </a>
     <nav class="main-nav" aria-label="Main">
       <a href="${p}/quran/">${t.navQuran}</a>
@@ -1446,8 +1446,7 @@ for (const lang of ['en', 'bn', 'ar']) {
 <section class="hero">
   <div class="wrap">
     <div class="hero-books" aria-hidden="true">${[...HERO_BOOKS.slice(0, 4), heroBn].filter(Boolean).map((b, i) => `<span class="hb hb${i}">${cover(b, 'lg')}</span>`).join('')}</div>
-    <p class="eyebrow hero-brand">${t.brand}</p>
-    <p class="hero-slogan" lang="en">READ</p>
+    <p class="hero-mark"><span class="hero-brand">${t.brand}</span><span class="hero-slogan" lang="en">READ</span></p>
     <h1>${t.tagline}</h1>
     <p class="lead">${t.heroLead}</p>
     <form class="big-search" action="/search/" role="search" aria-label="${t.search}: NIMONAS LIBRARY">
