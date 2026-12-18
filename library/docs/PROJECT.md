@@ -241,7 +241,7 @@ list on /advertise/#halal). The build fails unless each booked ad in `scripts/li
 
 ## Brand, Modern Classics, Islamic audiobooks
 
-- Logo: the original open book on green, now with three gold lights above it (`src/img/favicon.svg`, inlined in the header); wordmark NIMONAS / LIBRARY in Inter. The only slogan is READ (home hero, share image). `src/img/og.png` and `icon-192/512.png` are rendered from the same SVG. Home hero keeps brand and READ on one line and the headline at two lines.
+- Logo: the original open book on green, with no lights or flames (like a real book), centred (`src/img/favicon.svg`, inlined in the header); wordmark NIMONAS / LIBRARY in Inter. The only slogan is READ (home hero, share image). `src/img/og.png` and `icon-192/512.png` are rendered from the same SVG. Home hero keeps brand and READ on one line and the headline at two lines.
 - Audiobook wording in Bangla: "অডিওবুক : শুনুন, বিনামূল্যে" (search also accepts অডিওবই).
 - `/modern-classics/` (`scripts/lib/modern-classics.mjs`): famous books of 1900–1930 whose authors died in 1965 or earlier: free in the USA and in Bangladesh/India. Add a book each January as more become free; never add one whose author or translator died after 1965 (e.g. Christie, Remarque, Forster).
 - `scripts/add-audiobooks.mjs id ...` adds hand-picked LibriVox recordings, marked `pinned` (always listed, kept by the fetcher). Used for the Islam shelf: al-Ghazali's Confessions, Ameer Ali's The Spirit of Islam, Ibn Tufayl's Hayy ibn Yaqzan, al-Mawardi (Arabic), Saadi, the Ajurrumiyyah. The LibriVox "Holy Koran" (Shakir translation) is left out: its copyright is unclear; Pickthall's translation is listed.

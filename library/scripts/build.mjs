@@ -207,7 +207,8 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
 <header class="site-header">
   <div class="wrap header-row">
     <a class="logo" href="${p}/" aria-label="${esc(t.brand)}">
-      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--green)"/><path d="M20 4.6C22.75 8.30 22.32 12.00 20 12.00C17.68 12.00 17.25 8.30 20 4.6Z" fill="#e0bd6e"/><path d="M12.4 8.2C14.49 10.90 14.16 13.60 12.4 13.60C10.64 13.60 10.31 10.90 12.4 8.2Z" transform="rotate(-16 12.4 13.60)" fill="#e0bd6e"/><path d="M27.6 8.2C29.69 10.90 29.36 13.60 27.6 13.60C25.84 13.60 25.51 10.90 27.6 8.2Z" transform="rotate(16 27.6 13.60)" fill="#e0bd6e"/><path d="M7 15.5c5-1.4 9.4-.9 13 1.8c3.6-2.7 8-3.2 13-1.8v15c-5-1.4-9.4-.9-13 1.8c-3.6-2.7-8-3.2-13-1.8z" fill="none" stroke="#f6efdc" stroke-width="2" stroke-linejoin="round"/><path d="M20 17.3v15" stroke="#e0bd6e" stroke-width="1.8"/></svg>
+      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--green)"/><g transform="translate(0 -4)"><path d="M7 15.5c5-1.4 9.4-.9 13 1.8c3.6-2.7 8-3.2 13-1.8v15c-5-1.4-9.4-.9-13 1.8c-3.6-2.7-8-3.2-13-1.8z" fill="none" stroke="#f6efdc" stroke-width="2" stroke-linejoin="round"/><path d="M20 17.3v15" stroke="#e0bd6e" stroke-width="1.8"/></g></svg>
+
       <span><b>NIMONAS</b><small>${lang === 'en' ? 'LIBRARY' : lang === 'bn' ? 'লাইব্রেরি' : 'مكتبة'}</small></span>
     </a>
     <nav class="main-nav" aria-label="Main">
