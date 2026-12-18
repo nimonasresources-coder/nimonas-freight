@@ -59,14 +59,31 @@ export const BLOCKED_BN = new Map([
   ['nastik-o-japani-jogi-q119950424', 'Blavatsky: theosophy and occultism'],
 ]);
 
+// The Bible: scripture editions, Bible-story books, commentaries and sermons are left out (decision of the
+// library's owner, 2026-12-18). Literature that only takes its subject from the Bible stays (Paradise Lost,
+// Ben-Hur), as do history and science books about it.
+const BIBLE_SUBJECT_RX = /^bible\b/i;
+const BIBLE_TITLE_RX = /\b(holy bible|holy scripture|scripture biography|bible studies|expositions? of|quiet talks on|interpreted for|the bible\b(?! in spain)|king james (version|bible)|douay|world english bible|vulgate|new testament|old testament|the (four )?gospels\b|gospels? (of|according to) (st\.? |saint )?(matthew|mark|luke|john)|suppressed gospels|book of psalms|the psalms\b|children's bible|bible stor(y|ies))/i;
+const BIBLE_KEEP_RX = /-- (fiction|poetry|drama)$|^bible plays|^bible and science|^bible\. old testament -- legends|^bible -- chronology/i;
+const BLOCKED_BN_BIBLE = /বাইবেল|ইঞ্জিল|ইঞ্জীল|বাইবল|ধর্ম্ম?পুস্তক|সুসমাচার|নূতন নিয়ম|পুরাতন নিয়ম|গীতসংহিতা/;
+const bibleReason = (b) => {
+  if (b.origin === 'bnws') return BLOCKED_BN_BIBLE.test(b.title || '') ? 'the Bible (Bangla translation or gospel tract)' : '';
+  if (b.origin === 'pg' && Number(b.source_id) === 15968) return ''; // George Bethune English (a convert to Islam), not a Bible edition
+  const subj = (b.subjects || []).map((x) => String(x).trim());
+  if (subj.some((x) => BIBLE_KEEP_RX.test(x))) return '';
+  if (subj.some((x) => BIBLE_SUBJECT_RX.test(x)) || BIBLE_TITLE_RX.test(b.title || '')) return 'the Bible';
+  return '';
+};
+
 // Titles and authors that are left out wherever they appear (also catches other editions).
-const TITLE_RX = /\b(mahomet|mohammed|mahommed|mohamet)\b.*\b(imposture|impostor|false prophet)|\bfalse prophet\b|age of reason|the antichrist|the anti-christ|twilight of the idols|necessity of atheism|apology for atheism|atheist manifesto|path to atheism|mistakes of (moses|jesus)|bible romances|crimes of christianity|tyranny of god|is the bible indictable|sixteen crucified saviou?rs|frauds and follies of the fathers|fanny hill|kama ?sutra|ananga ranga|perfumed garden|\bsatanis|black magic|devil-worship|witches' dream book|fortune[- ]tell|telling fortunes|\bhoroscope\b|nostradam|tetrabiblos|\btarot\b|cartomancy|palmistry|bartender|\bcocktails?\b|mix and serve|home made wines|wine-maker|brewing of beer|practical brewer|london and country brewer|the flowing bowl|the art of drinking|champagne|curiosities of ale|american beers|beer, its history/i;
+const TITLE_RX = /\b(mahomet|mohammed|mahommed|mohamet)\b.*\b(imposture|impostor|false prophet)|\bfalse prophet\b|age of reason|the antichrist|the anti-christ|twilight of the idols|necessity of atheism|apology for atheism|atheist manifesto|path to atheism|mistakes of (moses|jesus)|bible romances|crimes of christianity|tyranny of god|is the bible indictable|sixteen crucified saviou?rs|frauds and follies of the fathers|fanny hill|kama ?sutra|ananga ranga|perfumed garden|\bsatanis|black magic|devil-worship|witches' dream book|fortune[- ]tell|telling fortunes|\bhoroscope\b|nostradam|tetrabiblos|\btarot\b|cartomancy|palmistry|bartender|\bcocktails?\b|mix and serve|home made wines|wine-maker|brewing of beer|practical brewer|london and country brewer|the flowing bowl|the art of drinking|champagne|curiosities of ale|american beers|beer, its history|abdu'l-bah|bah[aá]'u'll[aá]h/i;
 // Writers of atheist and anti-religion polemics.
 const AUTHOR_RX = /\bingersoll, robert\b|\bbradlaugh\b|\bfoote, g(eorge)?\.? ?w|\bwheeler, joseph mazzini|\bholyoake\b|\bholbach\b|\bmeslier\b|\bfeuerbach\b|\bremsburg\b|\bgraves, kersey\b|\bmangasarian\b|\btaylor, robert, 1784|\bblavatsky\b|\bbesant, annie\b|\bleadbeater\b|\bpaine, thomas\b.*\bage of reason\b/i;
 // Library of Congress subject headings for erotica, occult practice and the promotion of alcohol.
 const SUBJECT_RX = [
   /^erotic (literature|fiction|stories|poetry)|^erotica|^erotic literature,|^flagellants and flagellation/i,
   /^occultism(?! -- (history|controversial))|^theosophy|^spiritualism$|^mediums$|^satanism|^fortune-telling|^palmistry|^divination|^astrology$|^magic, (black|ceremonial)|^necromancy|^hermetism/i,
+  /^bahai faith|^babism/i,
   /^wine and wine making|^cocktails|^liquors|^brewing$|^drinking songs|^bartending|^alcoholic beverages$/i,
   /^atheism -- (early works|doctrines)|^free thought$|^freethinkers$|^secularism$|^(christianity|religion|bible|theism|god|islam|qur'an|koran) -- controversial literature/i,
 ];
@@ -77,6 +94,8 @@ const KEEP_AUTHOR_RX = /\btolstoy\b|\bspinoza\b|\bhume, david\b|\bmill, john stu
 
 export function blockReason(b) {
   if (b.origin === 'pg' && BLOCKED_PG.has(Number(b.source_id))) return BLOCKED_PG.get(Number(b.source_id));
+  const bib = bibleReason(b);
+  if (bib) return bib;
   if (b.origin === 'bnws') { const k = String(b.slug || '').replace(/^bn\//, ''); return BLOCKED_BN.get(k) || (/ব্লাভাৎস্কি/.test((b.agents || []).map((a) => a.name).join(' ')) ? 'Blavatsky: theosophy and occultism' : ''); }
   const title = b.title || '';
   const names = (b.agents || []).map((a) => a.sort || a.name || '').join('; ');

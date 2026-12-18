@@ -161,9 +161,7 @@ export const BANGLA_SHELF = [
     { en: 'The Rigveda', author: 'Vedic', items: [e('rigbed-sanghita-h17ec5bd9', 'ঋগ্বেদ সংহিতা', 'রমেশচন্দ্র দত্ত', '1883', '1909')] },
     { en: 'Bhagavata Purana', author: 'Vyasa', items: [e('shrimadbhagabatam-h02e27461', 'শ্রীমদ্ভাগবতম্‌', 'রামনারায়ণ বিদ্যারত্ন', '1878', null)] },
   ] },
-  { key: 'mideast', en: 'Persian, Arabic & scripture', bn: 'ফারসি, আরবি ও ধর্মগ্রন্থ', books: [
+  { key: 'mideast', en: 'Persian & Arabic', bn: 'ফারসি ও আরবি', books: [
     { en: 'Hatim Tai', author: 'Persian romance', items: [ia('dli.bengal.10689.8018', 'হাতেমতাই', 'ঈশ্বরচন্দ্র সরকার', '1878', null, 'translation', 'Printed 1878; translator\'s dates not confirmed.'), ia('dli.bengal.10689.5238', 'হাতেমতাই', 'বিজয়নাথ মুখোপাধ্যায়', '1888', null, 'translation', 'Printed 1888; translator\'s dates not confirmed.'), e('hatem-taj-i-q129175688', 'হাতেম্‌ তায়ি', 'গোলাম রব্বানী ও অন্যান্য', '1861', null), e('hatematai-hc35d9d41', 'হাতেমতাই', 'অধরচন্দ্র মিত্র', '1897', null)] },
-    { en: 'The Gospels (Injil)', author: 'scripture', items: [e('injil-mukaddas-q112034685', 'ইঞ্জিল মুকদ্দস্‌', 'হারাণচন্দ্র রাহা', '1878', null)] },
-    { en: 'The Bible', author: 'scripture', items: [e('baibel-puratan-nij-m-o-natun-nij-m-q20160290', 'বাইবেল পুরাতন নিয়ম ও নতুন নিয়ম', 'Bible Society translation', 'old edition', null)] },
   ] },
 ];

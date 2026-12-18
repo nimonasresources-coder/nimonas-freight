@@ -1209,16 +1209,18 @@ page('/about/', layout({
   const uniq = [...new Map(BLOCKED.map((x) => [x.origin + ':' + x.id, x])).values()];
   const group = (x) => {
     const r = x.reason.toLowerCase();
+    if (/^the bible/.test(r)) return 'bible';
     if (/erotic|erotica|flagell|fanny|kama|perfumed|ananga/.test(r + ' ' + x.title.toLowerCase())) return 'erotica';
     if (/wine|cocktail|liquor|brew|drink|bartend|champagne|beer|alcohol/.test(r + ' ' + x.title.toLowerCase())) return 'alcohol';
     if (/occult|theosoph|spiritual|medium|satan|fortune|palmist|divination|astrolog|horoscope|tarot|necromancy|hermet|blavatsky|black magic|devil/.test(r + ' ' + x.title.toLowerCase())) return 'occult';
-    if (/islam|quran|prophet|muslim|missionar|zwemer|saracen|mohammed|caliphate|yavana|dante|bahai|nation of islam|burton|stoddard/.test(r)) return 'islam';
+    if (/islam|quran|prophet|muslim|missionar|zwemer|saracen|mohammed|caliphate|yavana|dante|bahai|babism|abdu|nation of islam|burton|stoddard/.test(r)) return 'islam';
     return 'religion';
   };
-  const n = { islam: 0, religion: 0, erotica: 0, occult: 0, alcohol: 0 };
+  const n = { islam: 0, bible: 0, religion: 0, erotica: 0, occult: 0, alcohol: 0 };
   for (const x of uniq) n[group(x)]++;
   const ROWS = [
     ['islam', 'Works written to attack or belittle Islam, the Quran or the Prophet Muhammad ﷺ', 'ইসলাম, কুরআন বা নবী মুহাম্মদ (সা.)-কে আক্রমণ বা ছোট করার উদ্দেশ্যে লেখা বই', 'Missionary polemics aimed at Muslims, mocking or "debunking" lives of the Prophet, novels that portray him as a character, hostile histories, Quran translations whose prefaces call the Quran a forgery, Dante\'s Inferno (which degrades the Prophet), and Bangla works that insult Muslims.'],
+    ['bible', 'The Bible', 'বাইবেল', 'Bible editions in every translation, Bible-story books, and commentaries and sermons on the Bible, in English and Bangla. Literature that only takes its story from the Bible (for example Paradise Lost and Ben-Hur) stays, as do science and history books.'],
     ['religion', 'Atheist and anti-religion polemics', 'নাস্তিকতা ও ধর্মবিরোধী প্রচারণামূলক বই', 'Books written to attack belief in God or to mock religion.'],
     ['erotica', 'Erotica', 'অশ্লীল সাহিত্য', 'Erotic fiction and erotic literature.'],
     ['occult', 'Occult, magic, astrology and fortune-telling manuals', 'জাদুবিদ্যা, জ্যোতিষ ও ভাগ্য গণনার বই', 'How-to books for practices Islam forbids. Critical studies of superstition (for example Mackay\'s "Extraordinary Popular Delusions") stay.'],
@@ -1230,7 +1232,7 @@ page('/about/', layout({
     desc: 'NIMONAS LIBRARY is an ocean of free knowledge that respects Islam. What we leave out and why: works attacking Islam or the Prophet, anti-religion polemics, erotica, occult manuals and books promoting alcohol.',
     body: `<div class="wrap prose">${crumbs([['Home', '/'], ['About', '/about/'], ['Content policy', null]])}
 <h1>Content policy <small lang="bn">বিষয়বস্তুর নীতি</small></h1>
-<p class="lead">NIMONAS LIBRARY is meant to be an ocean of knowledge: science, history, literature, business, philosophy and the great books of every civilisation, free for everyone. It is also a library that respects Islam. Scholarship about Islam by non-Muslim writers stays when it is respectful history, art, travel or philosophy. The scriptures and literature of other faiths stay, for study. We leave out only the kinds of work below.</p>
+<p class="lead">NIMONAS LIBRARY is meant to be an ocean of knowledge: science, history, literature, business, philosophy and the great books of every civilisation, free for everyone. It is also a library that respects Islam. Scholarship about Islam by non-Muslim writers stays when it is respectful history, art, travel or philosophy. The literature of other faiths stays, for study, but not the Bible itself. We leave out only the kinds of work below.</p>
 <p class="lead" lang="bn">নিমোনাস লাইব্রেরি জ্ঞানের সাগর: বিজ্ঞান, ইতিহাস, সাহিত্য, ব্যবসা, দর্শন ও সব সভ্যতার শ্রেষ্ঠ বই, সবার জন্য বিনামূল্যে। একই সঙ্গে এটি ইসলামের প্রতি শ্রদ্ধাশীল একটি লাইব্রেরি। নিচের ধরনের বই আমরা রাখি না।</p>
 <table class="table policy-table"><thead><tr><th>Left out</th><th>Titles</th></tr></thead><tbody>
 ${ROWS.map(([k, en, bnT, note]) => `<tr><td><b>${esc(en)}</b><br><span lang="bn">${esc(bnT)}</span><br><span class="muted small">${esc(note)}</span></td><td class="num">${n[k]}</td></tr>`).join('')}

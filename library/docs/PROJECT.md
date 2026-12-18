@@ -210,8 +210,10 @@ list on /advertise/#halal). The build fails unless each booked ad in `scripts/li
   - atheist and anti-religion polemics;
   - erotica;
   - occult, magic, astrology and fortune-telling manuals;
-  - books that promote alcohol.
-- Kept: respectful scholarship about Islam by non-Muslim writers, other faiths' scriptures (for study), and critical studies of superstition.
+  - books that promote alcohol;
+  - the Bible (owner's decision, 2026-12-18): every edition and translation, including Bangla, plus Bible-story books and Bible commentaries and sermons;
+  - Bahá'í scripture.
+- Kept: respectful scholarship about Islam by non-Muslim writers, literature that only takes its story from the Bible (Paradise Lost, Ben-Hur), science and history books about the Bible, and critical studies of superstition.
 - The build prints how many records were left out. Run `npm run build` and read the "Content policy:" line.
 
 ## Smooth experience
