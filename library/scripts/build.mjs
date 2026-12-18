@@ -1156,7 +1156,19 @@ page('/about/privacy/', layout({
 }));
 
 // ---------- home pages ----------
-const recent = [...pgBooks].sort((a, b) => (b.issued || '').localeCompare(a.issued || '')).slice(0, 12);
+// Curated, family-friendly picks for the home page (from the Articles & Essays shelves), rotating daily.
+const pgByStr = new Map(pgBooks.map((b) => [String(b.source_id), b]));
+const ESSENTIAL = (() => {
+  const per = ARTICLE_SHELVES.map((sh) => sh.en_items.map((x) => pgByStr.get(String(x.pg))).filter((b) => b && b.cover));
+  const out = [], day = Math.floor(Date.now() / 86400000);
+  for (let r = 0; out.length < 16 && r < 6; r++) for (const list of per) if (list.length) { const b = list[(day + r) % list.length]; if (!out.includes(b)) out.push(b); }
+  return out.slice(0, 16);
+})();
+// Covers for the hero display: famous books whose Project Gutenberg covers are artwork, plus a Bangla classic.
+const HERO_BOOKS = [1342, 2701, 1661, 11, 84].map((n) => pgByStr.get(String(n))).filter((b) => b && b.cover);
+const heroBn = (COLLECTIONS.find((c) => c.slug === 'bangla-classics')?.items || [])[0];
+// Surah Al-Alaq 96:1, the first revelation: "Read", from the site's verified Quran text.
+const IQRA = { ar: hafs['96'][0].text, en: en['96'][0].text.replace(/^\(\d+\)\s*/, '').replace(/\s*[–-]\s*$/, '.'), bn: bn['96'][0].text.replace(/\s*\[[০-৯0-9]+\]/g, '').replace(/\s*[–-]\s*$/, '।') };
 const homeShelves = (lang) => [COLLECTIONS[0], COLLECTIONS[1], COLLECTIONS[2]].map((col) => `<h3 class="shelf-title"><a href="/collections/${col.slug}/"${lang === 'bn' && col.title_bn ? ' lang="bn"' : ''}>${esc(lang === 'bn' && col.title_bn ? col.title_bn : col.title)}</a></h3><div class="shelf">${col.items.slice(0, 10).map(bookCard).join('')}</div>`).join('');
 const dayIndex = Math.floor(Date.now() / 86400000);
 for (const lang of ['en', 'bn', 'ar']) {
@@ -1170,6 +1182,7 @@ for (const lang of ['en', 'bn', 'ar']) {
     body: `
 <section class="hero">
   <div class="wrap">
+    <div class="hero-books" aria-hidden="true">${[...HERO_BOOKS.slice(0, 4), heroBn].filter(Boolean).map((b, i) => `<span class="hb hb${i}">${cover(b, 'lg')}</span>`).join('')}</div>
     <p class="eyebrow">${t.brand}</p>
     ${lang !== 'bn' ? '<p class="hero-bn" lang="bn">জ্ঞানের দরজা সবার জন্য খোলা</p>' : ''}
     <h1>${t.tagline}</h1>
@@ -1218,9 +1231,10 @@ for (const lang of ['en', 'bn', 'ar']) {
     <div class="sec-head"><h2>${t.navJourneys}</h2><a href="/journeys/">${t.exploreAll} →</a></div>
     <div class="col-grid">${JOURNEYS.slice(0, 4).map((j) => `<a class="col-card" href="/journeys/${j.slug}/"><h3>${esc(j.title)}</h3><p>${esc(j.level)}</p><span>${j.steps.length} stages</span></a>`).join('')}</div>
   </section>
-  <section>
-    <div class="sec-head"><h2>${t.recentlyAdded}</h2><a href="/browse/?sort=recent">${t.exploreAll} →</a></div>
-    <div class="shelf">${recent.map(bookCard).join('')}</div>
+  <section class="essential">
+    <div class="sec-head"><h2>${lang === 'bn' ? 'অবশ্যপাঠ্য' : lang === 'ar' ? 'قراءات أساسية' : 'Essential reading'} <span lang="bn" class="muted">${lang === 'bn' ? 'Essential reading' : 'অবশ্যপাঠ্য'}</span></h2><a href="/articles/">${t.exploreAll} →</a></div>
+    <p class="muted">${lang === 'bn' ? 'ব্যবসা, বাণিজ্য, শিপিং, দর্শন, বিজ্ঞান ও ইসলামি চিন্তার শ্রেষ্ঠ বই: প্রতিদিন নতুন বাছাই।' : lang === 'ar' ? 'أفضل الكتب في التجارة والملاحة والفلسفة والعلوم والفكر الإسلامي، باختيار جديد كل يوم.' : 'The great books of business, trade, shipping, philosophy, science and Islamic thought, a new selection every day.'}</p>
+    <div class="shelf shelf-edition">${ESSENTIAL.map((b) => bookCard({ ...b, cover: null })).join('')}</div>
   </section>
   <section class="ar-band">
     <div class="sec-head"><h2>${lang === 'bn' ? 'প্রবন্ধ ও নিবন্ধ' : lang === 'ar' ? 'مقالات' : 'Articles &amp; Essays'} <span lang="bn" class="muted">${lang === 'bn' ? 'Articles &amp; Essays' : 'প্রবন্ধ ও নিবন্ধ'}</span></h2><a href="/articles/">${t.exploreAll} →</a></div>
@@ -1231,6 +1245,11 @@ for (const lang of ['en', 'bn', 'ar']) {
     <div><h2>${t.navFree}</h2><p>${lang === 'bn' ? 'আমাদের লাইব্রেরিতে নেই? একবার খুঁজলেই ১৪টি বৈধ ফ্রি বইয়ের সাইটে একই বই খুঁজে দেখুন।' : lang === 'ar' ? 'لم تجده هنا؟ ابحث مرة واحدة في ١٤ موقعًا قانونيًا للكتب المجانية.' : 'Not in our library? Search 14 legal free-book websites at once.'}</p></div>
     <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a><a class="chip" href="/world-classics/">50 World Classics</a><a class="chip" href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><a class="chip" href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a></div>
   </section>
+  <a class="iqra" href="${p}/quran/96/">
+    <span class="iqra-ar" lang="ar" dir="rtl">${esc(IQRA.ar)}</span>
+    <span class="iqra-tr">${lang === 'bn' ? `<span lang="bn">${esc(IQRA.bn)}</span>` : esc(IQRA.en)}</span>
+    <span class="iqra-ref">${lang === 'bn' ? '<span lang="bn">সূরা আল-আলাক ৯৬:১ · প্রথম অবতীর্ণ আয়াত</span>' : lang === 'ar' ? 'سورة العلق ٩٦:١' : 'Surah Al-ʿAlaq 96:1 · the first words revealed'}</span>
+  </a>
   <p class="muted small">${t.honestCount}</p>
 </div>`,
   }));
