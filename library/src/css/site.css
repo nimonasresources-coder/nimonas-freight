@@ -329,3 +329,7 @@ html.dark .surah-ar { color: #8fd0c5; }
 .cover-bn .cover-t { font: 600 .95rem/1.35 'Noto Sans Bengali', var(--sans); }
 .cover-bn .cover-a { font-family: 'Noto Sans Bengali', var(--sans); letter-spacing: 0; font-size: .78rem; }
 .cover-bn.lg .cover-t { font-size: 1.3rem; }
+.other-eds { margin-top: 28px; padding: 16px 18px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.other-eds h2 { margin-top: 0; font-size: 1.15rem; }
+.free-results { margin: 18px 0 28px; }
+ul.plain { list-style: none; padding: 0; } ul.plain li { padding: 6px 0; border-bottom: 1px solid var(--line); }

@@ -93,7 +93,7 @@ document.querySelectorAll('[data-save]').forEach((b) => {
   paint();
   b.addEventListener('click', () => {
     if (get('bookmark', 'book:' + id)) remove('bookmark', 'book:' + id);
-    else set('bookmark', 'book:' + id, { type: 'book', title: b.dataset.title, href: `/book/${b.dataset.slug}/` });
+    else set('bookmark', 'book:' + id, { type: 'book', title: b.dataset.title, href: b.dataset.href || `/book/${b.dataset.slug}/` });
     paint();
   });
 });

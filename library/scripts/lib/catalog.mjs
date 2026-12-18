@@ -154,7 +154,10 @@ export function parseAgent(raw) {
 }
 
 export function loadGutenberg(file, popularity = { counts: {} }) {
-  const rows = parseCSV(readFileSync(file, 'utf8'));
+  return loadGutenbergText(readFileSync(file, 'utf8'), popularity);
+}
+export function loadGutenbergText(text, popularity = { counts: {} }) {
+  const rows = parseCSV(text);
   return rows.map((r) => {
     const id = Number(r['Text#']);
     const agents = r.Authors ? r.Authors.split(/;\s*/).filter(Boolean).map(parseAgent) : [];

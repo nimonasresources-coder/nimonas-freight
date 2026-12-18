@@ -3,9 +3,10 @@
 import { mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { loadGutenberg, loadWikisourceBn, CATEGORIES, langName, slugify } from './lib/catalog.mjs';
+import { gunzipSync } from 'node:zlib';
+import { loadGutenberg, loadGutenbergText, loadWikisourceBn, CATEGORIES, langName, slugify } from './lib/catalog.mjs';
 import { T, LANGS, num } from '../src/js/i18n.js';
-import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES } from './lib/directories.mjs';
+import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES, FREE_SITES } from './lib/directories.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist');
@@ -30,6 +31,11 @@ const pgBooks = loadGutenberg(path.join(root, 'data', 'pg_catalog_extract.csv'),
 const bnBooks = loadWikisourceBn(path.join(root, 'data', 'bn_wikisource.json'));
 const bnMeta = JSON.parse(readFileSync(path.join(root, 'data', 'bn_wikisource.json'), 'utf8'));
 const books = [...pgBooks, ...bnBooks];
+// Full catalogue: every other English text e-book on Project Gutenberg, rendered on demand at /ebook/<id>/
+// by functions/ebook/[id].js from small data shards (keeps the site under the host's 20,000-file limit).
+const featuredPg = new Set(pgBooks.map((b) => b.source_id));
+const longTail = loadGutenbergText(gunzipSync(readFileSync(path.join(root, 'data', 'pg_catalog_en.csv.gz'))).toString('utf8'), popularity).filter((b) => !featuredPg.has(b.source_id) && b.title && !/^no title$/i.test(b.title.trim()));
+const TOTAL = books.length + longTail.length;
 const STATUS_BN = { validated: 'Validated text (proofread twice)', proofread: 'Proofread text', scan: 'Scanned pages (text not yet proofread)' };
 // Ranking used for shelves: Project Gutenberg's published 30-day downloads; Bangla editions by Wikisource proofreading status.
 const rank = (b) => b.origin === 'pg' ? b.pop : ({ validated: 3, proofread: 2, scan: 1 }[b.status] || 0);
@@ -151,6 +157,7 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
       <a href="/browse/">${t.navBrowse}</a>
       <a href="/journeys/">${t.navJourneys}</a>
       <a href="/explorer/">${t.navExplorer}</a>
+      <a href="/free-books-online/">${t.navFree}</a>
     </nav>
     <form class="header-search" action="/search/" role="search">
       <label class="sr" for="hq">${t.search}</label>
@@ -178,6 +185,7 @@ ${body}
     <div>
       <a href="${p}/quran/">${t.navQuran}</a><br>
       <a href="/categories/">${t.navCategories}</a><br>
+      <a href="/free-books-online/">${t.navFree}</a><br>
       <a href="/journeys/">${t.navJourneys}</a><br>
       <a href="/about/">${t.navAbout}</a>
     </div>
@@ -446,6 +454,16 @@ page('/islamic/media/', layout({
 }));
 
 // ---------- books ----------
+// "Find other free editions": searches on legal free-book sites (searches, not claims that the title is there).
+const OTHER_PG = ['Standard Ebooks', 'LibriVox', 'Open Library', 'Internet Archive', 'English Wikisource'];
+const OTHER_BN = ['Bangla Wikisource (উইকিসংকলন)', 'Internet Archive', 'Open Library'];
+const otherEditions = (b) => {
+  const short = b.title.split(/[:;]/)[0].trim();
+  const lead = b.agents.find((a) => a.role === 'author');
+  const q = encodeURIComponent(b.origin === 'bnws' ? short : `${short}${lead ? ' ' + lead.name.split(' ').pop() : ''}`);
+  const sites = FREE_SITES.filter((x) => (b.origin === 'bnws' ? OTHER_BN : OTHER_PG).includes(x.name) && x.search);
+  return `<section class="other-eds"><h2>Find other free editions</h2><p class="muted small">Search these legal free libraries for other editions, audiobooks or scans of this title. Results are on their sites; availability varies. <a href="/free-books-online/">More free-book websites →</a></p><p class="chips">${sites.map((x) => `<a class="chip" href="${x.search(q)}" rel="noopener external nofollow">${esc(x.name)} ↗</a>`).join('')}</p></section>`;
+};
 const ROLE_LABEL = { author: '', translator: 'translator', editor: 'editor', illustrator: 'illustrator', contributor: 'contributor' };
 for (const b of books) {
   const isBn = b.origin === 'bnws';
@@ -512,6 +530,7 @@ ${crumbs([['Home', '/'], [cat.name.en, `/category/${cat.slug}/`], [short, null]]
     </dl>
   </div>
 </article>
+${otherEditions(b)}
 ${sameAuthor.length ? `<section><h2>More by <span${L}>${esc(b.agents[0].name)}</span></h2><div class="shelf">${sameAuthor.map(bookCard).join('')}</div></section>` : ''}
 ${related.length ? `<section><h2>Similar books</h2><div class="shelf">${related.map(bookCard).join('')}</div></section>` : ''}
 </div>`,
@@ -679,6 +698,20 @@ app('/r/', 'Resource', `<div class="wrap">${crumbs([['Home', '/'], ['Resource', 
 app('/account/', 'Sign in', `<div class="wrap narrow">${crumbs([['Home', '/'], ['Account', null]])}<div data-account></div></div>`, ['account.js']);
 app('/library/', 'My Library', `<div class="wrap">${crumbs([['Home', '/'], ['My Library', null]])}<h1>My Library</h1><div data-my-library></div></div>`, ['library.js']);
 app('/admin/', 'Administration', `<div class="wrap admin" data-admin><p>Loading…</p></div>`, ['admin.js']);
+page('/free-books-online/', layout({
+  pathname: '/free-books-online/', title: 'Free Books Online: legal sites to read & download | অনলাইনে ফ্রি বই | NIMONAS WORLD LIBRARY',
+  desc: 'Where to read and download free books legally: Project Gutenberg, Standard Ebooks, Bangla Wikisource, Internet Archive, Open Library, LibriVox audiobooks and more. Search them all from one page.',
+  scripts: ['free-sites.js'],
+  jsonld: [crumbLD([['Home', '/'], ['Free Books Online', null]]), { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Legal free-book websites', itemListElement: FREE_SITES.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, url: x.url })) }],
+  body: `<div class="wrap">${crumbs([['Home', '/'], ['Free Books Online', null]])}
+<h1>Free Books Online <small lang="bn">অনলাইনে ফ্রি বই</small></h1>
+<p class="lead">The best places on the web to read and download books for free, legally. Search our own library first, or search all of these sites at once.</p>
+<form class="big-search" data-free-search role="search"><label class="sr" for="fq">Title or author</label><input id="fq" name="q" type="search" placeholder="Title or author, e.g. Gitanjali, গীতাঞ্জলি, Sherlock Holmes" required><button class="btn-gold">Search</button></form>
+<div data-free-results aria-live="polite"></div>
+<div class="dir-grid">${FREE_SITES.map((x) => `<article class="dir-card"><h2>${esc(x.name)}</h2><p>${esc(x.what)}</p><p class="muted small"><b>Languages:</b> ${esc(x.lang)}<br><b>Terms:</b> ${esc(x.terms)}</p><p><a href="${x.url}" rel="noopener external">${esc(x.url.replace(/^https:\/\//, '').replace(/\/$/, ''))} ↗</a></p></article>`).join('')}</div>
+<p class="muted small">We list only sites that offer books legally: public-domain works, open licences, or lending by libraries. We do not link to sites that share copyrighted books without permission. Know a good legal site? <a href="/about/report/">Suggest it</a>.</p>
+<script type="application/json" id="free-sites-data">${JSON.stringify(FREE_SITES.filter((x) => x.search).map((x) => ({ name: x.name, tpl: x.search('{q}') }))).replace(/</g, '\\u003c')}</script></div>`,
+}));
 page('/about/', layout({
   pathname: '/about/', title: 'About NIMONAS WORLD LIBRARY', desc: 'Our mission, principles and how the library works.',
   body: `<div class="wrap narrow prose">${crumbs([['Home', '/'], ['About', null]])}<h1>About NIMONAS WORLD LIBRARY</h1>
@@ -691,7 +724,8 @@ page('/about/', layout({
 <h2>What is in the library today</h2><ul>
 <li>${pgBooks.length.toLocaleString('en')} e-books from Project Gutenberg: the ${popularity.counts ? 'most-downloaded English titles (by Project Gutenberg\'s published 30-day download counts, ' + esc(popularity.fetched) + ')' : 'selected titles'}, books on Bengal and Bangla literature in English, and the first 1,254 e-book numbers. Each has EPUB, Kindle and plain-text editions linked at gutenberg.org.</li>
 <li>${bnBooks.length.toLocaleString('en')} Bangla book editions from Bangla Wikisource (dump of ${esc(bnMeta.dump_date)}), by ${new Set(bnBooks.flatMap((b) => b.agents.map((a) => a.slug))).size.toLocaleString('en')} writers, translators and editors; ${bnBooks.filter((b) => b.work).length} with full typed text, ${bnBooks.filter((b) => b.agents.some((a) => a.role === 'translator')).length} translations into Bangla.</li>
-<li>${authors.size.toLocaleString('en')} people in total.</li>
+<li>The rest of Project Gutenberg's English catalogue, ${longTail.length.toLocaleString('en')} more e-books, each with its own page and the same EPUB, Kindle and text links. ${TOTAL.toLocaleString('en')} books in total.</li>
+<li>${authors.size.toLocaleString('en')} people in the featured catalogue.</li>
 <li>The complete Quran: 114 surahs, 6,236 ayahs, with Bengali and English translations and streamed recitation from ${RECITERS.length} reciters.</li>
 <li>Directories of ${HADITH_COLLECTIONS.length} hadith collections and ${TAFSIR_WORKS.length} tafsir works, linked to established free editions.</li></ul>
 <p><a href="/about/sources/">Sources &amp; licences →</a></p></div>`,
@@ -741,7 +775,7 @@ for (const lang of ['en', 'bn', 'ar']) {
     </form>
     <p class="hero-hints">${['Islamic history', 'Darwin', 'Shakespeare', 'রবীন্দ্রনাথ', 'Al-Fatihah', 'শরৎচন্দ্র', 'children', 'economics'].map((q) => `<a href="/search/?q=${encodeURIComponent(q)}">${esc(q)}</a>`).join('')}</p>
     <ul class="stats" aria-label="${t.honestCount}">
-      <li><b>${num(books.length, lang)}</b> ${lang === 'en' ? 'catalogue records' : lang === 'bn' ? 'ক্যাটালগ রেকর্ড' : 'سجلًا في الفهرس'}</li>
+      <li><b>${num(TOTAL, lang)}</b> ${lang === 'en' ? 'free books in English & Bangla' : lang === 'bn' ? 'ইংরেজি ও বাংলা ফ্রি বই' : 'كتابًا مجانيًا بالإنجليزية والبنغالية'}</li>
       <li><b>${num(authors.size, lang)}</b> ${lang === 'en' ? 'authors & translators' : lang === 'bn' ? 'লেখক ও অনুবাদক' : 'مؤلفًا ومترجمًا'}</li>
       <li><b>${num(6236, lang)}</b> ${lang === 'en' ? 'Quran ayahs, with 2 translations' : lang === 'bn' ? 'কুরআনের আয়াত, ২টি অনুবাদসহ' : 'آية قرآنية مع ترجمتين'}</li>
     </ul>
@@ -778,6 +812,23 @@ for (const lang of ['en', 'bn', 'ar']) {
 </div>`,
   }));
 }
+
+// ---------- full catalogue (on-demand pages) ----------
+const SHARDS = 400;
+const shards = Array.from({ length: SHARDS }, () => ({}));
+for (const b of longTail) {
+  shards[b.source_id % SHARDS][b.source_id] = { t: b.title, a: b.agents.map((x) => [x.name, x.role, x.dates]), l: b.languages, s: b.subjects, c: b.categories, lc: b.locc, i: b.issued, p: b.pop, ty: b.type, f: b.formats.length ? 1 : 0 };
+  sitemap.push({ loc: `${SITE}/ebook/${b.source_id}/`, alternates: { en: `/ebook/${b.source_id}/` } });
+}
+for (const b of pgBooks) shards[b.source_id % SHARDS][b.source_id] = { go: `/book/${b.slug}/` };
+shards.forEach((sh, n) => write(`data/eb/${n}.json`, JSON.stringify(sh)));
+const clean = (x) => String(x).replace(/[\t\n\r]+/g, ' ');
+write('data/eb/titles.tsv', longTail.map((b) => [b.source_id, clean(b.title), clean(b.agents.map((a) => a.name).join(', ')), b.pop].join('\t')).join('\n'));
+write('data/eb/meta.json', JSON.stringify({ shards: SHARDS, popularity_fetched: popularity.fetched, built: BUILT, categories: Object.fromEntries(CATEGORIES.map((c) => [c.slug, c.name])), others: FREE_SITES.filter((x) => OTHER_PG.includes(x.name) && x.search).map((x) => ({ name: x.name, tpl: x.search('{q}') })) }));
+// Page shell for on-demand pages: same layout, with placeholders the function fills (values are escaped there).
+const shell = layout({ pathname: '/ebook/__ID__/', title: '__TITLE__', desc: '__DESC__', body: '__BODY__' });
+sitemap.pop();
+write('data/eb/template.html', shell);
 
 // ---------- 404, robots, sitemap, headers, manifest ----------
 write('404.html', layout({ pathname: '/404', noindex: true, title: 'Page not found | NIMONAS WORLD LIBRARY', desc: 'Not found', body: `<div class="wrap narrow"><h1>Page not found</h1><p>Try searching the library instead.</p><form class="big-search" action="/search/"><input name="q" type="search" aria-label="Search"><button class="btn-gold">Search</button></form></div>` }));
@@ -836,6 +887,8 @@ const report = {
   hadith_collections_linked: HADITH_COLLECTIONS.length,
   tafsir_works_linked: TAFSIR_WORKS.length,
   pages: urls.length,
+  full_catalogue_on_demand: longTail.length,
+  total_books: TOTAL,
 };
 write('data/build-report.json', JSON.stringify(report, null, 1));
 console.log('Build complete:', JSON.stringify(report));

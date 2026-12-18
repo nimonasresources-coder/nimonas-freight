@@ -11,6 +11,14 @@ Selection (`scripts/import/gutenberg.py`, 6,724 records):
 
 To refresh: download both feeds and run `python3 scripts/import/gutenberg.py pg_catalog.csv rdf-files.tar.bz2 6000`, then rebuild.
 
+## data/pg_catalog_en.csv.gz
+
+All English-language rows of Project Gutenberg's official `pg_catalog.csv` (written by `scripts/import/gutenberg.py`). Rows already in the featured set, and three rows titled "No title", are excluded from the on-demand catalogue. Download counts come from the same RDF feed as above.
+
+## Free Books Online directory
+
+`FREE_SITES` in `scripts/lib/directories.mjs`: 14 sites that offer books free and legally. Each entry states what the site offers and its terms; the site only links to them and copies nothing.
+
 ## data/bn_wikisource.json
 Built by `scripts/import/bn-wikisource.py` from the official Wikimedia dump of Bangla Wikisource, https://dumps.wikimedia.org/bnwikisource/20261201/ (`pages-articles.xml.bz2`). The Wikisource API was not used: it rate-limits shared addresses.
 

@@ -6,7 +6,8 @@ Inputs (official Project Gutenberg feeds, downloaded by the caller):
   rdf-files.tar.bz2   https://www.gutenberg.org/cache/epub/feeds/rdf-files.tar.bz2
 Outputs:
   data/pg_catalog_extract.csv  rows copied verbatim from pg_catalog.csv
-  data/pg_popularity.json      Project Gutenberg's own "downloads in the last 30 days" figure per selected book
+  data/pg_popularity.json      Project Gutenberg's own "downloads in the last 30 days" figure per English text e-book
+  data/pg_catalog_en.csv.gz    every English text e-book row (verbatim), for the full catalogue served on demand at /ebook/<id>/
 
 Selection (nothing is invented; every row is an unmodified catalogue row):
   * the TOP_EN most-downloaded English text e-books (by PG's 30-day download count),
@@ -14,7 +15,7 @@ Selection (nothing is invented; every row is an unmodified catalogue row):
   * every row already in the previous extract (so existing URLs keep working).
 Usage: python3 scripts/import/gutenberg.py pg_catalog.csv rdf-files.tar.bz2 [TOP_EN]
 """
-import csv, io, json, re, sys, tarfile, datetime, os
+import csv, gzip, io, json, re, sys, tarfile, datetime, os
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 cat_file, rdf_file = sys.argv[1], sys.argv[2]
@@ -58,9 +59,13 @@ pop = {
     'source_url': 'https://www.gutenberg.org/cache/epub/feeds/rdf-files.tar.bz2',
     'metric': 'Downloads from gutenberg.org in the last 30 days, as published by Project Gutenberg',
     'fetched': datetime.date.today().isoformat(),
-    'counts': {str(int(r['Text#'])): downloads[int(r['Text#'])] for r in selected if int(r['Text#']) in downloads},
+    'counts': {str(int(r['Text#'])): downloads[int(r['Text#'])] for r in selected + en if int(r['Text#']) in downloads},
 }
+with gzip.open(os.path.join(ROOT, 'data', 'pg_catalog_en.csv.gz'), 'wt', encoding='utf-8', newline='', compresslevel=9) as f:
+    w = csv.DictWriter(f, fieldnames=fields, lineterminator='\n')
+    w.writeheader()
+    w.writerows(sorted(en, key=lambda r: int(r['Text#'])))
 with open(os.path.join(ROOT, 'data', 'pg_popularity.json'), 'w', encoding='utf-8') as f:
     json.dump(pop, f, separators=(',', ':'))
-print(json.dumps({'catalogue_rows': len(rows), 'selected': len(selected), 'top_en': TOP_EN,
+print(json.dumps({'catalogue_rows': len(rows), 'selected': len(selected), 'top_en': TOP_EN, 'english_total': len(en),
                   'bengal_related': sum(1 for r in selected if bengal.search(r['Subjects'] + ' ' + r['Bookshelves']))}))

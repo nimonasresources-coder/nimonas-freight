@@ -100,4 +100,34 @@ export async function search(q, limit = 50) {
   }
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
 }
+// Full Project Gutenberg English catalogue (on-demand pages at /ebook/<id>/). Loaded only when needed.
+let fullPromise;
+export function loadFull() {
+  fullPromise ||= fetch('/data/eb/titles.tsv').then((r) => (r.ok ? r.text() : '')).then((t) => t.split('\n').filter(Boolean).map((l) => {
+    const [id, title, sub, p] = l.split('\t');
+    return { id, title, sub, pop: Number(p) || 0, nt: ' ' + norm(title) + ' ', na: ' ' + norm(sub) + ' ' };
+  }));
+  return fullPromise;
+}
+export async function searchFull(q, limit = 40) {
+  const rows = await loadFull();
+  const nq = norm(q);
+  if (!nq) return [];
+  let toks = nq.split(' ').filter((t) => !STOP.has(t));
+  if (!toks.length) toks = nq.split(' ');
+  const out = [];
+  for (const r of rows) {
+    let score = 0, ok = true;
+    for (const t of toks) {
+      const inT = r.nt.includes(' ' + t), inA = r.na.includes(' ' + t);
+      if (!inT && !inA) { ok = false; break; }
+      score += inT ? 5 : 4;
+    }
+    if (!ok) continue;
+    if (r.nt.includes(' ' + nq)) score += 4;
+    score += Math.log10(1 + r.pop) * 0.8;
+    out.push({ type: 'Book', title: r.title, sub: r.sub, href: `/ebook/${r.id}/`, score });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, limit);
+}
 export { norm };

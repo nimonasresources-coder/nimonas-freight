@@ -21,7 +21,7 @@ printf 'ADMIN_EMAILS=admin@example.test\n' > .dev.vars
 npm run db:migrate:local
 npm run dev:test &                 # reader points at the local fixture
 npm test                           # API + content (49 checks)
-npm run test:ui                    # browser, desktop + mobile (28 checks)
+npm run test:ui                    # browser, desktop + mobile (36 checks)
 ```
 
 ## Layout
@@ -35,6 +35,7 @@ npm run test:ui                    # browser, desktop + mobile (28 checks)
 | `scripts/import/` | Re-runnable importers: `gutenberg.py` (official PG catalogue + download counts), `bn-wikisource.py` (official Bangla Wikisource dump). See `data/PROVENANCE.md`. |
 | `src/` | CSS, browser modules, images |
 | `functions/api/[[path]].js` | API |
+| `functions/ebook/[id].js` | On-demand pages for the full English Gutenberg catalogue (`/ebook/<id>/`) |
 | `migrations/` | D1 schema |
 | `data/` | Source data with provenance (`data/PROVENANCE.md`) |
 | `tests/` | API and browser tests |
