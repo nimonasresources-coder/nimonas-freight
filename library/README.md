@@ -2,6 +2,8 @@
 
 *A Universe of Knowledge. Open to Everyone.* A free, legally accessible digital library with a full Quran and Islamic knowledge centre, in English, বাংলা and العربية. Built for Cloudflare Pages + Functions + D1.
 
+Live at **https://nimonaslibrary.com** (Cloudflare Pages project `nimonas-world-library`). `www.nimonaslibrary.com` redirects to it, and the old address `library.nimonas.com.bd` is kept as a redirect for existing links.
+
 The full project document (architecture, sources, licensing, test results, deployment and costs) is in [docs/PROJECT.md](docs/PROJECT.md).
 
 ## Quick start
