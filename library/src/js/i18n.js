@@ -9,7 +9,7 @@ export const LANGS = {
 
 export const T = {
   en: {
-    brand: 'NIMONAS WORLD LIBRARY',
+    brand: 'NIMONAS LIBRARY',
     tagline: 'A Universe of Knowledge. Open to Everyone.',
     heroLead: "Discover great books, study the Quran, listen to recitations and reach the world's free, legally accessible knowledge through one organised library.",
     searchPlaceholder: 'What would you like to discover today?',
@@ -68,7 +68,7 @@ export const T = {
     externalSource: 'External source',
   },
   bn: {
-    brand: 'নিমোনাস ওয়ার্ল্ড লাইব্রেরি',
+    brand: 'নিমোনাস লাইব্রেরি',
     tagline: 'জ্ঞানের এক মহাবিশ্ব। সবার জন্য উন্মুক্ত।',
     heroLead: 'মহান বই আবিষ্কার করুন, কুরআন অধ্যয়ন করুন, তিলাওয়াত শুনুন এবং একটি সুসংগঠিত লাইব্রেরিতে বিশ্বের বিনামূল্যের ও বৈধভাবে প্রাপ্য জ্ঞানে পৌঁছান।',
     searchPlaceholder: 'আজ আপনি কী আবিষ্কার করতে চান?',
@@ -127,7 +127,7 @@ export const T = {
     externalSource: 'বাহ্যিক উৎস',
   },
   ar: {
-    brand: 'مكتبة نيموناس العالمية',
+    brand: 'مكتبة نيموناس',
     tagline: 'كونٌ من المعرفة، مفتوحٌ للجميع.',
     heroLead: 'اكتشف الكتب العظيمة، وادرس القرآن الكريم، واستمع إلى التلاوات، وتصفّح المعرفة المجانية المتاحة قانونيًا في العالم عبر مكتبة واحدة منظّمة.',
     searchPlaceholder: 'ماذا تودّ أن تكتشف اليوم؟',
@@ -187,6 +187,7 @@ export const T = {
   },
 };
 
+const group = (n) => (typeof n === 'number' && n >= 10000 ? n.toLocaleString('en-US') : String(n));
 export const num = (n, lang) =>
-  lang === 'bn' ? String(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d])
-    : lang === 'ar' ? String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n);
+  lang === 'bn' ? group(n).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d])
+    : lang === 'ar' ? group(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]).replace(/,/g, '٬') : group(n);

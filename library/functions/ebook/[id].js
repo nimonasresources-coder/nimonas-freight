@@ -64,7 +64,7 @@ export async function onRequestGet({ params, request, env }) {
 <section class="other-eds"><h2>Find other free editions</h2><p class="muted small">Search these legal free libraries for other editions, audiobooks or scans of this title. Results are on their sites; availability varies. <a href="/free-books-online/">More free-book websites →</a></p><p class="chips">${others}</p></section>
 </div>
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Book', name: b.t, url: `${url.origin}/ebook/${id}/`, inLanguage: b.l, author: b.a.filter((x) => x[1] === 'author').map((x) => ({ '@type': 'Person', name: x[0] })), about: b.s, isAccessibleForFree: true, sameAs: base, bookFormat: 'https://schema.org/EBook', license: 'https://www.gutenberg.org/policy/license.html' }).replace(/</g, '\\u003c')}</script>`;
-  const title = `${short}${lead ? ' by ' + lead[0] : ''}: free EPUB, Kindle & online | NIMONAS WORLD LIBRARY`;
+  const title = `${short}${lead ? ' by ' + lead[0] : ''}: free EPUB, Kindle & online | NIMONAS LIBRARY`;
   const desc = `${b.t}${lead ? ', by ' + lead[0] : ''}. ${b.s.slice(0, 3).join('; ')}. Public domain in the USA; available free from Project Gutenberg.`.slice(0, 300);
   const html = shell.replaceAll('__ID__', id).replace(/__TITLE__/g, esc(title)).replace(/__DESC__/g, esc(desc)).replace('__BODY__', () => body);
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600' } });

@@ -1,4 +1,4 @@
-# NIMONAS WORLD LIBRARY: project document
+# NIMONAS LIBRARY: project document
 
 *A Universe of Knowledge. Open to Everyone.*
 Status as of 2026-12-18: **built and tested locally; not deployed.**

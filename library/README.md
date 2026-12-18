@@ -1,4 +1,4 @@
-# NIMONAS WORLD LIBRARY
+# NIMONAS LIBRARY
 
 *A Universe of Knowledge. Open to Everyone.* A free, legally accessible digital library with a full Quran and Islamic knowledge centre, in English, বাংলা and العربية. Built for Cloudflare Pages + Functions + D1.
 

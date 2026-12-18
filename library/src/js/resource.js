@@ -8,7 +8,7 @@ try {
   const r = await fetch('/api/resources/' + encodeURIComponent(id || ''));
   if (!r.ok) throw new Error('not found');
   const { item: x } = await r.json();
-  document.title = `${x.title} | NIMONAS WORLD LIBRARY`;
+  document.title = `${x.title} | NIMONAS LIBRARY`;
   const rt = x.rights || {};
   box.innerHTML = `<article class="book-detail"><div class="bd-cover">${x.cover_url ? `<img src="${esc(x.cover_url)}" alt="" style="border-radius:6px">` : `<div class="cover lg" style="--h:200"><span class="cover-t">${esc(x.title)}</span><span class="cover-a">${esc(x.authors || '')}</span></div>`}</div>
 <div class="bd-main"><h1>${esc(x.title)}</h1>${x.original_title ? `<p class="muted">${esc(x.original_title)}</p>` : ''}<p class="bd-authors">${esc(x.authors || '')}${x.translators ? `<br><span class="role">translator</span> ${esc(x.translators)}` : ''}${x.narrator ? `<br><span class="role">narrator</span> ${esc(x.narrator)}` : ''}</p>

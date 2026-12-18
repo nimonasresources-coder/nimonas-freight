@@ -1,4 +1,4 @@
-// NIMONAS WORLD LIBRARY API (Cloudflare Pages Functions + D1).
+// NIMONAS LIBRARY API (Cloudflare Pages Functions + D1).
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
 const err = (status, error) => json({ error }, status);
