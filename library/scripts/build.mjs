@@ -971,7 +971,7 @@ const ARTICLE_SEARCH = []; // NIMONAS lessons and official reading, added to the
 </div></section>
 <div class="wrap wc-main">
   ${adSlot('listing')}
-  <aside class="notice wc-why"><b>Why these are free.</b> Every English text is from Project Gutenberg, by authors and translators who died before 1955. Every Bangla text is from Bangla Wikisource, which accepts only public-domain or freely licensed works, by writers who died in 1965 or earlier (public domain in Bangladesh and India, 60 years after death). The trade lessons are NIMONAS's own, and the official reading is published free by the organisations named. <span lang="bn">ইংরেজি লেখাগুলো প্রজেক্ট গুটেনবার্গের, বাংলা লেখাগুলো বাংলা উইকিসংকলনের: সবই কপিরাইটমুক্ত।</span></aside>
+  <aside class="notice wc-why"><b>Why these are free.</b> Every English text is from Project Gutenberg, by authors and translators who died before 1955. Every Bangla text is from Bangla Wikisource, which accepts only works that are in the public domain (in Bangladesh and India, 60 years after the writer's death) or freely licensed. The trade lessons are NIMONAS's own, and the official reading is published free by the organisations named. <span lang="bn">ইংরেজি লেখাগুলো প্রজেক্ট গুটেনবার্গের, বাংলা লেখাগুলো বাংলা উইকিসংকলনের: সবই কপিরাইটমুক্ত।</span></aside>
   ${shelves.map((s) => `<section id="${s.key}" class="wc-region ar-shelf">
     <div class="sec-head"><h2>${esc(s.en)} <span lang="bn" class="muted">${esc(s.bn)}</span></h2><span class="muted">${s.en_items.length + s.bn_items.length} titles</span></div>
     <p class="muted">${esc(s.blurb)}</p>
