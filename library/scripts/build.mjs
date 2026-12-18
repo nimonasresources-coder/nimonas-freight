@@ -8,7 +8,7 @@ import { loadGutenberg, loadGutenbergText, loadWikisourceBn, CATEGORIES, langNam
 import { T, LANGS, num } from '../src/js/i18n.js';
 import { WORLD_CLASSICS, WORLD_CLASSICS_REGIONS, BANGLA_EDITIONS, BANGLA_SHELF } from './lib/world-classics.mjs';
 import { FAMOUS_BANGLA } from './lib/famous-bangla.mjs';
-import { AD_SLOTS } from './lib/ads.mjs';
+import { AD_SLOTS, AD_DISCOUNTS } from './lib/ads.mjs';
 import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES, FREE_SITES, ISLAMIC_APPS } from './lib/directories.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -1019,9 +1019,12 @@ page('/advertise/', layout({
 <p class="lead">Reach readers of English and Bangla books, students and families in Bangladesh and around the world. NIMONAS LIBRARY has ${books.length.toLocaleString('en')} book pages, ${(55315).toLocaleString('en')} more on demand, the full Quran, and curated pages of famous Bangla and world classics.</p>
 <p lang="bn">বাংলা ও ইংরেজি বইয়ের পাঠক, ছাত্রছাত্রী ও পরিবারের কাছে পৌঁছান। নিচের যেকোনো জায়গায় আপনার ব্যানার দিতে পারেন।</p>
 <h2>Ad spaces <small lang="bn">বিজ্ঞাপনের জায়গা</small></h2>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Advertising spaces and sizes"><table class="wc-table ad-table"><thead><tr><th>Space</th><th>Where it appears</th><th>Size (desktop)</th><th>Size (mobile)</th><th>Status</th></tr></thead><tbody>
-${Object.entries(AD_SLOTS).map(([k, v]) => `<tr id="${k}"><td><b>${esc(k)}</b></td><td>${esc(v.where)}<br><span lang="bn" class="muted small">${esc(v.where_bn)}</span></td><td>${v.size.join(' × ')} px</td><td>${v.mobile ? v.mobile.join(' × ') + ' px' : 'not shown on phones'}</td><td>${adLive(k) ? 'Booked' : '<b>Available</b>'}</td></tr>`).join('')}
+<div class="table-wrap" tabindex="0" role="region" aria-label="Advertising spaces and sizes"><table class="wc-table ad-table"><thead><tr><th>Space</th><th>Where it appears</th><th>Size</th><th>Price / month</th><th>Status</th></tr></thead><tbody>
+${Object.entries(AD_SLOTS).map(([k, v]) => `<tr id="${k}"><td><b>${esc(k)}</b></td><td>${esc(v.where)}<br><span lang="bn" class="muted small">${esc(v.where_bn)}</span></td><td class="nowrap">${v.size.join('×')}<br><span class="muted small">${v.mobile ? 'phone ' + v.mobile.join('×') : 'wide screens only'}</span></td><td class="ad-price nowrap"><b>৳${v.price.toLocaleString('en')}</b></td><td>${adLive(k) ? 'Booked' : '<b>Available</b>'}</td></tr>`).join('')}
 </tbody></table></div>
+<h3>Discounts for longer bookings <small lang="bn">দীর্ঘ মেয়াদে ছাড়</small></h3>
+<ul class="ad-discounts">${AD_DISCOUNTS.map(([a, b]) => `<li>${esc(a)}: <b>${esc(b)}</b></li>`).join('')}</ul>
+<p class="small muted">Prices are per space, per calendar month, in Bangladeshi taka, and include design checks and hosting of your banner. Each space shows one advertiser at a time. Advertisers outside Bangladesh can pay the equivalent in US dollars. Payment by bKash, Nagad or bank transfer, in advance. Prices may change for new bookings; a confirmed booking keeps its price.</p>
 <h2>What we accept</h2>
 <ul>
 <li><b>Banner image and one link.</b> JPG, PNG, WebP or SVG, up to 150 KB, at the exact size above (send a separate mobile image for phones). We host the image ourselves.</li>
@@ -1031,7 +1034,7 @@ ${Object.entries(AD_SLOTS).map(([k, v]) => `<tr id="${k}"><td><b>${esc(k)}</b></
 <li><b>Quiet where it matters.</b> No ads ever appear on Quran and Islamic pages, inside the book reader, or on account pages.</li>
 </ul>
 <h2>Book a space <small lang="bn">যোগাযোগ করুন</small></h2>
-<p>Tell us which space you want, for how long, and a little about your business. We reply by email with prices and dates.</p>
+<p>Tell us which space you want, for how long, and a little about your business. We reply by email within two working days to confirm dates and payment details.</p>
 <form class="form" data-report>
 <input type="hidden" name="type" value="advertise">
 <label>Space you are interested in <select name="url">${Object.keys(AD_SLOTS).map((k) => `<option value="ad-space:${k}">${esc(k)}: ${esc(AD_SLOTS[k].where)}</option>`).join('')}<option value="ad-space:any">Not sure yet</option></select></label>

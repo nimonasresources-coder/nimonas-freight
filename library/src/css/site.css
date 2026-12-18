@@ -477,3 +477,6 @@ html.dark .ad-empty b { color: var(--gold-2); }
   .ad-wide-only { display: none; }
 }
 @media (max-width: 760px) { .bd-cover .ad { display: none; } }
+.nowrap { white-space: nowrap; }
+.wc-table.ad-table { min-width: 0; }
+@media (max-width: 600px) { .ad-table td, .ad-table th { padding: 8px 6px; } .ad-table td:first-child, .ad-table th:first-child, .ad-table td:last-child, .ad-table th:last-child { display: none; } }
