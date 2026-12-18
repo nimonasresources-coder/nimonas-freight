@@ -566,3 +566,49 @@ html.dark .iqra-ar { color: var(--gold-2); }
 .iqra-tr [lang="bn"] { font: 1.05rem/1.6 'Noto Sans Bengali', var(--sans); font-style: normal; }
 .iqra-ref { font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
 .iqra:hover .iqra-ref { text-decoration: underline; }
+
+/* ---------- Slogan: READ ---------- */
+.hero-slogan { margin: .35em 0 .1em; font: 700 clamp(1.6rem, 3.2vw, 2.4rem)/1 var(--serif); letter-spacing: .42em; color: var(--gold-2); display: flex; align-items: center; gap: .6em; }
+.hero-slogan::after { content: ''; flex: 0 0 64px; height: 1px; background: linear-gradient(90deg, var(--gold-2), transparent); }
+[dir="rtl"] .hero-slogan::after { background: linear-gradient(270deg, var(--gold-2), transparent); }
+.footer-slogan { margin-inline-start: .6em; padding-inline-start: .6em; border-inline-start: 1px solid currentColor; letter-spacing: .35em; }
+
+/* ---------- Audiobooks ---------- */
+.ab-cover { aspect-ratio: 1 / 1; border-radius: 6px; }
+.ab-cover::before, .ab-cover::after { display: none; }
+.ab-cover.lg { max-width: 300px; }
+.ab-card .ab-len { font-size: .74rem; color: var(--gold); letter-spacing: .02em; }
+.ab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 18px; }
+.ab-more { margin-top: 18px; }
+.ab-more > summary { cursor: pointer; color: var(--green); font-weight: 600; margin-bottom: 14px; }
+.ab-more[open] > summary { margin-bottom: 18px; }
+.ab-shelf { margin-top: 2.2rem; }
+.ab-continue { margin-top: 18px; }
+.ab-band .shelf { grid-auto-columns: 150px; }
+.ab-eyebrow { color: var(--gold); }
+.ab-facts { color: var(--muted, #6b6457); margin: 0 0 14px; }
+.ab-player { border: 1px solid var(--line); background: var(--paper); border-radius: 14px; padding: 16px 18px 10px; box-shadow: 0 10px 30px -18px rgba(23,61,49,.45); }
+.ab-player audio { width: 100%; margin: 6px 0 10px; }
+.ab-now { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.ab-now b { font: 600 1.05rem/1.35 var(--serif); color: var(--green); }
+.ab-resume { margin: 0 0 8px; color: var(--gold); font-weight: 600; }
+.ab-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.ab-ctl .btn-ghost { padding: 6px 12px; font-size: .85rem; }
+.ab-speed { font-size: .85rem; display: inline-flex; gap: 6px; align-items: center; color: var(--muted, #6b6457); }
+.ab-speed select { padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; }
+.ab-chapters { list-style: none; margin: 0; padding: 0; max-height: 380px; overflow-y: auto; border-top: 1px solid var(--line); }
+.ab-chapters button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 2.4em 1fr auto; gap: 10px; align-items: baseline; width: 100%; padding: 9px 6px; border-bottom: 1px solid var(--line); font-size: .92rem; }
+.ab-chapters button:hover { background: color-mix(in srgb, var(--gold-2) 12%, transparent); }
+.ab-chapters button:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.ab-chapters button.on { background: color-mix(in srgb, var(--green) 9%, transparent); font-weight: 600; }
+.ab-chapters button.on .ab-n::before { content: '▶ '; color: var(--gold); font-size: .7em; }
+.ab-n { color: var(--gold); font-variant-numeric: tabular-nums; text-align: end; }
+.ab-d { color: var(--muted, #6b6457); font-variant-numeric: tabular-nums; font-size: .82rem; }
+.ab-about { margin-top: 1.4rem; }
+.ab-about h2 { font-size: 1.15rem; }
+.btn-listen { border-color: var(--gold); color: var(--gold); }
+html.dark .ab-player { background: rgba(255,255,255,.03); }
+html.dark .ab-now b { color: var(--gold-2); }
+@media (max-width: 600px) { .ab-grid { grid-template-columns: repeat(2, 1fr); gap: 18px 14px; } .ab-chapters { max-height: 300px; } }
+.ab-err { color: #9b3a2a; margin: 0 0 10px; }
+.eyebrow [lang="bn"], .eyebrow:lang(bn) { letter-spacing: 0; font-family: "Noto Sans Bengali", var(--sans); }

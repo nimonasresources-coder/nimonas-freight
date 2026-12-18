@@ -10,6 +10,7 @@ import { WORLD_CLASSICS, WORLD_CLASSICS_REGIONS, BANGLA_EDITIONS, BANGLA_SHELF }
 import { FAMOUS_BANGLA } from './lib/famous-bangla.mjs';
 import { ARTICLE_SHELVES, NIMONAS_PATHS, NIMONAS_GUIDES, OFFICIAL_READING } from './lib/articles.mjs';
 import { AD_SLOTS, AD_DISCOUNTS } from './lib/ads.mjs';
+import { AB_SHELVES, loadAudiobooks, deathYears, clock } from './lib/audiobooks.mjs';
 import { HADITH_COLLECTIONS, TAFSIR_WORKS, MEDIA_SOURCES, OPEN_SOURCES, FREE_SITES, ISLAMIC_APPS } from './lib/directories.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -47,6 +48,21 @@ const byRank = (a, b) => rank(b) - rank(a);
 const pgById = new Map(pgBooks.map((b) => [b.source_id, b]));
 const bySlug = new Map(books.map((b) => [b.slug, b]));
 const byId = new Map(books.map((b) => [b.id, b]));
+// ---------- free audiobooks (LibriVox, streamed from the Internet Archive), see scripts/lib/audiobooks.mjs ----------
+const AUDIO = loadAudiobooks(path.join(root, 'data', 'librivox_audiobooks.json'), deathYears([...pgBooks, ...longTail].flatMap((b) => b.agents)));
+const abKey = (title, author) => `${String(title).split(/[:;]|, or\b| or,/i)[0].normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\((.*?)\)/g, '').replace(/^(the|a|an) /, '').replace(/[^a-z0-9]+/g, ' ').trim()}|${String(author).normalize('NFKD').toLowerCase().replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).pop()}`;
+// Each audiobook links to the matching featured e-book (same title and author surname), and back.
+const audioForBook = new Map(), bookForAudio = new Map();
+{
+  const pgByKey = new Map();
+  for (const b of [...pgBooks].sort(byRank)) { const a = b.agents.find((x) => x.role === 'author'); if (!a) continue; const k = abKey(b.title, a.name); if (!pgByKey.has(k)) pgByKey.set(k, b); }
+  for (const x of AUDIO.items) {
+    const b = pgByKey.get(abKey(x.title.replace(/\s*\((version|v\.)\s*\d+\)/i, ''), x.author));
+    if (!b) continue;
+    bookForAudio.set(x.id, b);
+    if (!audioForBook.has(b.id)) audioForBook.set(b.id, x);
+  }
+}
 const linkStatusFile = path.join(root, 'data', 'link-status.json');
 const linkStatus = existsSync(linkStatusFile) ? JSON.parse(readFileSync(linkStatusFile, 'utf8')) : { checked_at: null, results: {} };
 const Q = (f) => JSON.parse(readFileSync(path.join(root, 'data', 'quran', f), 'utf8'));
@@ -190,6 +206,7 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
       <a href="/explorer/">${t.navExplorer}</a>
       <a href="/free-books-online/">${t.navFree}</a>
       <a href="/articles/">${lang === 'bn' ? 'প্রবন্ধ' : lang === 'ar' ? 'مقالات' : 'Articles'}</a>
+      <a href="/audiobooks/">${lang === 'bn' ? 'অডিওবই' : lang === 'ar' ? 'كتب صوتية' : 'Audiobooks'}</a>
       <a href="/app/" class="nav-app">📱 ${lang === 'bn' ? 'অ্যাপ নিন' : lang === 'ar' ? 'التطبيق' : 'Get the app'}</a>
     </nav>
     <form class="header-search" action="/search/" role="search" aria-label="${t.search} (header)">
@@ -211,7 +228,7 @@ ${body}
 <footer class="site-footer">
   <div class="wrap footer-grid">
     <div>
-      <p class="footer-brand">NIMONAS LIBRARY</p>
+      <p class="footer-brand">NIMONAS LIBRARY <span class="footer-slogan">READ</span></p>
       <p>${t.footerMission}</p>
       <p class="muted">${t.footerPromise}</p>
     </div>
@@ -223,6 +240,7 @@ ${body}
       <a href="/world-classics/">50 World Classics</a><br>
       <a href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><br>
       <a href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a><br>
+      <a href="/audiobooks/">🎧 Free Audiobooks · <span lang="bn">অডিওবই</span></a><br>
       <a href="/journeys/">${t.navJourneys}</a><br>
       <a href="/about/">${t.navAbout}</a>
     </div>
@@ -550,6 +568,8 @@ for (const b of books) {
   const shown = b.formats.filter((f) => !ls(f.url) || ls(f.url).ok);
   const actions = shown.map((f) => `<a class="${f.kind === 'read' ? 'btn-gold' : 'btn-outline'}" href="${f.url}" rel="noopener external"${f.download && !isBn ? ' download' : ''} data-track="${f.kind}" data-book="${b.id}">${actionLabel(f)}<small>${esc(f.format)}</small></a>`).join('');
   const reader = b.reader ? `<a class="btn-outline" href="/read/?id=${b.source_id}" data-track="reader" data-book="${b.id}">READ IN NIMONAS READER<small>font size, night mode, bookmarks</small></a>` : '';
+  const abook = audioForBook.get(b.id);
+  const listen = abook ? `<a class="btn-outline btn-listen" href="/audiobooks/${abook.slug}/" data-track="listen" data-book="${b.id}">🎧 LISTEN FREE<small>audiobook${abook.length ? ' · ' + abook.length : ''}</small></a>` : '';
   const relSet = new Set();
   for (const s of b.subjects) for (const x of bySubject.get(s) || []) { if (x !== b && x.categories[0] === b.categories[0]) relSet.add(x); if (relSet.size >= 6) break; }
   const related = [...relSet].slice(0, 6);
@@ -601,7 +621,7 @@ ${crumbs([['Home', '/'], [cat.name.en, cat.slug === 'quran-islamic' ? '/quran/' 
   <div class="bd-main">
     <h1${L}>${esc(b.title)}</h1>
     <p class="bd-authors">${authorsHtml}</p>
-    <div class="bd-actions">${actions}${reader}<a class="btn-ghost" href="${b.source.url}" rel="noopener external">VISIT ORIGINAL SOURCE<small>${esc(b.source.name)}</small></a><button type="button" class="btn-ghost" data-save="${b.id}" data-title="${esc(b.title)}" data-slug="${b.slug}">☆ Save to My Library</button></div>
+    <div class="bd-actions">${actions}${reader}${listen}<a class="btn-ghost" href="${b.source.url}" rel="noopener external">VISIT ORIGINAL SOURCE<small>${esc(b.source.name)}</small></a><button type="button" class="btn-ghost" data-save="${b.id}" data-title="${esc(b.title)}" data-slug="${b.slug}">☆ Save to My Library</button></div>
     ${adSlot('book')}
     <p class="muted small">${note}</p>
     <dl class="meta">${metaRows}
@@ -997,6 +1017,100 @@ const ARTICLE_SEARCH = []; // NIMONAS lessons and official reading, added to the
 </div>`,
   }));
 }
+// ---------- Free audiobooks (অডিওবই), see scripts/lib/audiobooks.mjs ----------
+const abCover = (x, size = '') => `<div class="cover ab-cover ${size}" style="--h:${x.hue}" aria-hidden="true"><img alt="" ${size === 'lg' ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" data-cover src="https://archive.org/services/img/${encodeURIComponent(x.id)}"><span class="cover-t">${esc(x.title.slice(0, 60))}</span><span class="cover-a">${esc(x.author)}</span></div>`;
+const abCard = (x) => `<a class="book-card ab-card" href="/audiobooks/${x.slug}/">${abCover(x)}<span class="bc-title">${esc(x.title.split(':')[0])}</span><span class="bc-author">${esc(x.author)}</span>${x.length ? `<span class="ab-len">🎧 ${x.length}</span>` : ''}</a>`;
+const abShelfName = (k, lang = 'en') => { const s = AB_SHELVES.find((x) => x.key === k); return s[lang] || s.en; };
+{
+  const items = AUDIO.items;
+  const byShelf = AB_SHELVES.map((s) => ({ ...s, items: items.filter((x) => x.shelf === s.key) })).filter((s) => s.items.length);
+  const hours = Math.round(items.reduce((a, x) => a + x.secs, 0) / 3600);
+  const nCh = items.reduce((a, x) => a + x.chapters.length, 0);
+  for (const x of items) ARTICLE_SEARCH.push({ ty: 'Audiobook', t: x.title, s: `${x.author}${x.length ? ' · ' + x.length : ''} · free audiobook`, h: `/audiobooks/${x.slug}/`, k: `audiobook audio book listen অডিওবই অডিও ${x.author} ${abShelfName(x.shelf)} ${x.subjects.join(' ')}` });
+  const WHY = `<aside class="notice wc-why"><b>Why these are free.</b> Every recording is from <a href="https://librivox.org/" rel="noopener external">LibriVox</a>, whose volunteers read public-domain books aloud and give their recordings to the public domain. The audio is hosted free by the <a href="https://archive.org/details/librivoxaudio" rel="noopener external">Internet Archive</a> and plays straight from there. We list only books whose authors died in ${1965} or earlier (or ancient and classic authors), so the books are out of copyright in Bangladesh and India as well as the USA. <span lang="bn">সব রেকর্ডিং LibriVox-এর স্বেচ্ছাসেবকদের পড়া, কপিরাইটমুক্ত বই থেকে; শুনতে কোনো টাকা লাগে না।</span></aside>`;
+  page('/audiobooks/', layout({
+    pathname: '/audiobooks/',
+    title: `Free Audiobooks: ${items.length} famous books to listen to | অডিওবই | NIMONAS LIBRARY`,
+    desc: `Listen free to ${items.length} of the world's most famous audiobooks, about ${num(hours)} hours: Sherlock Holmes, Pride and Prejudice, Moby Dick, The Art of War, Meditations, The Wealth of Nations and more. Public-domain LibriVox recordings, no sign-up.`,
+    jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'Free Audiobooks', itemListElement: items.slice(0, 100).map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/audiobooks/${x.slug}/`, name: x.title })) }],
+    scripts: ['audiobook.js'],
+    body: `<section class="hero wc-hero ab-hero"><div class="wrap">
+  <p class="eyebrow">NIMONAS LIBRARY · LISTEN</p>
+  <p class="hero-bn" lang="bn">অডিওবই: বিশ্বসেরা বই, কানে শুনুন, বিনামূল্যে</p>
+  <h1>Free Audiobooks</h1>
+  <p class="lead"><b>${items.length}</b> of the world's most-loved books, read aloud: <b>${num(hours)}</b> hours in <b>${num(nCh)}</b> chapters. Press play: no sign-up, no app, no cost. We remember where you stopped.</p>
+  <nav class="chips wc-nav" aria-label="Shelves">${byShelf.map((s) => `<a class="chip" href="#${s.key}">${esc(s.en)} <b>${s.items.length}</b></a>`).join('')}</nav>
+  <p class="ab-continue" data-ab-continue hidden></p>
+</div></section>
+<div class="wrap wc-main">
+  ${adSlot('listing')}
+  ${WHY}
+  ${byShelf.map((s) => `<section id="${s.key}" class="wc-region ab-shelf">
+    <div class="sec-head"><h2>${esc(s.en)} <span lang="bn" class="muted">${esc(s.bn)}</span></h2><span class="muted">${s.items.length} audiobooks</span></div>
+    <div class="ab-grid">${s.items.slice(0, 12).map(abCard).join('')}</div>
+    ${s.items.length > 12 ? `<details class="ab-more"><summary>Show all ${s.items.length} · <span lang="bn">সব দেখুন</span></summary><div class="ab-grid">${s.items.slice(12).map(abCard).join('')}</div></details>` : ''}
+  </section>`).join('')}
+  <p class="muted small">Bangla audiobooks: LibriVox has no Bangla recordings yet, and we list only recordings that are free of copyright, so there are none here for now. <span lang="bn">বাংলা অডিওবই: কপিরাইটমুক্ত বাংলা রেকর্ডিং এখনো পাওয়া যায়নি; পেলেই যোগ করা হবে। কুরআন তিলাওয়াত শুনুন: </span><a href="/quran/">Quran recitation →</a></p>
+  <p class="muted small">List of recordings from the Internet Archive's LibriVox collection, ${esc(AUDIO.fetched_at.slice(0, 10))}, ordered by how often each was listened to.</p>
+</div>`,
+  }));
+  for (const x of items) {
+    const pathname = `/audiobooks/${x.slug}/`;
+    const book = bookForAudio.get(x.id);
+    const more = items.filter((y) => y.shelf === x.shelf && y !== x).slice(0, 8);
+    const src = (c) => `https://archive.org/download/${encodeURIComponent(x.id)}/${encodeURIComponent(c.f)}`;
+    page(pathname, layout({
+      pathname,
+      title: `${x.title} by ${x.author}: free audiobook${x.length ? ' (' + x.length + ')' : ''} | NIMONAS LIBRARY`,
+      desc: `Listen free to ${x.title} by ${x.author}${x.reader ? ', read by ' + x.reader : ''}: ${x.chapters.length} chapters${x.length ? ', ' + x.length : ''}. Public-domain LibriVox recording, plays in your browser.`.slice(0, 300),
+      jsonld: [
+        { '@context': 'https://schema.org', '@type': 'Audiobook', name: x.title, url: SITE + pathname, author: { '@type': 'Person', name: x.author }, ...(x.reader && !/volunteers/i.test(x.reader) ? { readBy: { '@type': 'Person', name: x.reader } } : {}), inLanguage: 'en', duration: x.secs ? `PT${Math.floor(x.secs / 3600)}H${Math.round((x.secs % 3600) / 60)}M` : undefined, isAccessibleForFree: true, license: 'https://creativecommons.org/publicdomain/mark/1.0/', image: `https://archive.org/services/img/${x.id}` },
+        crumbLD([['Home', '/'], ['Audiobooks', '/audiobooks/'], [x.title, null]]),
+      ],
+      scripts: ['audiobook.js'],
+      body: `<div class="wrap">
+${crumbs([['Home', '/'], ['Audiobooks', '/audiobooks/'], [abShelfName(x.shelf), `/audiobooks/#${x.shelf}`], [x.title, null]])}
+<article class="book-detail ab-detail">
+  <div class="bd-cover">${abCover(x, 'lg')}${adSlot('sidebar')}</div>
+  <div class="bd-main">
+    <p class="eyebrow ab-eyebrow">🎧 Free audiobook · <span lang="bn">অডিওবই</span></p>
+    <h1>${esc(x.title)}</h1>
+    <p class="bd-authors">${esc(x.author)}${x.died ? ` <span class="muted">(died ${x.died})</span>` : ''}</p>
+    <p class="ab-facts">${x.reader ? `Read by <b>${esc(x.reader)}</b> · ` : ''}${x.chapters.length} chapter${x.chapters.length > 1 ? 's' : ''}${x.length ? ` · ${x.length}` : ''}</p>
+    <div class="ab-player" data-ab="${esc(x.id)}" data-title="${esc(x.title)}" data-slug="${x.slug}">
+      <p class="ab-now"><span class="muted small">Now playing</span> <b data-ab-now>${esc(x.chapters[0].t)}</b></p>
+      <audio controls preload="none" src="${src(x.chapters[0])}" data-ab-audio></audio>
+      <div class="ab-ctl">
+        <button type="button" class="btn-ghost" data-ab-prev aria-label="Previous chapter">⏮ Prev</button>
+        <button type="button" class="btn-ghost" data-ab-back aria-label="Back 15 seconds">↺ 15s</button>
+        <button type="button" class="btn-ghost" data-ab-fwd aria-label="Forward 30 seconds">30s ↻</button>
+        <button type="button" class="btn-ghost" data-ab-next aria-label="Next chapter">Next ⏭</button>
+        <label class="ab-speed">Speed <select data-ab-speed>${[0.75, 1, 1.25, 1.5, 1.75, 2].map((v) => `<option value="${v}"${v === 1 ? ' selected' : ''}>${v}×</option>`).join('')}</select></label>
+        <label class="ab-speed">Sleep <select data-ab-sleep><option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option><option value="-1">End of chapter</option></select></label>
+      </div>
+      <ol class="ab-chapters">${x.chapters.map((c, i) => `<li><button type="button" data-ab-ch="${i}" data-src="${src(c)}"><span class="ab-n">${i + 1}</span><span class="ab-t">${esc(c.t)}</span>${c.s ? `<span class="ab-d">${clock(c.s)}</span>` : ''}</button></li>`).join('')}</ol>
+    </div>
+    <div class="bd-actions">
+      ${book ? `<a class="btn-gold" href="/book/${book.slug}/">READ THE BOOK<small>free e-book, EPUB &amp; Kindle</small></a>` : `<a class="btn-outline" href="/search/?q=${encodeURIComponent(x.title.split(':')[0])}">FIND THE BOOK<small>search the library</small></a>`}
+      <a class="btn-ghost" href="https://archive.org/details/${encodeURIComponent(x.id)}" rel="noopener external">DOWNLOAD MP3<small>Internet Archive</small></a>
+      ${x.librivox ? `<a class="btn-ghost" href="${esc(x.librivox)}" rel="noopener external">LIBRIVOX PAGE<small>readers &amp; credits</small></a>` : ''}
+      <button type="button" class="btn-ghost" data-save="ab:${esc(x.id)}" data-title="${esc(x.title)}" data-href="/audiobooks/${x.slug}/">☆ Save to My Library</button>
+    </div>
+    ${x.about ? `<section class="ab-about"><h2>About this book</h2><p>${esc(x.about)}${x.about.length >= 600 ? '…' : ''}</p></section>` : ''}
+    <dl class="meta">
+      <dt>Shelf</dt><dd><a href="/audiobooks/#${x.shelf}">${esc(abShelfName(x.shelf))}</a> <span lang="bn" class="muted">(${esc(abShelfName(x.shelf, 'bn'))})</span></dd>
+      ${x.subjects.length ? `<dt>Subjects</dt><dd>${x.subjects.map(esc).join(', ')}</dd>` : ''}
+      <dt>Language</dt><dd>English</dd>
+      <dt>Rights</dt><dd><b>Public domain.</b> LibriVox recordings are dedicated to the public domain by their readers. The author ${x.died ? `died in ${x.died}` : 'is an ancient or classic author'}, so the book itself is out of copyright.</dd>
+      <dt>Source</dt><dd><a href="https://archive.org/details/${encodeURIComponent(x.id)}" rel="noopener">Internet Archive: ${esc(x.id)}</a>. Audio streams from archive.org; NIMONAS does not host it.</dd>
+    </dl>
+  </div>
+</article>
+${more.length ? `<section><h2>More ${esc(abShelfName(x.shelf))}</h2><div class="shelf">${more.map(abCard).join('')}</div></section>` : ''}
+</div>`,
+    }));
+  }
+}
 write('data/articles.json', JSON.stringify(ARTICLE_SEARCH));
 
 // ---------- Bangla magazines, newspapers and multi-volume series (Bangla Wikisource) ----------
@@ -1184,7 +1298,7 @@ for (const lang of ['en', 'bn', 'ar']) {
   <div class="wrap">
     <div class="hero-books" aria-hidden="true">${[...HERO_BOOKS.slice(0, 4), heroBn].filter(Boolean).map((b, i) => `<span class="hb hb${i}">${cover(b, 'lg')}</span>`).join('')}</div>
     <p class="eyebrow">${t.brand}</p>
-    ${lang !== 'bn' ? '<p class="hero-bn" lang="bn">জ্ঞানের দরজা সবার জন্য খোলা</p>' : ''}
+    <p class="hero-slogan" lang="en">READ</p>
     <h1>${t.tagline}</h1>
     <p class="lead">${t.heroLead}</p>
     <form class="big-search" action="/search/" role="search" aria-label="${t.search}: NIMONAS LIBRARY">
@@ -1235,6 +1349,11 @@ for (const lang of ['en', 'bn', 'ar']) {
     <div class="sec-head"><h2>${lang === 'bn' ? 'অবশ্যপাঠ্য' : lang === 'ar' ? 'قراءات أساسية' : 'Essential reading'} <span lang="bn" class="muted">${lang === 'bn' ? 'Essential reading' : 'অবশ্যপাঠ্য'}</span></h2><a href="/articles/">${t.exploreAll} →</a></div>
     <p class="muted">${lang === 'bn' ? 'ব্যবসা, বাণিজ্য, শিপিং, দর্শন, বিজ্ঞান ও ইসলামি চিন্তার শ্রেষ্ঠ বই: প্রতিদিন নতুন বাছাই।' : lang === 'ar' ? 'أفضل الكتب في التجارة والملاحة والفلسفة والعلوم والفكر الإسلامي، باختيار جديد كل يوم.' : 'The great books of business, trade, shipping, philosophy, science and Islamic thought, a new selection every day.'}</p>
     <div class="shelf shelf-edition">${ESSENTIAL.map((b) => bookCard({ ...b, cover: null })).join('')}</div>
+  </section>
+  <section class="ab-band">
+    <div class="sec-head"><h2>🎧 ${lang === 'bn' ? 'অডিওবই' : lang === 'ar' ? 'كتب صوتية مجانية' : 'Free Audiobooks'} <span lang="bn" class="muted">${lang === 'bn' ? 'Free Audiobooks' : 'অডিওবই'}</span></h2><a href="/audiobooks/">${t.exploreAll} →</a></div>
+    <p class="muted">${lang === 'bn' ? `বিশ্বের সবচেয়ে প্রিয় ${AUDIO.items.length}টি বই, কানে শুনুন: বিনামূল্যে, সাইন-আপ ছাড়াই।` : lang === 'ar' ? `${AUDIO.items.length} من أشهر كتب العالم مسموعة، مجانًا وبلا تسجيل.` : `${AUDIO.items.length} of the world's most-loved books, read aloud. Free, no sign-up: press play.`}</p>
+    <div class="shelf">${AUDIO.items.slice(0, 10).map(abCard).join('')}</div>
   </section>
   <section class="ar-band">
     <div class="sec-head"><h2>${lang === 'bn' ? 'প্রবন্ধ ও নিবন্ধ' : lang === 'ar' ? 'مقالات' : 'Articles &amp; Essays'} <span lang="bn" class="muted">${lang === 'bn' ? 'Articles &amp; Essays' : 'প্রবন্ধ ও নিবন্ধ'}</span></h2><a href="/articles/">${t.exploreAll} →</a></div>
@@ -1297,7 +1416,7 @@ write('_headers', `/*
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
   X-Frame-Options: DENY
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Content-Security-Policy: default-src 'self'; img-src 'self' data: https://www.gutenberg.org; media-src https://everyayah.com https://*.everyayah.com; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: https://www.gutenberg.org https://archive.org https://*.archive.org; media-src https://everyayah.com https://*.everyayah.com https://archive.org https://*.archive.org; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /assets/*
   ! Cache-Control

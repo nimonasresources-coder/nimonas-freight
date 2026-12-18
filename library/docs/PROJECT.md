@@ -189,3 +189,14 @@ added to the site search through `data/articles.json`.
 Ads are sold directly; no ad networks. Only ads that are permissible in Islam and family-suitable are accepted (full
 list on /advertise/#halal). The build fails unless each booked ad in `scripts/lib/ads.mjs` has `halal: true`,
 `approvedBy` and `approvedOn`. Advertising enquiries must tick the halal-policy box (checked by the API as well).
+
+## Free audiobooks (/audiobooks/)
+
+- Source: LibriVox public-domain recordings in the Internet Archive's `librivoxaudio` collection. Audio and cover images load straight from archive.org; we store only metadata and chapter lists in `data/librivox_audiobooks.json`.
+- Refresh the list by hand: `node scripts/fetch-audiobooks.mjs` (most-listened recordings plus a must-include list of essential works; one version per title).
+- Rules in `scripts/lib/audiobooks.mjs`:
+  - Copyright: keep only authors who died in 1965 or earlier, using dates from the Project Gutenberg catalogue, plus ancient and classic authors. A short list names modern authors who are missing from that catalogue. This keeps the books out of copyright in Bangladesh and India (60 years after the author's death), not only in the USA.
+  - Content: erotica, the occult, alcohol-themed works, anti-religion works and other faiths' devotional recordings are left out of this curated collection.
+- Each audiobook page has a chapter player (`src/js/audiobook.js`) with auto-advance, speed, sleep timer, skip buttons, lock-screen controls and "continue where you stopped", saved only in the visitor's browser. Book pages with a matching recording show a "Listen free" button.
+- There are no Bangla audiobooks yet: LibriVox has no Bangla recordings, and only copyright-free recordings are listed.
+- The site's slogan is **READ**, shown on the home page and in the footer.
