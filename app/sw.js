@@ -1,9 +1,9 @@
 /* NIMONAS LIBRARY app service worker. Scope: /app/ only, so the website itself is never affected.
    - App shell: network first (updates show at once), cache when offline or very slow.
-   - Catalogue data (/data/*.json): served from cache instantly, refreshed in the background,
+   - Catalogue data (/data/*.json, /data/eb/*): served from cache instantly, refreshed in the background,
      so search and browsing work offline.
    - Site fonts: cache first. Covers and reading links are left to the browser. */
-const V = 'v1';
+const V = 'v2';
 const SHELL = 'nimonas-app-shell-' + V;
 const DATA = 'nimonas-app-data-' + V;
 const FONTS = 'nimonas-app-fonts-' + V;
@@ -72,7 +72,8 @@ self.addEventListener('fetch', (e) => {
     if (p === '/app/' || p === '/app/index.html') e.respondWith(networkFirst(req, '/app/'));
     return;
   }
-  if (DATA_FILES.includes(p)) { e.respondWith(staleWhileRevalidate(req, DATA)); return; }
+  // the main catalogue, plus the full Gutenberg list and its detail files (cached once used)
+  if (DATA_FILES.includes(p) || p === '/data/eb/titles.tsv' || /^\/data\/eb\/\d+\.json$/.test(p)) { e.respondWith(staleWhileRevalidate(req, DATA)); return; }
   if (p.startsWith('/assets/fonts/')) { e.respondWith(cacheFirst(req, FONTS)); return; }
   if (p.startsWith('/app/') && p !== '/app/sw.js') e.respondWith(networkFirst(req, p));
 });

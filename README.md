@@ -4,7 +4,7 @@ An installable web app (PWA) for **nimonaslibrary.com**. It runs in the browser,
 People open **https://nimonaslibrary.com/app/** and can use it straight away, or tap *Install* to put it on the phone's home screen or a computer's desktop.
 
 ## What it does
-- **The whole catalogue in the app**: 13,353 books (6,629 in Bangla). It reads the site's own `/data/catalog.json`, so new books show up automatically.
+- **The whole catalogue in the app**: 68,668 books, the same count as the website. The 13,353 featured books (6,629 in Bangla) come from `/data/catalog.json`. The other 55,314 Project Gutenberg books load in the background from `/data/eb/titles.tsv`, and their details load from `/data/eb/<id % 400>.json` when opened. New books show up automatically.
 - **Instant search** as you type. It handles English and Bangla, typos (`sherlok holms`), accents and synonyms (`Tagore` = `রবীন্দ্রনাথ`). You can filter by language and category and sort by popularity, A–Z or newest. Surahs are found too (`surah yasin`).
 - **Home**: Bangla/English hero with search, Continue reading, Saved books, Today's picks (change daily), Most read classics, Bangla books, subjects, and Quran / Hadith / Tafsir.
 - **Book page in the app**: cover, authors, subjects and rights. For Gutenberg books it has *Read in NIMONAS Reader*, Read online and EPUB / Kindle / TXT downloads. Bangla books link to their Wikisource read and download page. You can also Save, Share and see more by the same author or similar books.

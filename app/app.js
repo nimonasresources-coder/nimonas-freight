@@ -122,10 +122,60 @@
       const catBy = new Map(cats.map((c) => [c.slug, c]));
       DB = { books, byId, cats, catBy, surahs, pgCount: books.filter((b) => !b.bn).length, bnCount: books.filter((b) => b.bn).length };
       Search.build(books);
+      setTimeout(() => { if (!document.documentElement.classList.contains('lowbw')) loadExtra(); }, 1500);
       return DB;
     });
     dbPromise.catch(() => { dbPromise = null; });
     return dbPromise;
+  }
+
+  // ---------------------------------------------------------------- full Project Gutenberg catalogue (55,000+ more English books)
+  // The website lists these in /data/eb/titles.tsv (id, title, authors, popularity) and keeps details in
+  // /data/eb/<id % 400>.json. Their pages on the site are /ebook/<id>/.
+  let extraPromise = null;
+  function loadExtra() {
+    if (extraPromise) return extraPromise;
+    extraPromise = loadDB().then(() => fetch('/data/eb/titles.tsv')).then((r) => (r.ok ? r.text() : '')).then((txt) => {
+      const add = [];
+      for (const line of txt.split('\n')) {
+        const [n, t, a, p] = line.split('\t');
+        if (!n || !t || DB.byId.has('pg-' + n)) continue;
+        const au = a ? a.split(', ') : [];
+        const b = { i: 'pg-' + n, n, x: true, t, a: au.map((x) => [x, 0]), au, auS: au.join(', '), p: Number(p) || 0, ty: 'book', o: 'pg', l: ['en'], c: [], k: [], f: ['EPUB', 'Kindle (KF8)', 'Plain text (UTF-8)'], cv: 1, bn: false, h: (Number(n) * 37) % 360 };
+        DB.byId.set(b.i, b); add.push(b);
+      }
+      DB.books.push(...add);
+      DB.pgCount += add.length;
+      Search.add(add);
+      $$('.stats').forEach((el) => { el.textContent = t('stats')(DB.books.length, DB.bnCount); });
+      dispatchEvent(new Event('nimonas:extra'));
+      return add.length;
+    }).catch(() => { extraPromise = null; return 0; });
+    return extraPromise;
+  }
+  // Details (subjects, categories, release date, contributors) for one of those books.
+  const shardCache = new Map();
+  function loadDetails(b) {
+    if (!b.x || b.det) return Promise.resolve(b);
+    const sh = Number(b.n) % 400;
+    if (!shardCache.has(sh)) shardCache.set(sh, fetch(`/data/eb/${sh}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => { shardCache.delete(sh); return {}; }));
+    return shardCache.get(sh).then((all) => {
+      const d = all[b.n];
+      if (d && d.t) {
+        b.t = d.t; b.a = (d.a || []).map((x) => [x[0], x[1] === 'author' ? 0 : 1]);
+        b.au = b.a.filter((x) => x[1] === 0).map((x) => x[0]); if (!b.au.length) b.au = b.a.map((x) => x[0]);
+        b.auS = b.au.join(', '); b.k = d.s || []; b.c = d.c || []; b.y = d.i || ''; b.l = d.l || b.l; b.ty = d.ty || 'book';
+        if (b.ty !== 'book') { b.f = []; b.cv = 0; }
+        b.det = true;
+      }
+      return b;
+    });
+  }
+  // A book page link like #/book/pg-12345 for a book not yet in memory.
+  function findBook(id) {
+    if (DB.byId.get(id)) return Promise.resolve(DB.byId.get(id));
+    if (!/^pg-\d+$/.test(id)) return Promise.resolve(null);
+    return loadExtra().then(() => DB.byId.get(id) || null);
   }
 
   // ---------------------------------------------------------------- search engine
@@ -151,13 +201,13 @@
       return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
     }
     let docs = [];
-    function build(books) {
-      docs = books.map((b) => ({
+    const doc = (b) => ({
         b,
         f: [[norm(b.t).split(' '), 6], [norm(b.a.map((x) => x[0]).join(' ')).split(' '), 5], [norm((b.k || []).join(' ')).split(' '), 2], [norm((b.c || []).join(' ').replace(/-/g, ' ')).split(' '), 1]],
         title: norm(b.t),
-      }));
-    }
+      });
+    function build(books) { docs = books.map(doc); }
+    function add(books) { for (const b of books) docs.push(doc(b)); }
     function run(q, filter) {
       const nq = norm(q);
       if (!nq) return [];
@@ -196,13 +246,13 @@
       out.sort((a, b) => b[0] - a[0]);
       return out.map((x) => x[1]);
     }
-    return { build, run, norm };
+    return { build, add, run, norm };
   })();
 
   // ---------------------------------------------------------------- book helpers
   const coverUrl = (b) => (b.n && b.cv ? `https://www.gutenberg.org/cache/epub/${b.n}/pg${b.n}.cover.medium.jpg` : '');
   const bookHref = (b) => '#/book/' + encodeURIComponent(b.i);
-  const sitePage = (b) => '/book/' + b.s + '/';
+  const sitePage = (b) => (b.x ? `/ebook/${b.n}/` : '/book/' + b.s + '/');
   function cover(b, opts) {
     const u = coverUrl(b);
     const typ = b.ty && b.ty !== 'book' ? `<span class="badge">${esc(b.ty)}</span>` : '';
@@ -230,6 +280,8 @@
     if (!DB) return null;
     const m = /^book:(.+)$/.exec(it.key);
     if (m && DB.byId.get(m[1])) return DB.byId.get(m[1]);
+    const e = /^\/ebook\/(\d+)\/?$/.exec(it.value && it.value.href || '');
+    if (e && DB.byId.get('pg-' + e[1])) return DB.byId.get('pg-' + e[1]);
     const r = /[?&]id=(\d+)/.exec(it.value && it.value.href || '');
     if (r) return DB.byId.get('pg-' + r[1]) || null;
     const s = /^\/book\/(.+?)\/?$/.exec(it.value && it.value.href || '');
@@ -361,7 +413,11 @@ ${res.length > shown ? `<p style="text-align:center;margin-top:20px"><button cla
     $('[data-sort]', view).addEventListener('change', (e) => { state.sort = e.target.value; sync(); compute(); });
     if (!state.q && matchMedia('(min-width: 700px)').matches) input.focus();
     compute();
+    onExtra = () => { if (out.isConnected) { const n = shown; compute(); if (n > PAGE) { shown = n; paint(); } } };
+    loadExtra();
   };
+  let onExtra = null;
+  addEventListener('nimonas:extra', () => { if (onExtra) onExtra(); });
   // Surahs are shown only when the query names one ("surah yasin", "সূরা 36", "al-baqara").
   function surahMatches(q) {
     const KW = /(surah|sura|সূরা|সুরা|quran|koran|কুরআন)/g;
@@ -534,7 +590,7 @@ ${foot()}`;
     $('[data-refresh]', view).addEventListener('click', async () => {
       try {
         if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.filter((k) => k.startsWith('nimonas-app-data')).map((k) => caches.delete(k))); }
-        dbPromise = null; await loadDB(); toast(t('updated'));
+        dbPromise = null; extraPromise = null; DB = null; await loadDB(); await loadExtra(); toast(t('updated'));
       } catch (e) { toast(t('loadFail')); }
     });
   };
@@ -585,6 +641,12 @@ ${foot()}`;
         $('[data-retry]', view).addEventListener('click', render);
         return;
       }
+    }
+    if (r.name === 'book' && !(DB.byId.get(r.arg) && !DB.byId.get(r.arg).x) ) {
+      if (!DB.byId.get(r.arg) || !DB.byId.get(r.arg).det) view.innerHTML = '<div class="loading"><span class="spin"></span></div>';
+      const b = await findBook(r.arg);
+      if (b) await loadDetails(b);
+      if (location.hash.replace(/^#\/?/, '').split('?')[0] !== ('book/' + encodeURIComponent(r.arg))) return; // moved on meanwhile
     }
     document.title = 'NIMONAS LIBRARY App';
     view.innerHTML = V(r.params, r.arg);
