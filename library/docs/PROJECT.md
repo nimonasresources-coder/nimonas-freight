@@ -246,3 +246,24 @@ list on /advertise/#halal). The build fails unless each booked ad in `scripts/li
 - `/modern-classics/` (`scripts/lib/modern-classics.mjs`): famous books of 1900–1930 whose authors died in 1965 or earlier: free in the USA and in Bangladesh/India. Add a book each January as more become free; never add one whose author or translator died after 1965 (e.g. Christie, Remarque, Forster).
 - `scripts/add-audiobooks.mjs id ...` adds hand-picked LibriVox recordings, marked `pinned` (always listed, kept by the fetcher). Used for the Islam shelf: al-Ghazali's Confessions, Ameer Ali's The Spirit of Islam, Ibn Tufayl's Hayy ibn Yaqzan, al-Mawardi (Arabic), Saadi, the Ajurrumiyyah. The LibriVox "Holy Koran" (Shakir translation) is left out: its copyright is unclear; Pickthall's translation is listed.
 - `FAMOUS_BANGLA` now covers more of Rabindranath, Sarat Chandra, Bankim and Bibhutibhushan, using Digital Library of India scans at the Internet Archive where Wikisource has no copy.
+
+## Reading rooms: Masters, Nobel, Mind & Self (December 2026)
+- `scripts/lib/great-minds.mjs` holds three curated pages, rendered by the "Great minds" block in `scripts/build.mjs`:
+  - `/masters/`: Rumi, Ghazali, Hafiz, Saadi, Iqbal, Jami, Nizami, Ferdowsi, Ibn Arabi, Hujwiri, Ibn Tufayl, Ibn Sina, Ibn Khaldun and al-Biruni.
+  - `/nobel-laureates/`: laureates from 1902 to 1954, in prize order.
+  - `/mind-and-self/`: a "What do you need today?" picker leading to calm, a purer heart, willpower, focus, the mind, and success.
+- Copyright rule: the author and the translator died in 1965 or earlier, and the edition was published in 1930 or earlier. Leave out anything whose translator's death year is unknown, or later.
+- How works are linked:
+  - `pg` links to a book page on this site; the build stops if the number is missing or blocked.
+  - `ia` links to an Internet Archive scan, using public DLI or university scans, never "lending library" (`…0000…`) items.
+  - `ab` adds a "Listen" button that goes to the on-site audiobook.
+- `yt` gives only a YouTube *search* link. We cannot vouch for single uploads, many of which are pirated, so single videos are never linked.
+- 22 more LibriVox recordings are pinned with `scripts/add-audiobooks.mjs`:
+  - Hafiz (Bell), Siddhartha, Quo Vadis, Hunger, Growth of the Soil, Nils, The Blue Bird, Yeats, The Man of Property, Main Street, Babbitt, Buddenbrooks, Jean-Christophe, Thais, The Waste Land, Emerson, Bergson, Smiles ×2, Bennett, and William James.
+  - Pinned items are checked against LEAVE_OUT by title and author only.
+- Content policy: Churchill's *The River War* and *The Malakand Field Force* were added to BLOCKED_PG, because both contain passages deriding Islam.
+- Site fixes in the same round:
+  - The header and the phone tab bar are solid, so content no longer shows through while scrolling.
+  - The mobile footer and book-page meta are stacked.
+  - Ayah of the Day uses curated complete passages.
+  - Image URLs carry a content hash (`?v=`), so the new logo replaces the year-long cached one.

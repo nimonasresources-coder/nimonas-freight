@@ -85,7 +85,8 @@ export function loadAudiobooks(file, deaths = new Map(), extraFile = null) {
   const items = [];
   for (const [rank, x] of raw.items.entries()) {
     if (!x.extra && !x.pinned && rank - extra.length >= TOP && !FAMOUS.test(`${x.creator} ${x.title}`.toLowerCase())) continue;
-    const text = `${x.title} ${x.creator} ${x.subjects.join(' ')}`.toLowerCase();
+    // Hand-picked recordings are checked by title and author only (Quo Vadis has "Christianity" as a subject).
+    const text = `${x.title} ${x.creator} ${x.pinned ? '' : x.subjects.join(' ')}`.toLowerCase();
     if (LEAVE_OUT.test(text)) continue;
     const author = x.creator.split(/;| tr\.| transl| translated|, ed\./i)[0].replace(/\s*\(.*$/, '').replace(/,\s*$/, '').trim() || 'Anonymous';
     const died = x.died || deaths.get(nameKey(author));

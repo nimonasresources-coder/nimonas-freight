@@ -42,6 +42,8 @@ export const BLOCKED_PG = new Map([
   [73644, 'Dibble: "debunking" life of the Prophet'],
   [17435, 'novel that depicts the Prophet as a character'],
   [10163, 'Snouck Hurgronje: colonial lectures belittling Islam'],
+  [4943, 'Churchill, The River War: passages deriding Islam ("the curses which Mohammedanism lays")'],
+  [9404, 'Churchill, The Malakand Field Force: passages deriding Islam as fanaticism'],
   // Dante's Divine Comedy (Inferno, canto 28) places the Prophet in Hell.
   [1001, 'Dante: the Inferno degrades the Prophet (canto 28)'],
   [1004, 'Dante: the Inferno degrades the Prophet (canto 28)'],

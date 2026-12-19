@@ -1,6 +1,7 @@
 // Static site generator for NIMONAS LIBRARY.
 // Output: dist/ (Cloudflare Pages). Functions in functions/ are served beside it.
 import { mkdirSync, writeFileSync, readFileSync, cpSync, rmSync, existsSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -9,6 +10,7 @@ import { T, LANGS, num } from '../src/js/i18n.js';
 import { WORLD_CLASSICS, WORLD_CLASSICS_REGIONS, BANGLA_EDITIONS, BANGLA_SHELF } from './lib/world-classics.mjs';
 import { FAMOUS_BANGLA } from './lib/famous-bangla.mjs';
 import { MODERN_CLASSICS } from './lib/modern-classics.mjs';
+import { GREAT_MINDS } from './lib/great-minds.mjs';
 import { ARTICLE_SHELVES, NIMONAS_PATHS, NIMONAS_GUIDES, OFFICIAL_READING } from './lib/articles.mjs';
 import { AD_SLOTS, AD_DISCOUNTS } from './lib/ads.mjs';
 import { AB_SHELVES, loadAudiobooks, deathYears, clock } from './lib/audiobooks.mjs';
@@ -141,6 +143,8 @@ byCat.get('quran-islamic').quran = true;
 // ---------- layout ----------
 // Versioned directory so module imports resolve to one URL per build (no duplicate module instances).
 const BUILD_ID = Date.now().toString(36);
+// Images are cached for a year, so their URLs carry a hash of the image files.
+const IMGV = createHash('sha1').update(['favicon.svg', 'og.png', 'icon-192.png', 'icon-512.png'].map((f) => readFileSync(path.join(root, 'src', 'img', f))).reduce((a, b) => Buffer.concat([a, b]))).digest('hex').slice(0, 8);
 const asset = (p) => `/assets/${BUILD_ID}/${p}`;
 const extLink = (u, label) => `<a href="${esc(u)}" rel="noopener external" target="_blank">${esc(label)} ↗</a>`;
 // ---------- advertising spaces (see scripts/lib/ads.mjs) ----------
@@ -193,11 +197,11 @@ ${noindex ? '<meta name="robots" content="noindex, follow">' : ''}
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${canonical}">
-<meta property="og:image" content="${SITE}/assets/img/og.png">
+<meta property="og:image" content="${SITE}/assets/img/og.png?v=${IMGV}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#173d31">
-<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/img/icon-192.png">
+<link rel="icon" href="/assets/img/favicon.svg?v=${IMGV}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/icon-192.png?v=${IMGV}">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="${asset('css/site.css')}">
 ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n')}
@@ -252,6 +256,9 @@ ${body}
       <a href="/magazines/" lang="bn">পত্রপত্রিকা</a><br>
       <a href="/world-classics/">50 World Classics</a><br>
       <a href="/modern-classics/">Modern Classics, now free</a><br>
+      <a href="/masters/">Rumi, Ghazali, Hafiz &amp; Muslim masters</a><br>
+      <a href="/nobel-laureates/">Nobel Prize writers</a><br>
+      <a href="/mind-and-self/">Mind &amp; Self</a><br>
       <a href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><br>
       <a href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a><br>
       <a href="/audiobooks/">🎧 Free Audiobooks · <span lang="bn">অডিওবুক</span></a><br>
@@ -1221,6 +1228,72 @@ ${more.length ? `<section><h2>More ${esc(abShelfName(x.shelf))}</h2><div class="
     }));
   }
 }
+// ---------- Great minds: Sufi & Muslim Masters, Nobel laureates, Mind & Self (scripts/lib/great-minds.mjs) ----------
+{
+  const pgAll = new Map([...pgBooks, ...longTail].map((b) => [String(b.source_id), b]));
+  const abById = new Map(AUDIO.items.map((x) => [x.id, x]));
+  const ytQ = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+  const resolve = (it, where) => {
+    const ab = it.ab ? abById.get(it.ab) : null;
+    if (it.ab && !ab) console.warn(`${where}: audiobook not listed: ${it.ab}`);
+    if (it.pg) {
+      const rec = pgAll.get(String(it.pg));
+      if (!rec) throw new Error(`${where}: Gutenberg number not in the catalogue (or left out by the content policy): ${it.pg} ${it.t}`);
+      return { ...it, rec, ab, href: featuredPg.has(rec.source_id) ? `/book/${rec.slug}/` : `/ebook/${it.pg}/`, kind: 'read' };
+    }
+    if (it.ia) return { ...it, ab, href: `https://archive.org/details/${it.ia}`, kind: 'ia' };
+    if (ab) return { ...it, ab, href: `/audiobooks/${ab.slug}/`, kind: 'audio' };
+    throw new Error(`${where}: nothing to link for ${it.t}`);
+  };
+  const gmCover = (x) => x.rec ? cover(x.rec) : x.kind === 'ia'
+    ? `<div class="cover" style="--h:${[...x.ia].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}" aria-hidden="true"><img alt="" loading="lazy" decoding="async" data-cover src="https://archive.org/services/img/${encodeURIComponent(x.ia)}"><span class="cover-t">${esc(x.t.slice(0, 60))}</span></div>`
+    : abCover(x.ab);
+  const card = (x) => `<article class="wc-card gm-card">
+  <a class="wc-cover" href="${x.href}" tabindex="-1" aria-hidden="true"${x.kind === 'ia' ? ' rel="noopener external"' : ''}>${gmCover(x)}</a>
+  <div class="wc-body">
+    <h3><a href="${x.href}"${x.kind === 'ia' ? ' rel="noopener external"' : ''}>${esc(x.t)}</a></h3>
+    <p class="wc-bn" lang="bn">${esc(x.bn)}</p>
+    ${x.by ? `<p class="wc-meta">${esc(x.by)}</p>` : ''}
+    ${x.why ? `<p class="small">${esc(x.why)}</p>` : ''}
+    <p class="wc-actions">${x.kind === 'audio' ? '' : `<a class="btn-gold" href="${x.href}"${x.kind === 'ia' ? ' rel="noopener external"' : ''}>${x.kind === 'ia' ? 'Read the scan ↗' : 'Read free'}</a>`}${x.ab ? ` <a class="btn-listen" href="/audiobooks/${x.ab.slug}/">🎧 Listen${x.ab.length ? ` <span class="muted">${esc(x.ab.length)}</span>` : ''}</a>` : ''}</p>
+  </div>
+</article>`;
+  for (const C of GREAT_MINDS) {
+    const secs = C.sections.map((s) => ({ ...s, items: s.items.map((it) => resolve(it, C.path)) }));
+    const all = secs.flatMap((s) => s.items);
+    const nAudio = all.filter((x) => x.ab).length;
+    for (const x of all) ARTICLE_SEARCH.push({ ty: 'Reading room', t: x.t, s: `${x.by || secs.find((s) => s.items.includes(x)).h} · ${C.h1.split(':')[0]}`, h: x.href.startsWith('http') ? C.path : x.href, k: `${x.bn} ${C.bn} ${x.why || ''}` });
+    const others = GREAT_MINDS.filter((o) => o !== C);
+    page(C.path, layout({
+      pathname: C.path,
+      title: C.title,
+      desc: C.desc,
+      jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: C.h1, itemListElement: all.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: x.href.startsWith('http') ? x.href : SITE + x.href, name: x.t })) }],
+      body: `<section class="hero wc-hero gm-hero"><div class="wrap">
+  <p class="eyebrow">${esc(C.eyebrow)}</p>
+  <p class="hero-bn" lang="bn">${esc(C.bn)}</p>
+  <h1>${esc(C.h1)}</h1>
+  <p class="lead">${esc(C.lead)} <span class="muted">${all.length} books${nAudio ? ` · ${nAudio} with audiobooks` : ''}.</span></p>
+  <p class="lead" lang="bn">${esc(C.leadBn)}</p>
+  ${C.needs ? `<nav class="gm-needs" aria-label="What do you need today?"><p class="gm-needs-q">What do you need today? <span lang="bn">আজ আপনার কী দরকার?</span></p>${C.needs.map(([id, ic, en, bn]) => `<a href="#${id}"><span aria-hidden="true">${ic}</span><b>${esc(en)}</b><small lang="bn">${esc(bn)}</small></a>`).join('')}</nav>`
+        : `<nav class="chips wc-nav" aria-label="Contents">${secs.map((s) => `<a class="chip" href="#${s.id}">${s.year ? `<b>${s.year}</b> ` : ''}${esc(s.h.split(' and ')[0].split(',')[0])}</a>`).join('')}</nav>`}
+</div></section>
+<div class="wrap wc-main">
+  ${adSlot('listing')}
+  <aside class="notice">${C.notice}</aside>
+  ${secs.map((s) => `<section id="${s.id}" class="wc-region gm-sec">
+    <div class="sec-head gm-head"><div><h2>${esc(s.h)} <span lang="bn" class="muted">${esc(s.bn)}</span></h2>
+      <p class="muted small">${s.life ? esc(s.life) + ' · ' : ''}${esc(s.about || '')}${s.aboutBn ? ` <span lang="bn">${esc(s.aboutBn)}</span>` : ''}</p></div>
+      ${s.yt ? `<a class="yt-link" href="${ytQ(s.yt)}" rel="noopener external nofollow" target="_blank">▶ YouTube</a>` : ''}</div>
+    <div class="wc-grid">${s.items.map(card).join('')}</div>
+  </section>`).join('')}
+  <p class="muted small">"▶ YouTube" opens a YouTube search for readings and talks by others; we have not checked every video. Books marked "Read the scan" open the original printed edition at the Internet Archive. Checked ${BUILT}.</p>
+  <p class="muted small">More reading rooms: ${others.map((o) => `<a href="${o.path}">${esc(o.h1.split(':')[0].split(',')[0])}</a>`).join(' · ')} · <a href="/modern-classics/">Modern Classics</a> · <a href="/world-classics/">50 World Classics</a> · <a href="/audiobooks/">Audiobooks</a></p>
+</div>`,
+    }));
+  }
+}
+
 write('data/articles.json', JSON.stringify(ARTICLE_SEARCH));
 
 // ---------- Bangla magazines, newspapers and multi-volume series (Bangla Wikisource) ----------
@@ -1480,6 +1553,15 @@ for (const lang of ['en', 'bn', 'ar']) {
     <p class="muted">${lang === 'bn' ? `বিশ্বের প্রিয় ${num(AUDIO.items.length, lang)}টি বই, যত্নে পড়া, আপনার জন্য। যখন খুশি, যেখানে খুশি শুনুন; কোনো সাইন-আপ নেই, কোনো খরচ নেই।` : lang === 'ar' ? `${AUDIO.items.length} من أشهر كتب العالم مسموعة، مجانًا وبلا تسجيل.` : `${AUDIO.items.length} of the world's most-loved books, read aloud. Free, no sign-up: press play.`}</p>
     <div class="shelf">${AUDIO.items.slice(0, 10).map(abCard).join('')}</div>
   </section>
+  <section class="rooms" aria-label="${lang === 'bn' ? 'পাঠকক্ষ' : 'Reading rooms'}">
+    <div class="sec-head"><h2>${lang === 'bn' ? 'পাঠকক্ষ' : lang === 'ar' ? 'قاعات القراءة' : 'Reading rooms'} <span lang="bn" class="muted">${lang === 'bn' ? 'Reading rooms' : 'পাঠকক্ষ'}</span></h2></div>
+    <div class="rooms-grid">
+      <a class="room room-masters" href="/masters/"><span class="room-ic" aria-hidden="true">۞</span><b>Rumi · Ghazali · Hafiz · Saadi</b><span lang="bn">সুফি ও মুসলিম মনীষীদের অমর বই</span><small>Masnavi, Alchemy of Happiness, Divan, Gulistan, Iqbal →</small></a>
+      <a class="room room-nobel" href="/nobel-laureates/"><span class="room-ic" aria-hidden="true">✦</span><b>Nobel Prize writers</b><span lang="bn">নোবেলজয়ী লেখকদের বই</span><small>Tagore, Kipling, Hamsun, Yeats, Shaw, Hesse, Hemingway →</small></a>
+      <a class="room room-mind" href="/mind-and-self/"><span class="room-ic" aria-hidden="true">❋</span><b>Mind &amp; Self</b><span lang="bn">মন ও আত্মউন্নয়ন</span><small>Calm, willpower, focus, psychology, success →</small></a>
+      <a class="room room-modern" href="/modern-classics/"><span class="room-ic" aria-hidden="true">❧</span><b>Modern Classics</b><span lang="bn">আধুনিক ক্লাসিক</span><small>The Great Gatsby, The Prophet, Siddhartha →</small></a>
+    </div>
+  </section>
 </div>
 <div class="wrap home-main">
   ${lang === 'en' || lang === 'bn' ? adSlot('home-top') : ''}
@@ -1518,7 +1600,7 @@ for (const lang of ['en', 'bn', 'ar']) {
   </section>
   <section class="free-band">
     <div><h2>${t.navFree}</h2><p>${lang === 'bn' ? 'আমাদের লাইব্রেরিতে নেই? একবার খুঁজলেই ১৪টি বৈধ ফ্রি বইয়ের সাইটে একই বই খুঁজে দেখুন।' : lang === 'ar' ? 'لم تجده هنا؟ ابحث مرة واحدة في ١٤ موقعًا قانونيًا للكتب المجانية.' : 'Not in our library? Search 14 legal free-book websites at once.'}</p></div>
-    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a><a class="chip" href="/modern-classics/">Modern Classics · <span lang="bn">আধুনিক ক্লাসিক</span></a><a class="chip" href="/world-classics/">50 World Classics</a><a class="chip" href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><a class="chip" href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a></div>
+    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a><a class="chip" href="/masters/">Rumi · Ghazali · Hafiz</a><a class="chip" href="/nobel-laureates/">Nobel writers · <span lang="bn">নোবেলজয়ী</span></a><a class="chip" href="/mind-and-self/">Mind &amp; Self · <span lang="bn">আত্মউন্নয়ন</span></a><a class="chip" href="/modern-classics/">Modern Classics · <span lang="bn">আধুনিক ক্লাসিক</span></a><a class="chip" href="/world-classics/">50 World Classics</a><a class="chip" href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><a class="chip" href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a></div>
   </section>
   <a class="iqra" href="${p}/quran/96/">
     <span class="iqra-ar" lang="ar" dir="rtl">${esc(IQRA.ar)}</span>
@@ -1591,7 +1673,7 @@ write('_headers', `/*
 // no third-party analytics, and the CSP would block it anyway, leaving a console error for every visitor).
 // Instant page loads: browsers that support it prefetch a link when the visitor hovers or presses on it.
 write('speculation-rules.json', JSON.stringify({ prefetch: [{ source: 'document', where: { and: [{ href_matches: '/*' }, { not: { href_matches: ['/api/*', '/account/*', '/admin/*', '/read/*', '/*\\?*'] } }, { not: { selector_matches: '[rel~=nofollow], [download]' } }] }, eagerness: 'moderate' }] }));
-write('manifest.webmanifest', JSON.stringify({ name: 'NIMONAS LIBRARY', short_name: 'NIMONAS', start_url: '/', display: 'standalone', background_color: '#f6f1e6', theme_color: '#173d31', icons: [{ src: '/assets/img/favicon.svg', sizes: 'any', type: 'image/svg+xml' }, { src: '/assets/img/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/assets/img/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }));
+write('manifest.webmanifest', JSON.stringify({ name: 'NIMONAS LIBRARY', short_name: 'NIMONAS', start_url: '/', display: 'standalone', background_color: '#f6f1e6', theme_color: '#173d31', icons: [{ src: `/assets/img/favicon.svg?v=${IMGV}`, sizes: 'any', type: 'image/svg+xml' }, { src: `/assets/img/icon-192.png?v=${IMGV}`, sizes: '192x192', type: 'image/png' }, { src: `/assets/img/icon-512.png?v=${IMGV}`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }));
 
 // ---------- assets ----------
 cpSync(path.join(root, 'src', 'css'), path.join(out, 'assets', BUILD_ID, 'css'), { recursive: true });
