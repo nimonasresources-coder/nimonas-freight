@@ -268,3 +268,7 @@ list on /advertise/#halal). The build fails unless each booked ad in `scripts/li
   - Ayah of the Day uses curated complete passages.
   - Image URLs carry a content hash (`?v=`), so the new logo replaces the year-long cached one.
 - `/world-literature/` (same file, `WORLD`): Tolstoy, Dostoevsky, Chekhov, Turgenev, Pushkin, Gogol, Gorky, Hugo, Dumas, Verne, Balzac, Flaubert, Zola, Homer, Cervantes, Goethe, the Thousand and One Nights, Heine, Ibsen, Andersen, the Grimms, Proust. Kafka is not linked (the only free English text is a modern translation whose status we cannot confirm). Fixed: the audiobook filter `christian` no longer drops Hans Christian Andersen.
+- Kafka: Metamorphosis and The Trial (PG 5200, 7849) are David Wyllie's translations. Project Gutenberg distributes them as copyrighted works by his permission. The audiobook `metamorphosis_librivox` uses Ian Johnston's translation, which he also shared free.
+- Orwell died in 1950, so his books are public domain in Bangladesh and India, but not in the USA.
+  - They are linked out to Project Gutenberg Australia (`url` items, kind `ext`) and never hosted here. There is one DLI scan as well.
+  - The environment allows the hosts gutenberg.net.au and www.fadedpage.com, so the links can be checked.

@@ -1243,20 +1243,21 @@ ${more.length ? `<section><h2>More ${esc(abShelfName(x.shelf))}</h2><div class="
       return { ...it, rec, ab, href: featuredPg.has(rec.source_id) ? `/book/${rec.slug}/` : `/ebook/${it.pg}/`, kind: 'read' };
     }
     if (it.ia) return { ...it, ab, href: `https://archive.org/details/${it.ia}`, kind: 'ia' };
+    if (it.url) return { ...it, ab, href: it.url, kind: 'ext' };
     if (ab) return { ...it, ab, href: `/audiobooks/${ab.slug}/`, kind: 'audio' };
     throw new Error(`${where}: nothing to link for ${it.t}`);
   };
   const gmCover = (x) => x.rec ? cover(x.rec) : x.kind === 'ia'
     ? `<div class="cover" style="--h:${[...x.ia].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}" aria-hidden="true"><img alt="" loading="lazy" decoding="async" data-cover src="https://archive.org/services/img/${encodeURIComponent(x.ia)}"><span class="cover-t">${esc(x.t.slice(0, 60))}</span></div>`
-    : abCover(x.ab);
+    : x.kind === 'ext' ? `<div class="cover" style="--h:${[...x.t].reduce((a, c) => a + c.charCodeAt(0), 0) % 360}" aria-hidden="true"><span class="cover-t">${esc(x.t.slice(0, 60))}</span><span class="cover-a">${esc(x.coverBy || '')}</span></div>` : abCover(x.ab);
   const card = (x) => `<article class="wc-card gm-card">
-  <a class="wc-cover" href="${x.href}" tabindex="-1" aria-hidden="true"${x.kind === 'ia' ? ' rel="noopener external"' : ''}>${gmCover(x)}</a>
+  <a class="wc-cover" href="${x.href}" tabindex="-1" aria-hidden="true"${x.kind === 'ia' || x.kind === 'ext' ? ' rel="noopener external"' : ''}>${gmCover(x)}</a>
   <div class="wc-body">
-    <h3><a href="${x.href}"${x.kind === 'ia' ? ' rel="noopener external"' : ''}>${esc(x.t)}</a></h3>
+    <h3><a href="${x.href}"${x.kind === 'ia' || x.kind === 'ext' ? ' rel="noopener external"' : ''}>${esc(x.t)}</a></h3>
     <p class="wc-bn" lang="bn">${esc(x.bn)}</p>
     ${x.by ? `<p class="wc-meta">${esc(x.by)}</p>` : ''}
     ${x.why ? `<p class="small">${esc(x.why)}</p>` : ''}
-    <p class="wc-actions">${x.kind === 'audio' ? '' : `<a class="btn-gold" href="${x.href}"${x.kind === 'ia' ? ' rel="noopener external"' : ''}>${x.kind === 'ia' ? 'Read the scan ↗' : 'Read free'}</a>`}${x.ab ? ` <a class="btn-listen" href="/audiobooks/${x.ab.slug}/">🎧 Listen${x.ab.length ? ` <span class="muted">${esc(x.ab.length)}</span>` : ''}</a>` : ''}</p>
+    <p class="wc-actions">${x.kind === 'audio' ? '' : `<a class="btn-gold" href="${x.href}"${x.kind === 'ia' || x.kind === 'ext' ? ' rel="noopener external"' : ''}>${x.kind === 'ia' ? 'Read the scan ↗' : x.kind === 'ext' ? 'Read free ↗' : 'Read free'}</a>`}${x.ab ? ` <a class="btn-listen" href="/audiobooks/${x.ab.slug}/">🎧 Listen${x.ab.length ? ` <span class="muted">${esc(x.ab.length)}</span>` : ''}</a>` : ''}</p>
   </div>
 </article>`;
   for (const C of GREAT_MINDS) {
