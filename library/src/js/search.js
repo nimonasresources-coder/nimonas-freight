@@ -27,7 +27,13 @@ Object.assign(SYN, {
   novel: ['fiction', 'novels', 'উপন্যাস', 'upanyas', 'uponnash'],
   poetry: ['poems', 'verse', 'কবিতা', 'kobita', 'kabita', 'شعر'],
   story: ['stories', 'golpo', 'galpa', 'গল্প'],
-  tagore: ['rabindranath', 'thakur', 'রবীন্দ্রনাথ', 'ঠাকুর'],
+  tagore: ['rabindranath', 'thakur', 'রবীন্দ্রনাথ', 'ঠাকুর', 'robindronath', 'rabindra', 'robindro', 'রবীন্দ্র'],
+  sarat: ['sorot', 'shorot', 'sharat', 'saratchandra', 'sorotchondro', 'শরৎচন্দ্র', 'শরৎ'],
+  chandra: ['chondro', 'chandro', 'chondra', 'চন্দ্র'],
+  bankim: ['bonkim', 'bankimchandra', 'বঙ্কিমচন্দ্র', 'বঙ্কিম'],
+  nazrul: ['nojrul', 'nozrul', 'najrul', 'নজরুল'],
+  bibhutibhushan: ['bibhuti', 'bibhutibhushon', 'বিভূতিভূষণ'],
+  jibanananda: ['jibonanondo', 'jibananda', 'জীবনানন্দ'],
 });
 // Sound-alike key for words typed in English letters, so "devdas" finds "debadas" and
 // "pather panchali" finds "pather pachali" (Bangla titles romanised on Wikisource).
@@ -70,6 +76,8 @@ export function loadIndex() {
     for (const s of surahs) docs.push({ type: 'Surah', title: `Surah ${s.tr} (${s.ar})`, sub: `${s.en} · ${s.v} ayahs`, href: `/quran/${s.n}/`, f: [[`${s.tr} ${s.tr.replace(/-/g, '')} ${s.ar} surah sura ${s.n}`, 6], [s.en, 3], ['quran koran কুরআন قران', 1]] });
     for (const c of cats) docs.push({ type: 'Category', title: c.name.en, sub: `${c.name.bn} · ${c.name.ar}`, href: c.slug === 'quran-islamic' ? '/quran/' : `/category/${c.slug}/`, f: [[`${c.name.en} ${c.name.bn} ${c.name.ar}`, 4], [c.subcategories.join(' '), 2]] });
     for (const c of cats) for (const x of c.subs || []) docs.push({ type: 'Category', title: `${x.en} · ${x.bn}`, sub: `${c.name.en} · ${c.name.bn} · ${x.n} titles`, href: `/category/${c.slug}/${x.key}/`, f: [[`${x.en} ${x.bn}`, 5], [`${c.name.en} ${c.name.bn}`, 1]] });
+    docs.push({ type: 'Guide', title: 'The Holy Quran · কুরআন', sub: 'All 114 surahs: Arabic, English and Bangla translations, recitation', href: '/quran/', f: [['quran koran kuran quraan holy quran কুরআন কোরআন কুরআন শরীফ قران', 8]] });
+    docs.push({ type: 'Guide', title: 'Why some modern writers are not here', sub: 'Humayun Ahmed, Sunil Gangopadhyay, Samaresh Majumdar, Shirshendu and other modern writers are still under copyright: see when books become free', href: '/about/rights/', f: [['humayun ahmed humayun ahmad হুমায়ূন আহমেদ sunil gangopadhyay সুনীল samaresh majumdar সমরেশ shirshendu শীর্ষেন্দু zafar iqbal জাফর ইকবাল imdadul haq milon taslima selina hossain anisul hoque copyright modern writer', 5]] });
     docs.push({ type: 'Guide', title: 'Hadith Library', sub: 'Bukhari, Muslim, Sunan, Muwatta, Riyad as-Salihin', href: '/islamic/hadith/', f: [['hadith hadis হাদিস حديث sunnah bukhari muslim tirmidhi abu dawud nasai ibn majah muwatta riyad salihin nawawi forty', 5]] });
     docs.push({ type: 'Guide', title: 'Tafsir Library', sub: 'Ibn Kathir, al-Tabari, al-Qurtubi, al-Saʿdi, Jalalayn', href: '/islamic/tafsir/', f: [['tafsir tafseer তাফসির تفسير commentary ibn kathir tabari qurtubi saadi jalalayn', 5]] });
     for (const d of docs) {
@@ -89,10 +97,9 @@ export async function search(q, limit = 50) {
   let toks = nq.split(' ').filter((t) => !STOP.has(t));
   if (!toks.length) toks = nq.split(' ');
   const groups = toks.map(expand);
-  const out = [];
+  const direct = [], soundAlike = [];
   for (const d of docs) {
-    let score = 0, matched = 0;
-    const why = [];
+    let score = 0, matched = 0, usedSound = false, weak = false;
     for (const g of groups) {
       let best = 0;
       for (const [tokens, w] of d.tokens) {
@@ -108,26 +115,34 @@ export async function search(q, limit = 50) {
         }
       }
       if (!best && d.ph.size) {
-        // Sound-alike match on titles, writers and their romanised names.
+        // Sound-alike match on titles, writers and their romanised names (a fallback, scored below real matches).
         for (const v of g) {
           const pv = phon(v);
           if (pv.length < 3) continue;
-          if (d.ph.has(pv)) { best = 3; break; }
-          if (pv.length >= 4) for (const p of d.ph) if (lev1(p, pv)) { best = 2; break; }
+          if (d.ph.has(pv)) { best = 2; break; }
+          if (pv.length >= 5) for (const p of d.ph) if (p.length >= 5 && lev1(p, pv)) { best = 1; break; }
           if (best) break;
         }
+        if (best) usedSound = true;
       }
-      if (best) { matched++; score += best; }
+      if (best) { matched++; score += best; if (best <= 2.5 && !usedSound) weak = true; }
     }
     if (!matched) continue;
+    if (matched < groups.length && (weak || usedSound)) continue; // a typo-only or sound-alike hit on one word of several is noise
     if (matched < groups.length) score *= matched / groups.length / 2;
     if (d.full.includes(nq)) score += 4;
     const nt = norm(d.title);
     if (nt === nq) score += 3;
-    if (d.pop) score += Math.log10(1 + d.pop) * 0.8; // Gutenberg 30-day downloads / Wikisource proofreading status
-    out.push({ ...d, score });
+    if (d.pop) score += Math.log10(1 + d.pop) * (usedSound ? 0.3 : 0.8); // Gutenberg 30-day downloads / Wikisource proofreading status
+    if (usedSound && matched < groups.length) continue;
+    (usedSound ? soundAlike : direct).push({ ...d, score });
   }
-  return out.sort((a, b) => b.score - a.score).slice(0, limit);
+  direct.sort((a, b) => b.score - a.score);
+  // Sound-alike results only fill in when the words themselves found little, so "rumi" never brings "room" or "Russia".
+  const strong = direct.filter((d) => d.score >= 4).length;
+  if (strong >= 6) return direct.slice(0, limit);
+  soundAlike.sort((a, b) => b.score - a.score);
+  return [...direct, ...soundAlike].slice(0, limit);
 }
 // Full Project Gutenberg English catalogue (on-demand pages at /ebook/<id>/). Loaded only when needed.
 let fullPromise;
