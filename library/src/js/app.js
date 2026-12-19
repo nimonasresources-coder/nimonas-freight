@@ -116,7 +116,7 @@ export function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&
 // Phones: highlight the current tab in the bottom bar.
 {
   const path = location.pathname.replace(/^\/(bn|ar)(?=\/)/, '');
-  const tab = path === '/' ? 'home' : path.startsWith('/search') ? 'search' : path.startsWith('/quran') ? 'quran' : path.startsWith('/audiobooks') ? 'audiobooks' : path.startsWith('/library') ? 'library' : '';
+  const tab = path === '/' ? 'home' : path.startsWith('/search') ? 'search' : /^\/(categories|category|browse)/.test(path) ? 'categories' : path.startsWith('/audiobooks') ? 'audiobooks' : path.startsWith('/library') ? 'library' : '';
   document.querySelector(`.tabbar [data-tab="${tab}"]`)?.setAttribute('aria-current', 'page');
 }
 
@@ -143,3 +143,14 @@ addEventListener('keydown', (e) => {
 
 // 404 page: explain Bangla books held back by the copyright check (scripts/lib/rights.mjs).
 if (location.pathname.startsWith('/book/bn/')) document.querySelector('[data-bn-note]')?.removeAttribute('hidden');
+
+// Phones: a shorter search hint that fits the box.
+(() => {
+  const mq = window.matchMedia('(max-width: 640px)');
+  document.querySelectorAll('input[data-ph-short]').forEach((el) => {
+    const long = el.placeholder;
+    const set = () => { el.placeholder = mq.matches ? el.dataset.phShort : long; };
+    set();
+    mq.addEventListener ? mq.addEventListener('change', set) : mq.addListener(set);
+  });
+})();

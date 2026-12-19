@@ -299,11 +299,11 @@ ${body}
   <div class="wrap muted small">Catalogue built ${BUILT}. Free and legal access only: downloads are offered only where the licence or public-domain status allows it.</div>
 </footer>
 <nav class="tabbar" aria-label="${lang === 'bn' ? 'দ্রুত যান' : lang === 'ar' ? 'تنقل سريع' : 'Quick navigation'}">
-  <a href="${p}/" data-tab="home"><span aria-hidden="true">⌂</span>${lang === 'bn' ? 'হোম' : lang === 'ar' ? 'الرئيسية' : 'Home'}</a>
-  <a href="/search/" data-tab="search"><span aria-hidden="true">⌕</span>${lang === 'bn' ? 'খুঁজুন' : lang === 'ar' ? 'بحث' : 'Search'}</a>
-  <a href="${p}/quran/" data-tab="quran"><span aria-hidden="true">۞</span>${lang === 'bn' ? 'কুরআন' : lang === 'ar' ? 'القرآن' : 'Quran'}</a>
-  <a href="/audiobooks/" data-tab="audiobooks"><span aria-hidden="true">♫</span>${lang === 'bn' ? 'অডিও' : lang === 'ar' ? 'صوتيات' : 'Listen'}</a>
-  <a href="/library/" data-tab="library"><span aria-hidden="true">☆</span>${lang === 'bn' ? 'আমার' : lang === 'ar' ? 'مكتبتي' : 'My Library'}</a>
+  <a href="${p}/" data-tab="home"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg></span>${lang === 'bn' ? 'হোম' : lang === 'ar' ? 'الرئيسية' : 'Home'}</a>
+  <a href="/search/" data-tab="search"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></span>${lang === 'bn' ? 'খুঁজুন' : lang === 'ar' ? 'بحث' : 'Search'}</a>
+  <a href="/categories/" data-tab="categories"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span>${lang === 'bn' ? 'বিভাগ' : lang === 'ar' ? 'الأقسام' : 'Categories'}</a>
+  <a href="/audiobooks/" data-tab="audiobooks"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.5"/><rect x="16.5" y="14" width="4" height="6" rx="1.5"/></svg></span>${lang === 'bn' ? 'অডিও' : lang === 'ar' ? 'صوتيات' : 'Listen'}</a>
+  <a href="/library/" data-tab="library"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg></span>${lang === 'bn' ? 'আমার' : lang === 'ar' ? 'مكتبتي' : 'My Library'}</a>
 </nav>
 <button type="button" class="to-top" data-to-top aria-label="${lang === 'bn' ? 'উপরে যান' : lang === 'ar' ? 'إلى الأعلى' : 'Back to top'}" hidden>↑</button>
 <script type="module" src="${asset('js/app.js')}"></script>
@@ -1579,15 +1579,15 @@ for (const lang of ['en', 'bn', 'ar']) {
     <p class="lead">${t.heroLead}</p>
     <form class="big-search" action="/search/" role="search" aria-label="${t.search}: NIMONAS LIBRARY">
       <label class="sr" for="bq">${t.searchPlaceholder}</label>
-      <input id="bq" name="q" type="search" placeholder="${esc(t.searchPlaceholder)}" autocomplete="off" data-suggest>
+      <input id="bq" name="q" type="search" placeholder="${esc(t.searchPlaceholder)}" data-ph-short="${lang === 'bn' ? 'বই, লেখক বা বিষয় খুঁজুন' : lang === 'ar' ? 'ابحث عن كتاب أو مؤلف' : 'Search books, authors, topics'}" autocomplete="off" data-suggest>
       <button class="btn-gold">${t.search}</button>
     </form>
     <p class="hero-hints">${['Islamic history', 'Darwin', 'Shakespeare', 'রবীন্দ্রনাথ', 'Al-Fatihah', 'শরৎচন্দ্র', 'children', 'economics'].map((q) => `<a href="/search/?q=${encodeURIComponent(q)}">${esc(q)}</a>`).join('')}</p>
     <p class="hero-listen"><a href="/audiobooks/">🎧 <b>${lang === 'bn' ? `অডিওবুক : শুনুন, বিনামূল্যে · ${num(AUDIO.items.length, lang)}টি বই` : lang === 'ar' ? `استمع مجانًا إلى ${num(AUDIO.items.length, lang)} كتابًا صوتيًا` : `Listen free: ${num(AUDIO.items.length)} audiobooks`}</b> <span aria-hidden="true">→</span></a></p>
     <ul class="stats" aria-label="${t.honestCount}">
-      <li><b>${num(TOTAL, lang)}</b> ${lang === 'en' ? 'free books in English, Bangla & 30 languages' : lang === 'bn' ? 'ইংরেজি, বাংলা ও আরও ৩০ ভাষার ফ্রি বই' : 'كتابًا مجانيًا بالإنجليزية والبنغالية و٣٠ لغة'}</li>
-      <li><b>${lang === 'en' ? authors.size.toLocaleString('en-US') : num(authors.size, lang)}</b> ${lang === 'en' ? 'authors & translators' : lang === 'bn' ? 'লেখক ও অনুবাদক' : 'مؤلفًا ومترجمًا'}</li>
-      <li><b>${lang === 'en' ? '6,236' : num(6236, lang)}</b> ${lang === 'en' ? 'Quran ayahs, with 2 translations' : lang === 'bn' ? 'কুরআনের আয়াত, ২টি অনুবাদসহ' : 'آية قرآنية مع ترجمتين'}</li>
+      <li><b>${num(TOTAL, lang)}</b> <span class="sl-long">${lang === 'en' ? 'free books in English, Bangla & 30 languages' : lang === 'bn' ? 'ইংরেজি, বাংলা ও আরও ৩০ ভাষার ফ্রি বই' : 'كتابًا مجانيًا بالإنجليزية والبنغالية و٣٠ لغة'}</span><span class="sl-short">${lang === 'en' ? 'free books' : lang === 'bn' ? 'ফ্রি বই' : 'كتاب مجاني'}</span></li>
+      <li><b>${lang === 'en' ? authors.size.toLocaleString('en-US') : num(authors.size, lang)}</b> <span class="sl-long">${lang === 'en' ? 'authors & translators' : lang === 'bn' ? 'লেখক ও অনুবাদক' : 'مؤلفًا ومترجمًا'}</span><span class="sl-short">${lang === 'en' ? 'writers' : lang === 'bn' ? 'লেখক' : 'مؤلف'}</span></li>
+      <li><b>${lang === 'en' ? '6,236' : num(6236, lang)}</b> <span class="sl-long">${lang === 'en' ? 'Quran ayahs, with 2 translations' : lang === 'bn' ? 'কুরআনের আয়াত, ২টি অনুবাদসহ' : 'آية قرآنية مع ترجمتين'}</span><span class="sl-short">${lang === 'en' ? 'Quran ayahs' : lang === 'bn' ? 'কুরআনের আয়াত' : 'آية'}</span></li>
     </ul>
     <nav class="doors" aria-label="${lang === 'bn' ? 'প্রধান বিভাগ' : lang === 'ar' ? 'الأقسام الرئيسية' : 'Main sections'}">
       <a class="door" href="/collections/bangla-classics/"><b lang="bn">বাংলা বই</b><span>${lang === 'bn' ? 'রবীন্দ্রনাথ, শরৎচন্দ্র, বঙ্কিমচন্দ্র ও আরও' : 'Tagore, Sarat Chandra, Bankim Chandra and more'}</span></a>
