@@ -54,3 +54,6 @@ QuranEnc's conditions include keeping translations current. Check QuranEnc for n
 ## Old Bangla translations at Internet Archive (World Classics page)
 
 In December 2026 we searched the metadata of all 55,380 Bangla-language texts at Internet Archive (the scrape API, `language:(Bengali OR ben)`), for the 50 World Classics and other famous works. We link (and do not rehost) only scans printed before 1900, or whose translator died in 1965 or earlier: 15 scans, mostly from the Digital Library of India and the West Bengal Public Library Network. Later translations (Tolstoy, Dostoevsky, Hugo, Dickens, Narendra Deb's Rubaiyat and others, made 1940–1965 by translators who died after 1965) are still protected in Bangladesh and India and are not linked.
+
+## pg_catalog_other.csv.gz
+Project Gutenberg's official catalogue feed (https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv.gz), downloaded 2026-12-19. It keeps the text e-books whose language is neither English alone nor Bangla, and leaves out books already in pg_catalog_en.csv.gz or pg_catalog_extract.csv. The columns are the same as pg_catalog_en.csv.gz.

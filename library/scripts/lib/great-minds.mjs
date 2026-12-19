@@ -16,7 +16,7 @@ export const SUFI_MASTERS = {
   desc: "Read free: Rumi's Masnavi and Divan-e Shams, Imam Ghazali's Alchemy of Happiness and Confessions, the Divan of Hafiz, Saadi's Gulistan and Bustan, Iqbal, Ibn Tufayl, Ibn Sina, Ibn Khaldun, al-Biruni. Classic English translations, with audiobooks.",
   lead: 'Eight centuries of wisdom on God, the heart and the good life, in the classic English translations that are free for everyone. Read here, or listen.',
   leadBn: 'আল্লাহর প্রেম, হৃদয়ের পরিশুদ্ধি আর সুন্দর জীবনের কথা: আট শতাব্দীর জ্ঞান, বিনামূল্যে পড়ুন ও শুনুন।',
-  notice: '<b>A note on the poetry.</b> Rumi, Hafiz and the Sufi poets speak of wine, the cup-bearer and the Beloved as symbols: the "wine" is the love of Allah and the "tavern" is the gathering of remembrance. The translators explain this in their introductions. <span lang="bn">সুফি কবিতায় "শরাব", "সাকি", "প্রিয়তম": এগুলো প্রতীক; অর্থ আল্লাহর প্রেম ও জিকির।</span>',
+  notice: '<b>A note on the poetry.</b> Rumi, Hafiz and the Sufi poets speak of wine, the cup-bearer and the Beloved as symbols: the "wine" is the love of Allah and the "tavern" is the gathering of remembrance. The translators explain this in their introductions. For Hadith (Bukhari, Muslim, Nawawi) and Tafsir (Tabari, Qurtubi, Ibn Kathir), see our <a href="/islamic/hadith/">Hadith</a> and <a href="/islamic/tafsir/">Tafsir</a> pages. <span lang="bn">সুফি কবিতায় "শরাব", "সাকি", "প্রিয়তম": এগুলো প্রতীক; অর্থ আল্লাহর প্রেম ও জিকির।</span>',
   sections: [
     { id: 'rumi', h: 'Jalaluddin Rumi', bn: 'মাওলানা জালালুদ্দিন রুমি', life: '1207–1273 · Konya', about: 'The poet of divine love. His Masnavi, 25,000 couplets of stories and wisdom, is called "the Quran in Persian".', aboutBn: 'ঐশী প্রেমের কবি। তাঁর মসনবিকে বলা হয় "ফারসি ভাষার কুরআন"।', yt: 'Rumi Masnavi audiobook English Nicholson',
       items: [
@@ -302,4 +302,65 @@ export const WORLD = {
   ],
 };
 
-export const GREAT_MINDS = [SUFI_MASTERS, WORLD, NOBEL, MIND];
+// Great Ideas: the founding books of philosophy, science, economics, business and government.
+const g = (t, bn, by, src, why, ab = '') => ({ t, bn, by, ...src, why, ab });
+export const IDEAS = {
+  path: '/great-ideas/',
+  eyebrow: 'NIMONAS LIBRARY · GREAT IDEAS',
+  h1: 'Great Ideas: the books that built the modern world',
+  bn: 'মহৎ ভাবনা: দর্শন, বিজ্ঞান, অর্থনীতি ও ব্যবসার ভিত্তি গড়া বই',
+  title: 'Great Ideas: Plato, Aristotle, Newton, Darwin, Adam Smith, Machiavelli, free | দর্শন, বিজ্ঞান, অর্থনীতি | NIMONAS LIBRARY',
+  desc: 'The founding books of philosophy, science, economics, business and government, free: Plato, Aristotle, Laozi, Descartes, Kant, Euclid, Newton, Darwin, Faraday, Adam Smith, Ricardo, Mill, Machiavelli, Tocqueville, Henry Ford. Read and listen.',
+  lead: 'For students, teachers, entrepreneurs and traders: the original books behind philosophy, science, economics and business, in their classic free editions.',
+  leadBn: 'ছাত্র, শিক্ষক, উদ্যোক্তা ও ব্যবসায়ীদের জন্য: দর্শন, বিজ্ঞান, অর্থনীতি আর ব্যবসার মূল বইগুলো, বিনামূল্যে।',
+  notice: '<b>Read with judgement.</b> These books shaped how the world thinks, and some of their ideas were later corrected or are against Islamic teaching. We include them because a student should know the sources. For the Islamic scholars of philosophy and science, see <a href="/masters/">Ibn Sina, Ibn Khaldun and al-Biruni</a>. <span lang="bn">মূল উৎস জানা জরুরি; বিচারবুদ্ধি দিয়ে পড়ুন।</span>',
+  sections: [
+    { id: 'philosophy', h: 'Philosophy and wisdom', bn: 'দর্শন ও প্রজ্ঞা', about: 'The great questions: how to live, what we can know, what is just.', aboutBn: 'কীভাবে বা�ঁচব, কী জানা সম্ভব, ন্যায় কী।', yt: 'Plato Republic audiobook',
+      items: [
+        g('The Republic', 'দ্য রিপাবলিক', 'Plato', { pg: 1497 }, 'Justice, the soul and the ideal state.', 'platos_republic_0902_librivox1'),
+        g('Nicomachean Ethics', 'নিকোমাকিয়ান এথিকস', 'Aristotle', { pg: 8438 }, 'Virtue, character and happiness.', 'nicomachean_ethics_ge_librivox'),
+        g('Politics', 'রাজনীতি', 'Aristotle', { pg: 6762 }, ''),
+        g('Tao Te Ching', 'তাও তে চিং', 'Laozi (Legge)', { pg: 216 }, 'Eighty-one short chapters on the way of nature.', 'tao_teh_king_librivox'),
+        g('Discourse on Method', 'পদ্ধতি বিষয়ক আলোচনা', 'René Descartes', { pg: 59 }, '"I think, therefore I am."', 'discourse_method_librivox'),
+        g('The Critique of Pure Reason', 'বিশুদ্ধ যুক্তির সমালোচনা', 'Immanuel Kant', { pg: 4280 }, ''),
+        g('Treatises on Friendship and Old Age', 'বন্ধুত্ব ও বার্ধক্য', 'Cicero', { pg: 2808 }, ''),
+      ] },
+    { id: 'science', h: 'Science and mathematics', bn: 'বিজ্ঞান ও গণিত', about: 'The books that founded geometry, physics, chemistry and biology.', aboutBn: 'জ্যামিতি, পদার্থ, রসায়ন ও জীববিজ্ঞানের ভিত্তি।', yt: 'Faraday Chemical History of a Candle',
+      items: [
+        g('The Elements, Books I–VI', 'এলিমেন্টস: জ্যামিতি', 'Euclid', { pg: 21076 }, 'The textbook of geometry for 2,000 years.'),
+        g("Newton's Principia", 'প্রিন্সিপিয়া', 'Isaac Newton', { pg: 76404 }, 'The laws of motion and gravity.'),
+        g('The Sidereal Messenger', 'তারকার বার্তাবাহক', 'Galileo Galilei', { pg: 46036 }, 'What he saw with the first telescope.'),
+        g('The Chemical History of a Candle', 'মোমবাতির রসায়ন', 'Michael Faraday', { pg: 14474 }, 'Six famous lectures for young people.'),
+        g('On the Origin of Species', 'প্রজাতির উৎপত্তি', 'Charles Darwin', { pg: 1228 }, 'The most debated book in biology.', 'origin_species_librivox'),
+        g('The Voyage of the Beagle', 'বিগল জাহাজের সমুদ্রযাত্রা', 'Charles Darwin', { pg: 944 }, 'A naturalist\'s five-year voyage round the world.', 'voyage_beagle_0810_librivox'),
+        g('Studies on Fermentation', 'গাঁজন বিষয়ক গবেষণা', 'Louis Pasteur', { pg: 63355 }, ''),
+      ] },
+    { id: 'economics', h: 'Economics and trade', bn: 'অর্থনীতি ও বাণিজ্য', about: 'Markets, money, trade between nations, and population.', aboutBn: 'বাজার, অর্থ, আন্তর্জাতিক বাণিজ্য ও জনসংখ্যা।', yt: 'Wealth of Nations audiobook',
+      items: [
+        g('The Wealth of Nations', 'জাতিসমূহের সম্পদ', 'Adam Smith', { pg: 3300 }, 'The founding book of economics: the division of labour and free trade.', 'wealth_nations01_se'),
+        g('The Theory of Moral Sentiments', 'নৈতিক অনুভূতির তত্ত্ব', 'Adam Smith', { pg: 67363 }, 'His book on sympathy and conscience.'),
+        g('Principles of Political Economy and Taxation', 'রাজনৈতিক অর্থনীতি ও কর', 'David Ricardo', { pg: 33310 }, 'Comparative advantage: why countries trade.'),
+        g('Principles of Political Economy', 'রাজনৈতিক অর্থনীতির মূলনীতি', 'John Stuart Mill', { pg: 30107 }, ''),
+        g('An Essay on the Principle of Population', 'জনসংখ্যা তত্ত্ব', 'Thomas Malthus', { pg: 4239 }, ''),
+        g('The Economic Consequences of the Peace', 'শান্তির অর্থনৈতিক পরিণতি', 'John Maynard Keynes', { pg: 15776 }, 'The book that made Keynes famous, 1919.'),
+      ] },
+    { id: 'business', h: 'Business and management', bn: 'ব্যবসা ও ব্যবস্থাপনা', about: 'Building a business, managing work, and money.', aboutBn: 'ব্যবসা গড়া, কাজ পরিচালনা ও অর্থ।', yt: 'The Art of Money Getting Barnum audiobook',
+      items: [
+        g('My Life and Work', 'আমার জীবন ও কাজ', 'Henry Ford', { pg: 7213 }, 'How he built Ford and mass production.'),
+        g('The Principles of Scientific Management', 'বৈজ্ঞানিক ব্যবস্থাপনার মূলনীতি', 'Frederick Winslow Taylor', { pg: 6435 }, 'The first management book.'),
+        g('The Art of Money Getting', 'অর্থ উপার্জনের কৌশল', 'P. T. Barnum', { pg: 8581 }, 'Twenty rules for earning and keeping money.', 'art_of_money_getting_librivox'),
+        g('The Autobiography of Benjamin Franklin', 'ফ্রাঙ্কলিনের আত্মজীবনী', 'Benjamin Franklin', { pg: 148 }, 'From printer\'s boy to statesman.', 'franklin_autobio_gg_librivox'),
+        g('Acres of Diamonds', 'হীরার খনি', 'Russell Conwell', { pg: 368 }, '', 'acres_of_diamonds_1008_librivox'),
+      ] },
+    { id: 'government', h: 'Government and society', bn: 'রাষ্ট্র ও সমাজ', about: 'Power, freedom and how nations are governed.', aboutBn: 'ক্ষমতা, স্বাধীনতা ও রাষ্ট্র পরিচালনা।', yt: 'Machiavelli The Prince audiobook',
+      items: [
+        g('The Prince', 'দ্য প্রিন্স', 'Niccolò Machiavelli', { pg: 1232 }, 'The famous, and infamous, handbook of power.', 'prince_librivox'),
+        g('Second Treatise of Government', 'সরকার বিষয়ক দ্বিতীয় প্রবন্ধ', 'John Locke', { pg: 7370 }, 'Rights, consent and government.'),
+        g('On Liberty', 'স্বাধীনতা প্রসঙ্গে', 'John Stuart Mill', { pg: 34901 }, '', 'on_liberty_librivox'),
+        g('Democracy in America, Volume 1', 'আমেরিকায় গণতন্ত্র', 'Alexis de Tocqueville', { pg: 815 }, '', 'democracy_america_vol1_0709'),
+        g('Narrative of the Life of Frederick Douglass', 'ফ্রেডরিক ডগলাসের জীবনকথা', 'Frederick Douglass', { pg: 23 }, 'A slave teaches himself to read, and frees himself.', 'frederick-douglass_jf_librivox'),
+      ] },
+  ],
+};
+
+export const GREAT_MINDS = [SUFI_MASTERS, WORLD, NOBEL, IDEAS, MIND];

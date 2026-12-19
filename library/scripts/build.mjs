@@ -11,6 +11,7 @@ import { WORLD_CLASSICS, WORLD_CLASSICS_REGIONS, BANGLA_EDITIONS, BANGLA_SHELF }
 import { FAMOUS_BANGLA } from './lib/famous-bangla.mjs';
 import { MODERN_CLASSICS } from './lib/modern-classics.mjs';
 import { GREAT_MINDS } from './lib/great-minds.mjs';
+import { heldBack, LAST_DEATH_YEAR } from './lib/rights.mjs';
 import { ARTICLE_SHELVES, NIMONAS_PATHS, NIMONAS_GUIDES, OFFICIAL_READING } from './lib/articles.mjs';
 import { AD_SLOTS, AD_DISCOUNTS } from './lib/ads.mjs';
 import { AB_SHELVES, loadAudiobooks, deathYears, clock } from './lib/audiobooks.mjs';
@@ -42,14 +43,22 @@ const popularity = JSON.parse(readFileSync(path.join(root, 'data', 'pg_popularit
 // and books promoting alcohol are left out of every page, list, search index and data file.
 const BLOCKED = [];
 const allowed = (b) => { const r = blockReason(b); if (r) BLOCKED.push({ origin: b.origin, id: b.source_id || b.slug, title: b.title, reason: r }); return !r; };
-const pgBooks = loadGutenberg(path.join(root, 'data', 'pg_catalog_extract.csv'), popularity).filter(allowed);
-const bnBooks = loadWikisourceBn(path.join(root, 'data', 'bn_wikisource.json')).filter(allowed);
+// Copyright in Bangladesh (scripts/lib/rights.mjs): books whose author or translator died after LAST_DEATH_YEAR wait for their year.
+const HELD = [];
+const free = (b) => { const h = heldBack(b); if (h) HELD.push({ origin: b.origin, id: b.source_id || b.slug, title: b.title, pop: b.pop || 0, lang: (b.languages || [])[0] || '', slug: b.slug, author: ((b.agents || []).find((a) => a.role === 'author') || {}).name || '', ...h }); return !h; };
+const pgBooks = loadGutenberg(path.join(root, 'data', 'pg_catalog_extract.csv'), popularity).filter(allowed).filter(free);
+const bnBooks = loadWikisourceBn(path.join(root, 'data', 'bn_wikisource.json')).filter(allowed).filter(free);
 const bnMeta = JSON.parse(readFileSync(path.join(root, 'data', 'bn_wikisource.json'), 'utf8'));
 const books = [...pgBooks, ...bnBooks];
 // Full catalogue: every other English text e-book on Project Gutenberg, rendered on demand at /ebook/<id>/
 // by functions/ebook/[id].js from small data shards (keeps the site under the host's 20,000-file limit).
 const featuredPg = new Set(pgBooks.map((b) => b.source_id));
-const longTail = loadGutenbergText(gunzipSync(readFileSync(path.join(root, 'data', 'pg_catalog_en.csv.gz'))).toString('utf8'), popularity).filter((b) => !featuredPg.has(b.source_id) && b.title && !/^no title$/i.test(b.title.trim())).filter(allowed);
+// Slugs of every featured Gutenberg record before the copyright filter (held-back ones get a redirect, not a 404).
+const pgFeaturedSlugs = new Set(loadGutenberg(path.join(root, 'data', 'pg_catalog_extract.csv'), popularity).map((b) => b.slug));
+const longTail = loadGutenbergText(gunzipSync(readFileSync(path.join(root, 'data', 'pg_catalog_en.csv.gz'))).toString('utf8'), popularity).filter((b) => !featuredPg.has(b.source_id) && b.title && !/^no title$/i.test(b.title.trim())).filter(allowed).filter(free);
+// Books in other languages (French, German, Finnish, Chinese…): same on-demand pages, listed at /languages/.
+const otherLang = loadGutenbergText(gunzipSync(readFileSync(path.join(root, 'data', 'pg_catalog_other.csv.gz'))).toString('utf8'), popularity).filter((b) => !featuredPg.has(b.source_id) && b.title && !/^no title$/i.test(b.title.trim())).filter(allowed).filter(free);
+longTail.push(...otherLang);
 const TOTAL = books.length + longTail.length;
 const STATUS_BN = { validated: 'Validated text (proofread twice)', proofread: 'Proofread text', scan: 'Scanned pages (text not yet proofread)' };
 // Ranking used for shelves: Project Gutenberg's published 30-day downloads; Bangla editions by Wikisource proofreading status.
@@ -260,6 +269,9 @@ ${body}
       <a href="/world-literature/">World literature: Tolstoy, Dostoevsky, Hugo</a><br>
       <a href="/nobel-laureates/">Nobel Prize writers</a><br>
       <a href="/mind-and-self/">Mind &amp; Self</a><br>
+      <a href="/great-ideas/">Great Ideas: philosophy, science, economics</a><br>
+      <a href="/languages/">Books in other languages</a><br>
+      <a href="/about/rights/">Copyright &amp; rights</a><br>
       <a href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><br>
       <a href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a><br>
       <a href="/audiobooks/">🎧 Free Audiobooks · <span lang="bn">অডিওবুক</span></a><br>
@@ -353,7 +365,8 @@ const compact = books.map((b) => ({
   o: b.origin, p: rank(b), h: b.hue, cv: b.cover ? b.source_id : 0, rt: b.rights.status, ...(searchExtra(b) ? { x: searchExtra(b) } : {}),
 }));
 write('data/catalog.json', JSON.stringify(compact));
-write('data/blocked-pg.json', JSON.stringify(BLOCKED.filter((x) => x.origin === 'pg').map((x) => Number(x.id)).sort((a, b) => a - b)));
+write('data/blocked-pg.json', JSON.stringify([...new Set([...BLOCKED, ...HELD].filter((x) => x.origin === 'pg').map((x) => Number(x.id)))].sort((a, b) => a - b)));
+console.log(`Copyright: ${HELD.length} records wait for their year (author or translator died after ${LAST_DEATH_YEAR}).`);
 console.log(`Content policy: left out ${BLOCKED.length} records (${BLOCKED.filter((x) => x.origin === 'pg').length} Gutenberg, ${BLOCKED.filter((x) => x.origin === 'bnws').length} Bangla, ${BLOCKED.filter((x) => x.origin === 'librivox').length} audiobooks).`);
 write('data/categories.json', JSON.stringify(CATEGORIES.map((c) => ({ ...c, count: (byCat.get(c.slug) || []).length, subs: (SUBCATEGORIES[c.slug] || []).map((x) => ({ key: x.key, en: x.en, bn: x.bn, n: (byCat.get(c.slug) || []).filter((b) => subcategoriesOf(b, c.slug).includes(x.key)).length })).filter((x) => x.n) }))));
 const surahIndex = chapters.chapters.map((c) => ({ n: c.id, ar: c.name, tr: c.transliteration, en: c.translation, v: c.total_verses, type: c.type }));
@@ -1412,6 +1425,40 @@ ${ROWS.map(([k, en, bnT, note]) => `<tr><td><b>${esc(en)}</b><br><span lang="bn"
 </div>`,
   }));
 }
+// ---------- Copyright and rights (/about/rights/), see scripts/lib/rights.mjs ----------
+{
+  const held = [...new Map(HELD.map((x) => [x.origin + ':' + x.id, x])).values()];
+  const years = [...new Set(held.map((x) => x.freeFrom))].sort((a, b) => a - b);
+  const soon = years.slice(0, 6);
+  const later = held.filter((x) => x.freeFrom > soon[soon.length - 1]).length;
+  const byYear = (y) => held.filter((x) => x.freeFrom === y).sort((a, b) => b.pop - a.pop);
+  const famous = (y) => { const seen = new Set(); return byYear(y).filter((x) => !/\bsex|erotic|venus|wine\b|occult|magic/i.test(x.title)).filter((x) => { const k = x.who || x.author; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 12); };
+  page('/about/rights/', layout({
+    pathname: '/about/rights/',
+    title: 'Copyright and rights: how we check every book | কপিরাইট নীতি | NIMONAS LIBRARY',
+    desc: `How NIMONAS LIBRARY checks copyright: every book is public domain in Bangladesh and India (author and translator died in ${LAST_DEATH_YEAR} or earlier). ${num(held.length)} books wait for their year, and the next ones become free on 1 January ${soon[0]}.`,
+    body: `<div class="wrap prose">${crumbs([['Home', '/'], ['About', '/about/'], ['Copyright & rights', null]])}
+<h1>Copyright &amp; rights <small lang="bn">কপিরাইট নীতি</small></h1>
+<p class="lead">Every book in NIMONAS LIBRARY may be shared freely in Bangladesh. We follow the Bangladesh Copyright Act 2023 and Indian law: a work is protected for 60 years after the death of its author, counted from the next 1 January. So in ${LAST_DEATH_YEAR + 61}, a book is free when <b>every author and translator died in ${LAST_DEATH_YEAR} or earlier</b>.</p>
+<p class="lead" lang="bn">লেখক ও অনুবাদক দুজনেরই মৃত্যুর ৬০ বছর পর বই কপিরাইটমুক্ত হয়। তাই এখানে শুধু সেই বই, যার লেখক ও অনুবাদক ${num(LAST_DEATH_YEAR, 'bn')} সালের মধ্যে প্রয়াত।</p>
+<h2>How we check</h2>
+<ol>
+<li><b>The text, not only the work.</b> An ancient book can be in a modern, protected translation. We check the translator of every edition, and we never assume that an old work in English is free.</li>
+<li><b>Every author and translator counts.</b> Editors, illustrators and writers of introductions are not counted, because we serve the text itself, not their notes or pictures.</li>
+<li><b>Trusted sources only.</b> Project Gutenberg, Bangla Wikisource, LibriVox, the Internet Archive (public library scans such as the Digital Library of India) and Project Gutenberg Australia. Never pirated PDFs, Google Drive or Telegram files. See <a href="/about/sources/">Sources &amp; licences</a>.</li>
+<li><b>Free in the USA too, where we host it.</b> The books we serve are also public domain in the USA. A few writers who died between 1931 and ${LAST_DEATH_YEAR}, such as George Orwell, are free in Bangladesh but not yet in the USA: we link to them at a partner library and do not host them.</li>
+<li><b>When in doubt, leave it out.</b> A book whose rights we cannot confirm is not published. Kafka's Metamorphosis is here only because its translator gave it to Project Gutenberg for free sharing.</li>
+</ol>
+<h2 id="held">Waiting for their year <small lang="bn">যে বই কপিরাইটমুক্ত হওয়ার অপেক্ষায়</small></h2>
+<p><b>${num(held.length)}</b> books on Project Gutenberg and Bangla Wikisource are free in the USA but still protected in Bangladesh, because an author or translator died after ${LAST_DEATH_YEAR}. They are not shown anywhere on this site, and each one appears here on the 1 January it becomes free. Here are the best-known writers of the next years:</p>
+${soon.map((y) => `<section id="y${y}" class="rights-year"><h3>Free from 1 January ${y} <span class="muted small">${num(byYear(y).length)} books · writers who died in ${y - 61}</span></h3>
+<ul class="plain rights-list">${famous(y).map((x) => `<li><b>${esc(x.title.split(/[:\n]/)[0].slice(0, 80))}</b> <span class="muted">${esc(x.who || x.author)}</span></li>`).join('')}</ul></section>`).join('')}
+<p class="muted">And ${num(later)} more from ${soon[soon.length - 1] + 1} onwards${held.some((x) => /russell/i.test(x.who)) ? ' (Bertrand Russell, for example, in 2031)' : ''}.</p>
+<p><b>Do you hold the rights to a book here, or think we made a mistake?</b> <a href="/about/report/">Tell us</a> and we will check it within a week. <span lang="bn">কপিরাইট নিয়ে কোনো অভিযোগ থাকলে জানান।</span></p>
+<p class="muted small">Checked ${BUILT}. Rules in <code>scripts/lib/rights.mjs</code>; the death year of each writer comes from the Project Gutenberg and Wikisource catalogues.</p>
+</div>`,
+  }));
+}
 page('/about/sources/', layout({
   pathname: '/about/sources/', title: 'Sources & licences | NIMONAS LIBRARY', desc: 'Every content source used by NIMONAS LIBRARY, with its licence and how we use it.',
   body: `<div class="wrap prose">${crumbs([['Home', '/'], ['About', '/about/'], ['Sources & licences', null]])}<h1>Sources &amp; licences</h1>
@@ -1533,7 +1580,7 @@ for (const lang of ['en', 'bn', 'ar']) {
     <p class="hero-hints">${['Islamic history', 'Darwin', 'Shakespeare', 'রবীন্দ্রনাথ', 'Al-Fatihah', 'শরৎচন্দ্র', 'children', 'economics'].map((q) => `<a href="/search/?q=${encodeURIComponent(q)}">${esc(q)}</a>`).join('')}</p>
     <p class="hero-listen"><a href="/audiobooks/">🎧 <b>${lang === 'bn' ? `অডিওবুক : শুনুন, বিনামূল্যে · ${num(AUDIO.items.length, lang)}টি বই` : lang === 'ar' ? `استمع مجانًا إلى ${num(AUDIO.items.length, lang)} كتابًا صوتيًا` : `Listen free: ${num(AUDIO.items.length)} audiobooks`}</b> <span aria-hidden="true">→</span></a></p>
     <ul class="stats" aria-label="${t.honestCount}">
-      <li><b>${num(TOTAL, lang)}</b> ${lang === 'en' ? 'free books in English & Bangla' : lang === 'bn' ? 'ইংরেজি ও বাংলা ফ্রি বই' : 'كتابًا مجانيًا بالإنجليزية والبنغالية'}</li>
+      <li><b>${num(TOTAL, lang)}</b> ${lang === 'en' ? 'free books in English, Bangla & 30 languages' : lang === 'bn' ? 'ইংরেজি, বাংলা ও আরও ৩০ ভাষার ফ্রি বই' : 'كتابًا مجانيًا بالإنجليزية والبنغالية و٣٠ لغة'}</li>
       <li><b>${num(authors.size, lang)}</b> ${lang === 'en' ? 'authors & translators' : lang === 'bn' ? 'লেখক ও অনুবাদক' : 'مؤلفًا ومترجمًا'}</li>
       <li><b>${num(6236, lang)}</b> ${lang === 'en' ? 'Quran ayahs, with 2 translations' : lang === 'bn' ? 'কুরআনের আয়াত, ২টি অনুবাদসহ' : 'آية قرآنية مع ترجمتين'}</li>
     </ul>
@@ -1562,6 +1609,8 @@ for (const lang of ['en', 'bn', 'ar']) {
       <a class="room room-world" href="/world-literature/"><span class="room-ic" aria-hidden="true">✺</span><b>Tolstoy · Dostoevsky · Hugo</b><span lang="bn">বিশ্বসাহিত্যের শ্রেষ্ঠ বই</span><small>War and Peace, Crime and Punishment, Metamorphosis, Animal Farm →</small></a>
       <a class="room room-nobel" href="/nobel-laureates/"><span class="room-ic" aria-hidden="true">✦</span><b>Nobel Prize writers</b><span lang="bn">নোবেলজয়ী লেখকদের বই</span><small>Tagore, Kipling, Hamsun, Yeats, Shaw, Hesse, Hemingway →</small></a>
       <a class="room room-mind" href="/mind-and-self/"><span class="room-ic" aria-hidden="true">❋</span><b>Mind &amp; Self</b><span lang="bn">মন ও আত্মউন্নয়ন</span><small>Calm, willpower, focus, psychology, success →</small></a>
+      <a class="room room-ideas" href="/great-ideas/"><span class="room-ic" aria-hidden="true">∑</span><b>Great Ideas</b><span lang="bn">দর্শন, বিজ্ঞান, অর্থনীতি ও ব্যবসা</span><small>Plato, Newton, Darwin, Adam Smith, Henry Ford →</small></a>
+      <a class="room room-lang" href="/languages/"><span class="room-ic" aria-hidden="true">文</span><b>Books in 30 languages</b><span lang="bn">অন্য ভাষার বই</span><small>Français, Deutsch, Español, 中文, Ελληνικά, Latina →</small></a>
       <a class="room room-modern" href="/modern-classics/"><span class="room-ic" aria-hidden="true">❧</span><b>Modern Classics</b><span lang="bn">আধুনিক ক্লাসিক</span><small>The Great Gatsby, The Prophet, Siddhartha →</small></a>
     </div>
   </section>
@@ -1603,7 +1652,7 @@ for (const lang of ['en', 'bn', 'ar']) {
   </section>
   <section class="free-band">
     <div><h2>${t.navFree}</h2><p>${lang === 'bn' ? 'আমাদের লাইব্রেরিতে নেই? একবার খুঁজলেই ১৪টি বৈধ ফ্রি বইয়ের সাইটে একই বই খুঁজে দেখুন।' : lang === 'ar' ? 'لم تجده هنا؟ ابحث مرة واحدة في ١٤ موقعًا قانونيًا للكتب المجانية.' : 'Not in our library? Search 14 legal free-book websites at once.'}</p></div>
-    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a><a class="chip" href="/masters/">Rumi · Ghazali · Hafiz</a><a class="chip" href="/world-literature/">Tolstoy · Dostoevsky · <span lang="bn">বিশ্বসাহিত্য</span></a><a class="chip" href="/nobel-laureates/">Nobel writers · <span lang="bn">নোবেলজয়ী</span></a><a class="chip" href="/mind-and-self/">Mind &amp; Self · <span lang="bn">আত্মউন্নয়ন</span></a><a class="chip" href="/modern-classics/">Modern Classics · <span lang="bn">আধুনিক ক্লাসিক</span></a><a class="chip" href="/world-classics/">50 World Classics</a><a class="chip" href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><a class="chip" href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a></div>
+    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a><a class="chip" href="/masters/">Rumi · Ghazali · Hafiz</a><a class="chip" href="/world-literature/">Tolstoy · Dostoevsky · <span lang="bn">বিশ্বসাহিত্য</span></a><a class="chip" href="/nobel-laureates/">Nobel writers · <span lang="bn">নোবেলজয়ী</span></a><a class="chip" href="/mind-and-self/">Mind &amp; Self · <span lang="bn">আত্মউন্নয়ন</span></a><a class="chip" href="/modern-classics/">Modern Classics · <span lang="bn">আধুনিক ক্লাসিক</span></a><a class="chip" href="/languages/">30 languages · <span lang="bn">অন্য ভাষার বই</span></a><a class="chip" href="/world-classics/">50 World Classics</a><a class="chip" href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><a class="chip" href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a></div>
   </section>
   <a class="iqra" href="${p}/quran/96/">
     <span class="iqra-ar" lang="ar" dir="rtl">${esc(IQRA.ar)}</span>
@@ -1613,6 +1662,61 @@ for (const lang of ['en', 'bn', 'ar']) {
   <p class="muted small">${t.honestCount}</p>
 </div>`,
   }));
+}
+
+// ---------- Books in other languages (/languages/) ----------
+const WLANGS = {
+  fr: ['French', 'Français', 'ফরাসি'], de: ['German', 'Deutsch', 'জার্মান'], fi: ['Finnish', 'Suomi', 'ফিনিশ'], nl: ['Dutch', 'Nederlands', 'ওলন্দাজ'],
+  it: ['Italian', 'Italiano', 'ইতালীয়'], es: ['Spanish', 'Español', 'স্প্যানিশ'], pt: ['Portuguese', 'Português', 'পর্তুগিজ'], hu: ['Hungarian', 'Magyar', 'হাঙ্গেরীয়'],
+  zh: ['Chinese', '中文', 'চীনা'], sv: ['Swedish', 'Svenska', 'সুইডিশ'], el: ['Greek', 'Ελληνικά', 'গ্রিক'], eo: ['Esperanto', 'Esperanto', 'এস্পেরান্তো'],
+  la: ['Latin', 'Latina', 'লাতিন'], ca: ['Catalan', 'Català', 'কাতালান'], da: ['Danish', 'Dansk', 'ড্যানিশ'], tl: ['Tagalog', 'Tagalog', 'তাগালগ'],
+  pl: ['Polish', 'Polski', 'পোলিশ'], no: ['Norwegian', 'Norsk', 'নরওয়েজীয়'], ja: ['Japanese', '日本語', 'জাপানি'], fy: ['Frisian', 'Frysk', 'ফ্রিজিয়ান'],
+  af: ['Afrikaans', 'Afrikaans', 'আফ্রিকান্স'], cy: ['Welsh', 'Cymraeg', 'ওয়েলশ'], cs: ['Czech', 'Čeština', 'চেক'], ru: ['Russian', 'Русский', 'রুশ'],
+  he: ['Hebrew', 'עברית', 'হিব্রু'], te: ['Telugu', 'తెలుగు', 'তেলুগু'], ga: ['Irish', 'Gaeilge', 'আইরিশ'], is: ['Icelandic', 'Íslenska', 'আইসল্যান্ডিক'],
+  bg: ['Bulgarian', 'Български', 'বুলগেরীয়'], ro: ['Romanian', 'Română', 'রোমানিয়ান'], sr: ['Serbian', 'Српски', 'সার্বীয়'], sl: ['Slovenian', 'Slovenščina', 'স্লোভেনীয়'],
+  ar: ['Arabic', 'العربية', 'আরবি'], fa: ['Persian', 'فارسی', 'ফারসি'], ur: ['Urdu', 'اردو', 'উর্দু'], sa: ['Sanskrit', 'संस्कृतम्', 'সংস্কৃত'], hi: ['Hindi', 'हिन्दी', 'হিন্দি'],
+};
+{
+  const groups = new Map();
+  for (const b of otherLang) { const l = b.languages.find((x) => x !== 'en') || b.languages[0]; if (!WLANGS[l]) continue; if (!groups.has(l)) groups.set(l, []); groups.get(l).push(b); }
+  // Featured books in other languages (a few dozen) join their language too.
+  for (const b of pgBooks) { const l = b.languages.find((x) => x !== 'en' && x !== 'bn'); if (l && WLANGS[l]) { if (!groups.has(l)) groups.set(l, []); groups.get(l).push(b); } }
+  const langs = [...groups.entries()].filter(([, v]) => v.length >= 5).sort((a, b) => b[1].length - a[1].length);
+  const href = (b) => featuredPg.has(b.source_id) ? `/book/${b.slug}/` : `/ebook/${b.source_id}/`;
+  const row = (b) => `<li><a href="${href(b)}">${esc(b.title.split(/\n/)[0].slice(0, 110))}</a> <span class="muted small">${esc(b.agents.filter((a) => a.role === 'author').map((a) => a.name).slice(0, 2).join(', ') || 'Anonymous')}</span></li>`;
+  const SHOW = 400;
+  const total = langs.reduce((a, [, v]) => a + v.length, 0);
+  page('/languages/', layout({
+    pathname: '/languages/',
+    title: `Free books in ${langs.length} languages: French, German, Spanish, Chinese and more | অন্য ভাষার বই | NIMONAS LIBRARY`,
+    desc: `${num(total)} free public-domain books in ${langs.length} languages besides English and Bangla: French, German, Finnish, Dutch, Italian, Spanish, Portuguese, Chinese, Greek, Latin and more. Read online or download.`,
+    body: `<section class="hero wc-hero gm-hero"><div class="wrap">
+  <p class="eyebrow">NIMONAS LIBRARY · WORLD LANGUAGES</p>
+  <p class="hero-bn" lang="bn">অন্য ভাষার বই: ফরাসি, জার্মান, স্প্যানিশ, চীনা, গ্রিক, লাতিন ও আরও</p>
+  <h1>Books in ${langs.length} languages</h1>
+  <p class="lead">${num(total)} free books in their original languages, for learners, students and native readers. Read online, or download as EPUB or Kindle. Every book is public domain in Bangladesh and the USA.</p>
+</div></section>
+<div class="wrap wc-main">
+  <div class="lang-grid">${langs.map(([l, v]) => `<a class="lang-tile" href="/languages/${l}/" lang="${l}"><b>${esc(WLANGS[l][1])}</b><span lang="en">${esc(WLANGS[l][0])}</span><small lang="bn">${esc(WLANGS[l][2])} · ${num(v.length, 'bn')}টি বই</small></a>`).join('')}</div>
+  <aside class="notice"><b>Arabic, Persian, Urdu and Sanskrit?</b> Few classic books in these languages are in open e-text libraries yet. The Quran is in our <a href="/quran/">Quran section</a> with Arabic text and translations, and the great Persian and Arabic masters are in English at <a href="/masters/">Rumi, Ghazali, Hafiz</a>. Bangla books are on the <a href="/bn/">Bangla home page</a>.</aside>
+</div>`,
+  }));
+  for (const [l, v] of langs) {
+    v.sort((a, b) => (b.pop || 0) - (a.pop || 0));
+    const [en, own, bn] = WLANGS[l];
+    page(`/languages/${l}/`, layout({
+      pathname: `/languages/${l}/`,
+      title: `Free ${en} books (${own}): ${num(v.length)} public-domain e-books | NIMONAS LIBRARY`,
+      desc: `${num(v.length)} free ${en} books to read online or download: ${v.slice(0, 5).map((b) => b.title.split(/\n/)[0].slice(0, 40)).join(', ')} and more.`,
+      body: `<div class="wrap">${crumbs([['Home', '/'], ['Languages', '/languages/'], [en, null]])}
+<h1>${esc(en)} books <small lang="${l}">${esc(own)}</small> <small lang="bn">${esc(bn)} বই</small></h1>
+<p class="lead">${num(v.length)} free books in ${esc(en)}, most-read first.${v.length > SHOW ? ` The top ${SHOW} are listed here; <a href="/search/?q=${encodeURIComponent(en)}">search</a> finds the rest.` : ''}</p>
+${adSlot('listing')}
+<ol class="lang-list" lang="${l}">${v.slice(0, SHOW).map(row).join('')}</ol>
+<p class="muted small"><a href="/languages/">All languages</a> · Catalogue from Project Gutenberg, ${BUILT}.</p>
+</div>`,
+    }));
+  }
 }
 
 // ---------- full catalogue (on-demand pages) ----------
@@ -1650,7 +1754,8 @@ write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmln
 // Old author-page URLs (from before the date-parsing fix) redirect permanently to the new ones.
 const authorRedirects = [...authors.values()].filter((a) => a.oldSlug && a.works.length >= 2).map((a) => `/author/${a.oldSlug}/ /author/${a.slug}/ 301`);
 if (authorRedirects.length > 1900) throw new Error('Too many redirects for Cloudflare Pages: ' + authorRedirects.length);
-write('_redirects', authorRedirects.join('\n') + '\n');
+const heldRedirects = HELD.filter((x) => x.origin === 'pg' && x.slug && pgFeaturedSlugs.has(x.slug)).map((x) => `/book/${x.slug}/ /about/rights/#y${x.freeFrom} 302`);
+write('_redirects', [...authorRedirects, ...heldRedirects].join('\n') + '\n');
 write('_headers', `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

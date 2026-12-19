@@ -26,7 +26,6 @@ export const ARTICLE_SHELVES = [
       E(2274, 'Arnold Bennett\'s classic on using your time well: the first book on time management.', 'সময়ের সঠিক ব্যবহার নিয়ে আর্নল্ড বেনেটের ক্লাসিক: সময় ব্যবস্থাপনার প্রথম বই।'),
       E(6435, 'F. W. Taylor\'s 1911 book that started modern management and productivity studies.', '১৯১১ সালের যে বই থেকে আধুনিক ব্যবস্থাপনা ও উৎপাদনশীলতার পড়াশোনা শুরু।'),
       E(41510, 'An early, clear guide to the psychology of selling and dealing with customers.', 'বিক্রয় ও ক্রেতার সাথে আচরণের মনস্তত্ত্ব নিয়ে পুরোনো কিন্তু পরিষ্কার একটি গাইড।'),
-      E(23025, 'Courtesy at work: letters, meetings, the telephone, dealing with clients (1922).', 'কাজের জায়গায় ভদ্রতা: চিঠি, মিটিং, টেলিফোন, ক্লায়েন্টের সাথে ব্যবহার (১৯২২)।'),
       E(34463, 'A 1908 guide to investing: risk, safety, income and how to judge an investment.', 'বিনিয়োগের ঝুঁকি, নিরাপত্তা ও আয় যাচাই করার উপর ১৯০৮ সালের একটি গাইড।'),
       E(21291, 'Orison Swett Marden on perseverance and building a career from nothing.', 'অধ্যবসায় আর শূন্য থেকে ক্যারিয়ার গড়ার উপর ওরিসন সুইট মার্ডেন।'),
       E(20203, 'Franklin\'s autobiography: from printer\'s apprentice to businessman, scientist and statesman.', 'ছাপাখানার শিক্ষানবিশ থেকে ব্যবসায়ী, বিজ্ঞানী ও রাষ্ট্রনায়ক: ফ্র্যাংকলিনের আত্মজীবনী।'),

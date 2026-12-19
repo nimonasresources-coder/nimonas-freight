@@ -272,3 +272,21 @@ list on /advertise/#halal). The build fails unless each booked ad in `scripts/li
 - Orwell died in 1950, so his books are public domain in Bangladesh and India, but not in the USA.
   - They are linked out to Project Gutenberg Australia (`url` items, kind `ext`) and never hosted here. There is one DLI scan as well.
   - The environment allows the hosts gutenberg.net.au and www.fadedpage.com, so the links can be checked.
+
+## Copyright rule site-wide, other languages, Great Ideas (December 2026)
+- `scripts/lib/rights.mjs`: a book is shown only if every author, translator, contributor, compiler and adapter died in or before `LAST_DEATH_YEAR`.
+  - The cutoff is the current year minus 61, so 1965 in 2026: Bangladesh Copyright Act 2023 and Indian law, life + 60.
+  - Editors, illustrators and writers of introductions are not counted.
+  - Applies to featured Gutenberg books, Bangla Wikisource, the long tail and other languages.
+- Books held back by the rule:
+  - They are left out of every page and search.
+  - They are added to `data/blocked-pg.json`, so the reader and the API refuse them.
+  - Former featured `/book/<slug>/` URLs 302 to `/about/rights/#y<year>`.
+  - `/about/rights/` lists the rules and the best-known held books, grouped by the 1 January each becomes free. This is the public "rights verification" record.
+  - The cutoff moves automatically each year, so a rebuild in January releases that year's books.
+- `data/pg_catalog_other.csv.gz`:
+  - Holds every non-English, non-Bangla text e-book on Project Gutenberg (16,495 records, from `gutenberg.org/cache/epub/feeds/pg_catalog.csv.gz`).
+  - The records join the on-demand `/ebook/<id>/` shards.
+  - `/languages/` and `/languages/<code>/` list them: 30 languages, top 400 per language.
+- `/great-ideas/` (`IDEAS` in great-minds.mjs) covers philosophy, science, economics and trade, business, and government, with audiobooks.
+- Masters page links to the Hadith and Tafsir pages for Bukhari, Muslim, Nawawi, Tabari and Qurtubi.
