@@ -23,6 +23,8 @@ const header = document.querySelector('.site-header');
 const setH = () => html.style.setProperty('--header-h', header.offsetHeight + 'px');
 setH();
 addEventListener('resize', setH);
+if ('ResizeObserver' in window) new ResizeObserver(setH).observe(header);
+document.fonts?.ready.then(setH);
 
 document.querySelector('[data-lang-select]')?.addEventListener('change', (e) => { location.href = e.target.value; });
 const menu = document.querySelector('[data-menu]');
@@ -79,7 +81,13 @@ document.querySelectorAll('input[data-suggest]').forEach((input) => {
 // Account link
 currentUser().then((u) => {
   const a = document.querySelector('[data-account-link]');
-  if (a && u) { a.textContent = u.display_name || u.email.split('@')[0]; a.href = '/account/'; }
+  if (a && u) {
+    const name = u.display_name || u.email.split('@')[0];
+    a.textContent = '';
+    const i = document.createElement('span'); i.className = 'acct-i'; i.setAttribute('aria-hidden', 'true'); i.textContent = (name.trim()[0] || '•').toUpperCase();
+    const n = document.createElement('span'); n.className = 'acct-n'; n.textContent = name;
+    a.append(i, n); a.classList.add('signed-in'); a.title = name; a.href = '/account/';
+  }
   if (u && ['admin', 'editor', 'reviewer'].includes(u.role)) {
     const nav = document.querySelector('.main-nav');
     nav?.insertAdjacentHTML('beforeend', '<a href="/admin/">Admin</a>');

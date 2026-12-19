@@ -818,3 +818,32 @@ html[lang="bn"] .footer-iqra, html[lang="ar"] .footer-iqra { font-style: normal;
 @keyframes lhalo { 0%,100% { opacity: .7; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
 @keyframes lflame { 0%,100% { transform: scale(1,1); } 50% { transform: scale(.94,1.07); } }
 @media (prefers-reduced-motion: reduce) { .logo-mark .halo, .logo-mark .flame { animation: none !important; } }
+
+/* Signed-in account button: short name on desktop, a round initial on phones */
+.header-tools .signed-in { display: inline-flex; align-items: center; gap: 7px; max-width: 13em; }
+.acct-i { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--gold-2); color: #173d31; font: 700 .8rem/1 var(--sans); flex: none; }
+.acct-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+@media (max-width: 640px) {
+  .header-tools .signed-in { padding: 4px !important; border-radius: 50%; }
+  .header-tools .signed-in .acct-n { display: none; }
+  .header-tools .signed-in .acct-i { width: 26px; height: 26px; font-size: .9rem; }
+}
+/* Reader on phones: no second search bar (the book has its own), a compact toolbar */
+@media (max-width: 640px) {
+  body:has([data-reader]) .header-search { display: none; }
+  .reader-top { gap: 6px; padding: 6px 10px; }
+  .reader-top > .btn-ghost { padding: 5px 10px; flex: none; }
+  .reader-top [data-r-title] { min-width: 0; font-size: .95rem; }
+  .reader-ctrl { display: flex; gap: 4px; flex: none; }
+  .reader-ctrl button { padding: 4px 7px; min-width: 32px; min-height: 34px; font-size: .9rem; }
+  .reader-find { padding: 6px 10px; }
+}
+@media (max-width: 400px) {
+  .reader-ctrl button { padding: 3px 5px; min-width: 30px; }
+}
+@media (max-width: 360px) {
+  .header-row { padding-inline: 12px; }
+  .logo b { font-size: .84rem; letter-spacing: .05em; }
+  .lang-select { max-width: 74px; font-size: .8rem; }
+  .header-tools .btn-gold { padding: 6px 9px; font-size: .8rem; }
+}
