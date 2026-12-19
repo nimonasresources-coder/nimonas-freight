@@ -792,3 +792,11 @@ html.dark .gm-needs a, html.dark .gm-needs a b { color: #f3ecd9; }
 .room-lang { background:linear-gradient(140deg,#0f3340,#1d5a6e 60%,#2b7690); }
 .room-ideas { background:linear-gradient(140deg,#2b2f12,#55601f 60%,#77852c); }
 @media (min-width:1100px){ .rooms-grid { grid-template-columns:repeat(4,1fr); } }
+
+/* Final polish: footer Iqra line, balanced rooms grid, cleaner mobile hero mark */
+.footer-iqra { margin: .2em 0 .9em; font: italic 400 1rem/1.5 var(--serif); color: inherit; }
+.footer-iqra [lang="ar"] { font: 600 1.35rem/1 "Amiri", "Scheherazade New", serif; color: var(--gold-2); margin-inline-end: .45em; font-style: normal; }
+.footer-iqra .muted { display: block; font: 400 .8rem/1.4 var(--sans); font-style: normal; margin-top: .2em; }
+@media (min-width:1100px){ .rooms-grid > .room:last-child:nth-child(4n+3) { grid-column: span 2; } }
+@media (max-width:600px){ .hero .hero-mark .hero-brand { display: none; } .hero .hero-mark .hero-slogan::before { display: none; } }
+html[lang="bn"] .footer-iqra, html[lang="ar"] .footer-iqra { font-style: normal; font-family: "Noto Sans Bengali", var(--sans); }

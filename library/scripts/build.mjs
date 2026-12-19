@@ -255,6 +255,7 @@ ${body}
   <div class="wrap footer-grid">
     <div>
       <p class="footer-brand">NIMONAS LIBRARY <span class="footer-slogan">READ</span></p>
+      <p class="footer-iqra"><span lang="ar" dir="rtl">ٱقْرَأْ</span> ${lang === 'bn' ? 'পড়ো, তোমার প্রতিপালকের নামে, যিনি সৃষ্টি করেছেন। <span class="muted">(সূরা আল-আলাক ৯৬:১)</span>' : lang === 'ar' ? '<span lang="ar" dir="rtl">بِٱسْمِ رَبِّكَ ٱلَّذِى خَلَقَ</span> <span class="muted">(العلق ٩٦:١)</span>' : '“Read, in the name of your Lord who created.” <span class="muted">Al-Alaq 96:1, the first word revealed.</span>'}</p>
       <p>${t.footerMission}</p>
       <p class="muted">${t.footerPromise}</p>
     </div>
@@ -1581,8 +1582,8 @@ for (const lang of ['en', 'bn', 'ar']) {
     <p class="hero-listen"><a href="/audiobooks/">🎧 <b>${lang === 'bn' ? `অডিওবুক : শুনুন, বিনামূল্যে · ${num(AUDIO.items.length, lang)}টি বই` : lang === 'ar' ? `استمع مجانًا إلى ${num(AUDIO.items.length, lang)} كتابًا صوتيًا` : `Listen free: ${num(AUDIO.items.length)} audiobooks`}</b> <span aria-hidden="true">→</span></a></p>
     <ul class="stats" aria-label="${t.honestCount}">
       <li><b>${num(TOTAL, lang)}</b> ${lang === 'en' ? 'free books in English, Bangla & 30 languages' : lang === 'bn' ? 'ইংরেজি, বাংলা ও আরও ৩০ ভাষার ফ্রি বই' : 'كتابًا مجانيًا بالإنجليزية والبنغالية و٣٠ لغة'}</li>
-      <li><b>${num(authors.size, lang)}</b> ${lang === 'en' ? 'authors & translators' : lang === 'bn' ? 'লেখক ও অনুবাদক' : 'مؤلفًا ومترجمًا'}</li>
-      <li><b>${num(6236, lang)}</b> ${lang === 'en' ? 'Quran ayahs, with 2 translations' : lang === 'bn' ? 'কুরআনের আয়াত, ২টি অনুবাদসহ' : 'آية قرآنية مع ترجمتين'}</li>
+      <li><b>${lang === 'en' ? authors.size.toLocaleString('en-US') : num(authors.size, lang)}</b> ${lang === 'en' ? 'authors & translators' : lang === 'bn' ? 'লেখক ও অনুবাদক' : 'مؤلفًا ومترجمًا'}</li>
+      <li><b>${lang === 'en' ? '6,236' : num(6236, lang)}</b> ${lang === 'en' ? 'Quran ayahs, with 2 translations' : lang === 'bn' ? 'কুরআনের আয়াত, ২টি অনুবাদসহ' : 'آية قرآنية مع ترجمتين'}</li>
     </ul>
     <nav class="doors" aria-label="${lang === 'bn' ? 'প্রধান বিভাগ' : lang === 'ar' ? 'الأقسام الرئيسية' : 'Main sections'}">
       <a class="door" href="/collections/bangla-classics/"><b lang="bn">বাংলা বই</b><span>${lang === 'bn' ? 'রবীন্দ্রনাথ, শরৎচন্দ্র, বঙ্কিমচন্দ্র ও আরও' : 'Tagore, Sarat Chandra, Bankim Chandra and more'}</span></a>
@@ -1642,7 +1643,7 @@ for (const lang of ['en', 'bn', 'ar']) {
   </section>
   <section class="essential">
     <div class="sec-head"><h2>${lang === 'bn' ? 'অবশ্যপাঠ্য' : lang === 'ar' ? 'قراءات أساسية' : 'Essential reading'} <span lang="bn" class="muted">${lang === 'bn' ? 'Essential reading' : 'অবশ্যপাঠ্য'}</span></h2><a href="/articles/">${t.exploreAll} →</a></div>
-    <p class="muted">${lang === 'bn' ? 'ব্যবসা, বাণিজ্য, শিপিং, দর্শন, বিজ্ঞান ও ইসলামি চিন্তার শ্রেষ্ঠ বই: প্রতিদিন নতুন বাছাই।' : lang === 'ar' ? 'أفضل الكتب في التجارة والملاحة والفلسفة والعلوم والفكر الإسلامي، باختيار جديد كل يوم.' : 'The great books of business, trade, shipping, philosophy, science and Islamic thought, a new selection every day.'}</p>
+    <p class="muted">${lang === 'bn' ? 'দর্শন, সাহিত্য, বিজ্ঞান, ব্যবসা ও ইসলামি চিন্তার শ্রেষ্ঠ বই: প্রতিদিন নতুন বাছাই।' : lang === 'ar' ? 'أفضل الكتب في التجارة والملاحة والفلسفة والعلوم والفكر الإسلامي، باختيار جديد كل يوم.' : 'The great books of philosophy, literature, science, business and Islamic thought: a new selection every day.'}</p>
     <div class="shelf shelf-edition">${ESSENTIAL.map((b) => bookCard({ ...b, cover: null })).join('')}</div>
   </section>
   <section class="ar-band">
