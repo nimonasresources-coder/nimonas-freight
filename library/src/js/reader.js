@@ -96,3 +96,23 @@ find.querySelector('input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && hits.length && find.querySelector('input').value === find.dataset.last) { e.preventDefault(); hi = (hi + 1) % hits.length; hits[hi].scrollIntoView({ block: 'center' }); }
   find.dataset.last = find.querySelector('input').value;
 });
+
+// Focus mode on phones and tablets: scrolling down hides the bars, scrolling up or a tap on the text brings them back.
+(() => {
+  const mq = matchMedia('(max-width: 900px)');
+  const doc = document.documentElement;
+  let lastY = scrollY, ticking = false;
+  const set = (on) => doc.classList.toggle('reading-focus', on && mq.matches && toc.hidden && find.hidden);
+  addEventListener('scroll', () => {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => {
+      const y = scrollY, d = y - lastY;
+      if (y < 140) set(false);
+      else if (d > 6) set(true);
+      else if (d < -10) set(false);
+      lastY = y; ticking = false;
+    });
+  }, { passive: true });
+  body.addEventListener('click', (e) => { if (!e.target.closest('a') && doc.classList.contains('reading-focus')) set(false); });
+  root.addEventListener('click', (e) => { if (e.target.closest('[data-r]')) set(false); });
+})();

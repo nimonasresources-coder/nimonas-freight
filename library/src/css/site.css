@@ -847,3 +847,14 @@ html[lang="bn"] .footer-iqra, html[lang="ar"] .footer-iqra { font-style: normal;
   .lang-select { max-width: 74px; font-size: .8rem; }
   .header-tools .btn-gold { padding: 6px 9px; font-size: .8rem; }
 }
+/* Reader focus mode (phones/tablets): bars slide away while reading, only the thin progress line stays */
+@media (max-width: 900px) {
+  .site-header, .reader-top, .reader-progress, .tabbar, .to-top { transition: transform .28s ease, opacity .28s ease; }
+  html.reading-focus .site-header { transform: translateY(-100%); }
+  html.reading-focus .reader-top { transform: translateY(calc(-1 * (var(--header-h, 64px) + 100%))); }
+  html.reading-focus .reader-progress { transform: translateY(calc(-1 * (var(--header-h, 64px) + 48px))); }
+  html.reading-focus .tabbar { transform: translateY(105%); }
+  html.reading-focus .to-top { opacity: 0; pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) { .site-header, .reader-top, .reader-progress, .tabbar { transition: none !important; } }
+.reader-find[hidden], .reader-toc[hidden] { display: none !important; }
