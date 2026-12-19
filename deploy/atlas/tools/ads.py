@@ -61,8 +61,9 @@ page('advertise', 'Advertise on NIMONAS Atlas', 'Reach importers, exporters and 
 SLOT = '<div class="adslot"><span class="tag">Sponsored</span><p><b>Your business here.</b> Reach importers, exporters and traders on Atlas.</p><a href="/advertise/">Advertise on Atlas →</a></div>'
 CSS = '\n.adslot{border:1px dashed var(--gold);border-radius:var(--radius);padding:18px 20px;margin:28px 0;background:linear-gradient(180deg,rgba(200,162,74,.06),transparent)}.adslot p{margin:6px 0 8px;color:var(--muted);font:15px/1.5 var(--sans)}.adslot p b{color:var(--ink)}.adslot a{font:600 14px var(--sans);color:var(--accent)}\n.prose table td{vertical-align:top}\n.qrbox{margin:14px 0 6px}.qrbox img{display:block;border-radius:14px;box-shadow:var(--shadow);max-width:100%;height:auto;background:#fff}\n'
 css = open('assets/style.css', encoding='utf-8').read()
-css = css.split('\n.adslot{')[0].rstrip('\n') + '\n'
-open('assets/style.css', 'w', encoding='utf-8').write(css + CSS.lstrip('\n'))
+css = re.sub(r'\n*/\*ads\*/.*?/\*/ads\*/\n?', '\n', css, flags=re.S)
+css = re.sub(r'\n*\.adslot\{.*?\.qrbox img\{[^}]*\}\n?', '\n', css, flags=re.S)  # older unmarked copy
+open('assets/style.css', 'w', encoding='utf-8').write(css.rstrip('\n') + '\n/*ads*/' + CSS.rstrip('\n') + '\n/*/ads*/\n')
 for f in glob.glob('**/index.html', recursive=True):
     s = open(f, encoding='utf-8').read(); o = s
     if f.startswith(('guides/', 'markets/', 'playbooks/', 'economics/', 'countries/')) and f.count('/') == 2 and 'class="adslot"' not in s:

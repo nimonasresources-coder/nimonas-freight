@@ -22,7 +22,7 @@ function build(){
   inp.addEventListener('keydown',function(e){
     if(e.key==='ArrowDown'){sel=Math.min(sel+1,cur.length-1);paint();e.preventDefault()}
     else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);paint();e.preventDefault()}
-    else if(e.key==='Enter'&&cur[sel]){location.href=cur[sel].u}
+    else if(e.key==='Enter'){if(cur[sel])location.href=cur[sel].u;else if((inp.value||'').trim().length>2)location.href='/ask/?q='+encodeURIComponent(inp.value.trim())}
   });
 }
 function openS(){if(!sm)build();sm.classList.add('open');inp.value='';inp.focus();load(run)}
@@ -38,8 +38,9 @@ function run(){
   paint()}
 function esc(s){return s.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
 function paint(){
-  if(!cur.length){ul.innerHTML='<div class="empty">No results. Try a broader word, e.g. “letter of credit”.</div>';return}
-  ul.innerHTML=cur.map(function(i,n){return'<li><a href="'+i.u+'" class="'+(n===sel?'sel':'')+'"><b>'+esc(i.t)+'</b><small>'+esc(i.s)+' · '+esc(i.d||'').slice(0,90)+'…</small></a></li>'}).join('')}
+  var qv=(inp.value||'').trim(),ai=qv.length>2?'<li><a href="/ask/?q='+encodeURIComponent(qv)+'" class="'+(sel===-1||!cur.length?'sel':'')+'"><b>◆ Ask Atlas AI: “'+esc(qv)+'”</b><small>Get a full answer with steps and sources</small></a></li>':'';
+  if(!cur.length){ul.innerHTML=ai||'<div class="empty">No results. Try a broader word, e.g. “letter of credit”.</div>';return}
+  ul.innerHTML=cur.map(function(i,n){return'<li><a href="'+i.u+'" class="'+(n===sel?'sel':'')+'"><b>'+esc(i.t)+'</b><small>'+esc(i.s)+' · '+esc(i.d||'').slice(0,90)+'…</small></a></li>'}).join('')+ai}
 d.addEventListener('keydown',function(e){
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openS()}
   else if(e.key==='/'&&!/input|textarea|select/i.test((d.activeElement||{}).tagName||'')){e.preventDefault();openS()}
@@ -62,3 +63,5 @@ var chips=fl.querySelectorAll('[data-f]'),cards=d.querySelectorAll('[data-cat]')
 function apply(v){chips.forEach(function(c){c.classList.toggle('on',c.dataset.f===v)});cards.forEach(function(c){c.style.display=(!v||c.dataset.cat.split(' ').indexOf(v)>-1)?'':'none'})}
 fl.addEventListener('click',function(e){var b=e.target.closest('[data-f]');if(!b)return;apply(b.dataset.f);try{history.replaceState(null,'',b.dataset.f?'#'+b.dataset.f:location.pathname)}catch(x){}});
 var h=location.hash.slice(1);if(h)apply(h)})();
+
+(function(){var f=document.querySelector('[data-askfab]');if(f)f.href='/ask/?from='+encodeURIComponent(location.pathname);})();
