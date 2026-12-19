@@ -46,3 +46,10 @@ The app runs as a separate Cloudflare Worker, **`nimonas-library-app`**. It answ
 The website itself (Pages project `nimonas-world-library`) is not changed.
 - Update after editing `app/`: `CLOUDFLARE_API_TOKEN=<token> bash deploy/worker/deploy.sh`. This bundles `app/` into one script and deploys it.
 - Remove completely: Cloudflare dashboard → Workers & Pages → `nimonas-library-app` → delete. `/app/` then goes back to the site's 404.
+
+## Book AI (free)
+- **Ask about any book**: `https://nimonaslibrary.com/app/#/ask`. Every book page in the app also has an "Ask AI about this book" card with quick questions (what it is about, should I read it, themes, explain simply, similar books).
+- Answers stream from `POST /app/api/book` in the same Worker (`deploy/worker/api.js`), using free Cloudflare Workers AI (Llama 3.3 70B, Llama 4 Scout backup, Llama 3.1 8B to spot the book in a question).
+- Facts come from the library catalogue entry and Wikipedia (Bangla first for Bangla books), so the AI describes real books. Books named in an answer are matched to the catalogue and shown as "Read free in NIMONAS LIBRARY".
+- English and Bangla (follows the app language or the question), read-aloud, copy, follow-up questions. Nothing is stored; 30 questions per 10 minutes per visitor.
+- Deploy: `bash deploy/worker/deploy.sh` needs route permission on nimonaslibrary.com. Without it, upload the script only (keeps the existing routes): build with `node deploy/worker/build.cjs`, then `PUT /accounts/<id>/workers/scripts/nimonas-library-app` with metadata `{"main_module":"worker.js","bindings":[{"type":"ai","name":"AI"}]}`.

@@ -12,12 +12,15 @@ const files = {};
     files[rel] = { t: TYPES[ext] || 'application/octet-stream', b: bin, d: fs.readFileSync(full, bin ? 'base64' : 'utf8') };
   }
 })(src);
-const code = `const FILES = ${JSON.stringify(files)};
+const API = fs.readFileSync(path.join(__dirname, 'api.js'), 'utf8');
+const code = API + `
+const FILES = ${JSON.stringify(files)};
 const bin = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 export default {
-  async fetch(req) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     let p = url.pathname;
+    if (p === '/app/api/book') return bookApi(req, env, ctx);
     if (p === '/app') return Response.redirect(url.origin + '/app/' + url.search, 301);
     if (p.endsWith('/')) p += 'index.html';
     const f = FILES[p];

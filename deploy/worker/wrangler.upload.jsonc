@@ -1,0 +1,12 @@
+// Used by deploy.sh: uploads the script with the AI binding but WITHOUT routes, so the existing
+// nimonaslibrary.com/app routes stay as they are (the deploy key has no route permission on that zone).
+{
+  "name": "nimonas-library-app",
+  "compatibility_date": "2026-12-01",
+  "account_id": "cae3eb58bbf7988a84112e30e4751fbe",
+  "workers_dev": false,
+  "main": "dist/worker.js",
+  "send_metrics": false,
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true }
+}

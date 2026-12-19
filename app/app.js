@@ -35,6 +35,13 @@
       offline: 'You are offline. Search and browsing still work; reading needs internet.', loadFail: 'Could not load the catalogue. Check your connection and try again.', retry: 'Try again',
       toastSaved: 'Saved to My Library', toastRemoved: 'Removed from My Library', update: 'A new version is ready.', reload: 'Reload',
       allCats: 'All categories', books: 'books', surah: 'Surah', ayahs: 'ayahs', inCat: 'in this category',
+      aiTitle: 'Ask AI about this book', aiSub: 'Free · clear answers in English or বাংলা', aiPh: 'Ask anything about this book…',
+      aiChips: ['What is this book about?', 'Should I read it? Who is it for?', 'Main themes and characters', 'Explain it simply, like to a student', 'Books like this'],
+      askAny: 'Ask about any book', askAnySub: 'Your free AI librarian. Ask about any book, author or what to read next, in English or বাংলা.', askAnyPh: 'Name a book or ask what to read…',
+      askAnyEx: ['Tell me about Pather Panchali', 'Is 1984 by Orwell good for a 15-year-old?', 'Crime and Punishment: what is it about, without spoilers?', 'Best books to start reading Russian literature', 'Recommend books by Imam Ghazali', 'What should I read after Sherlock Holmes?'],
+      aiThinking: 'Looking into it…', aiFind: 'Read free in NIMONAS LIBRARY', aiCopy: 'Copy', aiCopied: 'Copied ✓', aiNew: 'New question', aiSrc: 'Facts from',
+      aiNote: 'AI can make mistakes. Answers use the library catalogue and Wikipedia. Nothing you ask is stored.', aiBanner: 'Ask AI about any book', aiBannerS: 'What is it about? Should I read it? What next? Free answers in seconds.',
+      aiNoRes: (q) => `✨ Ask AI about “${q}”`, aiListen: '🔊 Listen', aiStop: '■ Stop',
     },
     bn: {
       home: 'হোম', search: 'খুঁজুন', categories: 'বিষয়', library: 'আমার লাইব্রেরি', more: 'আরও', langBtn: 'EN',
@@ -62,6 +69,13 @@
       offline: 'আপনি অফলাইনে আছেন। খোঁজা ও ঘোরা চলবে; পড়তে ইন্টারনেট লাগবে।', loadFail: 'তালিকা লোড হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।', retry: 'আবার চেষ্টা',
       toastSaved: 'আমার লাইব্রেরিতে রাখা হয়েছে', toastRemoved: 'আমার লাইব্রেরি থেকে সরানো হয়েছে', update: 'নতুন সংস্করণ প্রস্তুত।', reload: 'রিলোড',
       allCats: 'সব বিষয়', books: 'টি বই', surah: 'সূরা', ayahs: 'আয়াত', inCat: 'এই বিষয়ে',
+      aiTitle: 'এই বই সম্পর্কে এআই-কে জিজ্ঞেস করুন', aiSub: 'বিনামূল্যে · বাংলা বা ইংরেজিতে পরিষ্কার উত্তর', aiPh: 'এই বই নিয়ে যেকোনো প্রশ্ন লিখুন…',
+      aiChips: ['বইটি কী নিয়ে?', 'আমার কি পড়া উচিত? কাদের জন্য?', 'মূল বিষয় ও চরিত্র', 'সহজ করে বুঝিয়ে বলো', 'এরকম আরও বই'],
+      askAny: 'যেকোনো বই সম্পর্কে জিজ্ঞেস করুন', askAnySub: 'আপনার বিনামূল্যের এআই লাইব্রেরিয়ান। যেকোনো বই, লেখক বা এরপর কী পড়বেন, বাংলা বা ইংরেজিতে জিজ্ঞেস করুন।', askAnyPh: 'বইয়ের নাম লিখুন বা কী পড়বেন জিজ্ঞেস করুন…',
+      askAnyEx: ['পথের পাঁচালী বইটি সম্পর্কে বলো', 'রবীন্দ্রনাথের গীতাঞ্জলি কেন বিখ্যাত?', 'অপরাধ ও শাস্তি (Crime and Punishment) কী নিয়ে?', 'ইমাম গাজ্জালির কোন বই আগে পড়ব?', 'ছোটদের জন্য ভালো ক্লাসিক বই কোনগুলো?', 'শার্লক হোমস শেষ করে কী পড়ব?'],
+      aiThinking: 'খুঁজে দেখছি…', aiFind: 'নিমোনাস লাইব্রেরিতে বিনামূল্যে পড়ুন', aiCopy: 'কপি', aiCopied: 'কপি হয়েছে ✓', aiNew: 'নতুন প্রশ্ন', aiSrc: 'তথ্যসূত্র',
+      aiNote: 'এআই ভুল করতে পারে। উত্তর লাইব্রেরির তালিকা ও উইকিপিডিয়া থেকে নেওয়া। আপনার প্রশ্ন সংরক্ষণ করা হয় না।', aiBanner: 'যেকোনো বই সম্পর্কে এআই-কে জিজ্ঞেস করুন', aiBannerS: 'বইটি কী নিয়ে? পড়া উচিত কি? এরপর কী পড়বেন? কয়েক সেকেন্ডে বিনামূল্যে উত্তর।',
+      aiNoRes: (q) => `✨ “${q}” সম্পর্কে এআই-কে জিজ্ঞেস করুন`, aiListen: '🔊 শুনুন', aiStop: '■ থামান',
     },
   };
   const LANGNAME = { en: 'English', bn: 'বাংলা', de: 'Deutsch', el: 'Ελληνικά', es: 'Español', fi: 'Suomi', fr: 'Français', it: 'Italiano', la: 'Latina', nl: 'Nederlands', und: '—' };
@@ -301,6 +315,134 @@
     return [...out];
   }
 
+  // ---------------------------------------------------------------- Book AI (free, /app/api/book)
+  const AI = (function () {
+    function inline(x) {
+      x = esc(x);
+      x = x.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+      return x;
+    }
+    function md(text) {
+      const out = []; let list = null, para = [];
+      const fp = () => { if (para.length) { out.push('<p>' + inline(para.join(' ')) + '</p>'); para = []; } };
+      const fl = () => { if (list) { out.push('</' + list + '>'); list = null; } };
+      for (const ln of text.replace(/\r/g, '').split('\n')) {
+        let m;
+        if (!ln.trim()) { fp(); fl(); continue; }
+        if ((m = ln.match(/^\s*#{1,4}\s+(.*)$/))) { fp(); fl(); out.push('<h3>' + inline(m[1]) + '</h3>'); continue; }
+        if ((m = ln.match(/^\s*[-*•]\s+(.*)$/))) { fp(); if (list !== 'ul') { fl(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + inline(m[1]) + '</li>'); continue; }
+        if ((m = ln.match(/^\s*\d+[.)]\s+(.*)$/))) { fp(); if (list !== 'ol') { fl(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + inline(m[1]) + '</li>'); continue; }
+        if ((m = ln.match(/^\s*\*\*([^*]+)\*\*:?\s*$/))) { fp(); fl(); out.push('<h3>' + esc(m[1].replace(/:$/, '')) + '</h3>'); continue; }
+        fl(); para.push(ln.trim());
+      }
+      fp(); fl();
+      return out.join('');
+    }
+    function split(text) {
+      const i = text.search(/\n?\s*\**FOLLOWUPS:?\**/i);
+      if (i < 0) return { body: text, f: [] };
+      const f = text.slice(i).replace(/^\s*\**FOLLOWUPS:?\**\s*/i, '').split(/\s*\|\s*|\n+/).map((x) => x.replace(/^[-*\d.)\s]+/, '').trim()).filter((x) => x.length > 3).slice(0, 3);
+      return { body: text.slice(0, i).trim(), f };
+    }
+    // Books named in **bold** in the answer, matched against the library catalogue.
+    function libraryMatches(text, exclude) {
+      const seen = new Set(), out = [];
+      const titles = (text.match(/\*\*([^*]{2,90})\*\*/g) || []).map((x) => x.slice(2, -2).replace(/^["“'‘]|["”'’]$/g, '').trim());
+      for (const raw of titles) {
+        const tt = raw.split(/\s+(?:by|—|–|-)\s+|[,(:]/)[0].replace(/["“”]/g, '').trim();
+        if (tt.length < 3 || /^(in one line|what it is about|main themes|style|why it matters|who will enjoy|if you like|spoiler)/i.test(tt)) continue;
+        const nt = Search.norm(tt);
+        const hit = Search.run(tt).slice(0, 5).find((b) => { const bt = Search.norm(b.t); return bt === nt || bt.startsWith(nt + ' ') || bt.startsWith(nt) && nt.length > 8 || (nt.startsWith(bt) && bt.length > 6); });
+        if (hit && !seen.has(hit.i) && hit !== exclude) { seen.add(hit.i); out.push(hit); }
+        if (out.length >= 8) break;
+      }
+      return out;
+    }
+    async function ask(payload, onUpdate) {
+      let text = '', meta = null, err = '';
+      try {
+        const r = await fetch('/app/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+        if (r.status === 429) { const j = await r.json().catch(() => ({})); throw new Error(j.message || 'busy'); }
+        if (!r.ok || !r.body) throw new Error(lang === 'bn' ? 'এখন উত্তর দেওয়া গেল না। আবার চেষ্টা করুন।' : 'Could not answer right now. Please try again.');
+        const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', last = 0;
+        for (;;) {
+          const x = await reader.read(); if (x.done) break;
+          buf += dec.decode(x.value, { stream: true });
+          const parts = buf.split('\n\n'); buf = parts.pop();
+          for (const block of parts) {
+            const ev = (block.match(/^event: (.*)$/m) || [])[1], data = (block.match(/^data: (.*)$/m) || [])[1];
+            if (!ev || !data) continue;
+            let j; try { j = JSON.parse(data); } catch (e) { continue; }
+            if (ev === 'meta') meta = j; else if (ev === 'delta') text += j.t; else if (ev === 'error') err = j.message;
+          }
+          if (text && Date.now() - last > 70) { last = Date.now(); onUpdate(text, false); }
+        }
+      } catch (e) { err = e.message || (lang === 'bn' ? 'ইন্টারনেট সংযোগ দেখুন।' : 'Please check your connection.'); }
+      return { text, meta, err };
+    }
+    function speak(text, btn) {
+      const ss = window.speechSynthesis;
+      if (ss.speaking) { ss.cancel(); $$('[data-ai-listen]').forEach((b) => { b.textContent = t('aiListen'); }); return; }
+      const bn = isBn(text), clean = text.replace(/[*#`|>]/g, ' ').replace(/\s+/g, ' ');
+      const vs = ss.getVoices().filter((x) => (bn ? /^bn/i.test(x.lang) : /^en/i.test(x.lang)));
+      if (bn && !vs.length) { btn.textContent = lang === 'bn' ? 'এই ডিভাইসে বাংলা ভয়েস নেই' : 'No Bangla voice on this device'; setTimeout(() => { btn.textContent = t('aiListen'); }, 2500); return; }
+      const bits = clean.match(/[^.!?।]+[.!?।]*/g) || [clean];
+      bits.forEach((s2, i) => { const u = new SpeechSynthesisUtterance(s2.trim()); if (vs[0]) u.voice = vs[0]; u.lang = bn ? 'bn-BD' : (vs[0] ? vs[0].lang : 'en-US'); if (i === bits.length - 1) u.onend = () => { btn.textContent = t('aiListen'); }; ss.speak(u); });
+      btn.textContent = t('aiStop');
+    }
+    // A chat box: chips + input + answers. ctx: { book } or {}.
+    function mount(root, ctx) {
+      const log = $('[data-ailog]', root), form = $('[data-aiform]', root), input = form.elements.q, history = [];
+      let busy = false;
+      async function run(q) {
+        q = (q || '').trim(); if (!q || busy) return;
+        busy = true; input.value = ''; root.classList.add('ai-on');
+        const u = document.createElement('div'); u.className = 'ai-q'; u.textContent = q; log.appendChild(u);
+        const a = document.createElement('div'); a.className = 'ai-a'; a.innerHTML = `<div class="ai-think"><i></i><i></i><i></i> ${esc(t('aiThinking'))}</div>`; log.appendChild(a);
+        a.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        const payload = { q, lang, history: history.slice(-6) };
+        if (ctx.book) { const b = ctx.book; payload.book = { t: b.t, a: b.auS, y: b.y || '', l: (b.l || []).map((x) => LANGNAME[x] || x).join(', '), k: b.k || [], c: (b.c || []).map((c) => catName(DB.catBy.get(c)) || c).join(', '), src: b.o === 'pg' ? 'Project Gutenberg' : b.o === 'bnws' ? 'Bangla Wikisource' : '' }; }
+        const res = await AI.ask(payload, (txt) => { a.innerHTML = `<div class="ai-body"${L(txt)}>${md(split(txt).body)}<span class="ai-cursor"></span></div>`; });
+        const parts = split(res.text);
+        let html = parts.body ? `<div class="ai-body"${L(parts.body)}>${md(parts.body)}</div>` : '';
+        if (res.err) html += `<div class="ai-err">${esc(res.err)}</div>`;
+        const found = parts.body ? libraryMatches(parts.body, ctx.book) : [];
+        if (!ctx.book && res.meta && res.meta.book && res.meta.book.title) {
+          const nt = Search.norm(res.meta.book.title);
+          const main = Search.run(res.meta.book.title + ' ' + (res.meta.book.author || '').split(' ').pop()).slice(0, 3).find((b) => Search.norm(b.t).startsWith(nt.slice(0, Math.max(6, Math.floor(nt.length * 0.7)))));
+          if (main && !found.includes(main)) found.unshift(main);
+        }
+        if (found.length) html += `<div class="ai-found"><b>📚 ${esc(t('aiFind'))}</b><div class="shelf">${found.map(card).join('')}</div></div>`;
+        const src = (res.meta && res.meta.sources) || [];
+        if (src.length && parts.body) html += `<p class="ai-src">${esc(t('aiSrc'))}: ${src.map((x) => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t.replace(/^Wikipedia \(\w+\): /, 'Wikipedia: '))}</a>`).join(' · ')}</p>`;
+        if (parts.f.length) html += `<div class="chips ai-fups">${parts.f.map((f) => `<button class="chip" type="button"${L(f)}>${esc(f)}</button>`).join('')}</div>`;
+        if (parts.body) html += `<div class="ai-acts"><button type="button" data-ai-copy>${esc(t('aiCopy'))}</button>${'speechSynthesis' in window ? `<button type="button" data-ai-listen>${esc(t('aiListen'))}</button>` : ''}</div>`;
+        a.innerHTML = html;
+        wireCovers(a);
+        $$('.ai-fups .chip', a).forEach((b) => b.addEventListener('click', () => run(b.textContent)));
+        const cp = $('[data-ai-copy]', a);
+        if (cp) cp.addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(parts.body.replace(/\*\*/g, '') + '\n\n— NIMONAS LIBRARY · nimonaslibrary.com/app/').then(() => { cp.textContent = t('aiCopied'); setTimeout(() => { cp.textContent = t('aiCopy'); }, 1500); }); });
+        const ls = $('[data-ai-listen]', a);
+        if (ls) ls.addEventListener('click', () => speak(parts.body, ls));
+        if (parts.body) history.push({ role: 'user', content: q }, { role: 'assistant', content: parts.body.slice(0, 1800) });
+        busy = false;
+      }
+      form.addEventListener('submit', (e) => { e.preventDefault(); run(input.value); });
+      $$('[data-aichips] .chip', root).forEach((b) => b.addEventListener('click', () => run(b.textContent)));
+      return run;
+    }
+    function box(title, sub, ph, chips, cls) {
+      return `<section class="ai-card ${cls || ''}" data-ai>
+  <div class="ai-head"><span class="ai-badge" aria-hidden="true">✨</span><div><h2>${esc(title)}</h2><p>${esc(sub)}</p></div></div>
+  <div class="chips" data-aichips>${chips.map((c) => `<button class="chip" type="button"${L(c)}>${esc(c)}</button>`).join('')}</div>
+  <div class="ai-log" data-ailog aria-live="polite"></div>
+  <form class="ai-form" data-aiform autocomplete="off"><input name="q" type="text" maxlength="1200" placeholder="${esc(ph)}" aria-label="${esc(ph)}"><button type="submit" class="btn gold" aria-label="Ask">➤</button></form>
+  <p class="ai-note">${esc(t('aiNote'))}</p>
+</section>`;
+    }
+    return { ask, mount, box, md };
+  })();
+
   // ---------------------------------------------------------------- views
   const scrollPos = new Map();
   const Views = {};
@@ -320,6 +462,7 @@
   <div class="hints">${hints.map((h) => `<button type="button" data-q="${esc(h)}"${L(h)}>${esc(h)}</button>`).join('')}<button type="button" data-random>${esc(t('surprise'))}</button></div>
   <p class="stats">${esc(t('stats')(DB.books.length, DB.bnCount))}</p>
 </div></div>
+<a class="ai-banner" href="#/ask"><span class="ai-badge" aria-hidden="true">✨</span><span><b>${esc(t('aiBanner'))}</b><small>${esc(t('aiBannerS'))}</small></span><i aria-hidden="true">→</i></a>
 ${prog.length ? `<section><div class="sec-head"><h2>${t('cont')}</h2><a href="#/library">${t('seeAll')} →</a></div><ul class="rows">${prog.slice(0, 3).map(({ it, b }) => progressRow(it, b)).join('')}</ul></section>` : ''}
 ${shelf(t('saved'), saved, '#/library')}
 ${shelf(t('picks'), dailyPicks(16))}
@@ -386,7 +529,7 @@ ${foot()}`;
       const surahs = q ? surahMatches(q) : [];
       const cats = q ? DB.cats.filter((c) => Search.norm(c.name.en + ' ' + c.name.bn + ' ' + c.subcategories.join(' ')).includes(Search.norm(q))) : [];
       if (!res.length && !surahs.length) {
-        out.innerHTML = `<div class="empty"><div class="ic">🔎</div><p>${esc(t('noRes')(q))}</p><p class="small">${t('noResTip')}</p><p><a class="btn" href="/search/?q=${encodeURIComponent(q)}">${t('siteSearch')}</a></p></div>`;
+        out.innerHTML = `<div class="empty"><div class="ic">🔎</div><p>${esc(t('noRes')(q))}</p><p class="small">${t('noResTip')}</p><p><a class="btn gold" href="#/ask?q=${encodeURIComponent(q)}">${esc(t('aiNoRes')(q))}</a></p><p><a class="btn" href="/search/?q=${encodeURIComponent(q)}">${t('siteSearch')}</a></p></div>`;
         return;
       }
       out.innerHTML = `${cats.length ? `<div class="chips" style="margin-top:12px">${cats.map((c) => `<a class="chip" href="${catHref(c.slug)}">🗂 ${esc(catName(c))} <span class="n">${fmt(c.count)}</span></a>`).join('')}</div>` : ''}
@@ -511,6 +654,7 @@ ${list.length > shown ? `<p style="text-align:center;margin-top:20px"><button cl
     </dl>
   </div>
 </article>
+${AI.box(t('aiTitle'), t('aiSub'), t('aiPh'), t('aiChips'))}
 ${shelf(t('moreBy') + ' ' + (b.au[0] || ''), more)}
 ${shelf(t('similar'), simFallback)}
 ${foot()}`;
@@ -527,9 +671,22 @@ ${foot()}`;
       try { await navigator.clipboard.writeText(url); toast(t('copied')); } catch (e) { prompt('Link', url); }
     });
     $$('[data-track]', view).forEach((a) => a.addEventListener('click', () => track(a.dataset.track, b.i)));
+    const aiRoot = $('[data-ai]', view); if (aiRoot) AI.mount(aiRoot, { book: b });
     // remember as opened (history kind, same shape as the site's reader)
     store.set('history', 'app:' + b.i, { title: b.t, href: sitePage(b) });
     const h = store.list('history'); h.slice(100).forEach((i) => store.remove('history', i.key));
+  };
+
+  // ---- ask about any book
+  Views.ask = function () {
+    document.title = (lang === 'bn' ? 'বই নিয়ে এআই' : 'Ask about any book') + ' | NIMONAS LIBRARY';
+    return `<div class="ask-hero"><h1>✨ ${esc(t('askAny'))}</h1><p>${esc(t('askAnySub'))}</p></div>
+${AI.box(t('askAny'), t('aiSub'), t('askAnyPh'), t('askAnyEx'), 'ai-page')}
+${foot()}`;
+  };
+  Views.ask.after = function (p) {
+    const root = $('[data-ai]', view); const run = AI.mount(root, {});
+    const q = p.get('q'); if (q) { run(q); history.replaceState(null, '', '#/ask'); } else if (matchMedia('(min-width:700px)').matches) $('[data-aiform] input', root).focus();
   };
 
   // ---- library
@@ -568,6 +725,7 @@ ${foot()}`;
   <button type="button" data-refresh><span class="lbl">${t('offlineData')}<small data-size>${esc(t('offlineDataS')(''))}</small></span><span class="chip">${t('refresh')}</span></button>
 </div></section>
 <section><div class="sec-head"><h2>NIMONAS LIBRARY</h2></div><div class="list">
+  <a href="#/ask"><span class="lbl">✨ ${t('askAny')}</span>›</a>
   <a href="/"><span class="lbl">🌐 ${t('website')}</span>›</a>
   <a href="/library/"><span class="lbl">🔖 ${t('library')} (website)</span>›</a>
   <a href="/account/"><span class="lbl">👤 ${t('signIn')}</span>›</a>

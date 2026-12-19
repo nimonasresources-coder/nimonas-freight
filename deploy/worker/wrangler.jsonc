@@ -8,6 +8,8 @@
   "workers_dev": false,
   "main": "dist/worker.js",
   "send_metrics": false,
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true },
   "routes": [
     { "pattern": "nimonaslibrary.com/app", "zone_name": "nimonaslibrary.com" },
     { "pattern": "nimonaslibrary.com/app/*", "zone_name": "nimonaslibrary.com" }
