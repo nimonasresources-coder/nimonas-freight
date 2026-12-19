@@ -213,11 +213,11 @@ export const WORLD = {
   eyebrow: 'NIMONAS LIBRARY · WORLD LITERATURE IN TRANSLATION',
   h1: 'Tolstoy, Dostoevsky, Hugo and the great writers of the world',
   bn: 'তলস্তয়, দস্তয়েভস্কি, হুগো: বিশ্বসাহিত্যের শ্রেষ্ঠ বই, ইংরেজি অনুবাদে',
-  title: 'World literature free: Tolstoy, Dostoevsky, Chekhov, Hugo, Dumas, Cervantes, Homer | বিশ্বসাহিত্য | NIMONAS LIBRARY',
-  desc: 'Read free and listen: War and Peace, Anna Karenina, Crime and Punishment, The Brothers Karamazov, Les Misérables, The Count of Monte Cristo, Don Quixote, the Iliad and Odyssey, Chekhov, Turgenev, Pushkin, Gogol, Verne, Goethe, Ibsen and more, in classic English translations.',
+  title: 'World literature free: Tolstoy, Dostoevsky, Kafka, Orwell, Chekhov, Hugo, Dumas, Homer | বিশ্বসাহিত্য | NIMONAS LIBRARY',
+  desc: 'Read free and listen: War and Peace, Anna Karenina, Crime and Punishment, The Brothers Karamazov, Les Misérables, The Count of Monte Cristo, Don Quixote, the Iliad and Odyssey, Chekhov, Turgenev, Pushkin, Gogol, Kafka\'s Metamorphosis, Orwell\'s Animal Farm, Verne, Goethe, Ibsen and more.',
   lead: 'The novels, stories, plays and poems that the whole world reads, in the classic English translations that are free for everyone. Most of them you can also listen to.',
   leadBn: 'রুশ, ফরাসি, স্প্যানিশ, জার্মান, গ্রিক ও আরবি সাহিত্যের অমর বই: পড়ুন বা শুনুন, বিনামূল্যে।',
-  notice: '<b>Why Constance Garnett, Aylmer Maude and Isabel Hapgood?</b> Their translations made these books famous in English, and because the translators died long ago, they are free in Bangladesh, India and the USA. Newer translations (Pevear and Volokhonsky, the Muirs\' Kafka) are still under copyright, so we do not link them. <span lang="bn">পুরোনো, কপিরাইটমুক্ত অনুবাদগুলোই এখানে; নতুন অনুবাদ কপিরাইটের আওতায়।</span>',
+  notice: '<b>Why Constance Garnett, Aylmer Maude and Isabel Hapgood?</b> Their translations made these books famous in English, and because the translators died long ago, they are free in Bangladesh, India and the USA. Newer translations (Pevear and Volokhonsky, the Muirs\' Kafka) are still under copyright, so we do not link them; Kafka is here in translations their translators shared free. <span lang="bn">পুরোনো, কপিরাইটমুক্ত অনুবাদগুলোই এখানে; নতুন অনুবাদ কপিরাইটের আওতায়।</span>',
   sections: [
     a('tolstoy', 'Leo Tolstoy', 'লিও তলস্তয়', 'Russia · 1828–1910', 'Called the greatest novelist of all. Late in life he wrote simple moral tales for ordinary people.', [
       w('War and Peace', 'যুদ্ধ ও শান্তি', { pg: 2600 }, 'Five families through Napoleon\'s invasion of Russia. Maude translation.', 'war_and_peace_01_librivox'),
@@ -275,6 +275,17 @@ export const WORLD = {
       w('The Thousand and One Nights (Lane)', 'আলিফ লায়লা: আরব্য রজনী', { pg: 34206 }, 'Sindbad, Aladdin, Ali Baba and Shahrazad.', 'arabian_nights_01_0806'),
       w('The Poems of Heine', 'হাইনের কবিতা', { pg: 52882 }, 'The great German lyric poet.'),
     ], 'Iliad Odyssey audiobook'),
+    a('kafka', 'Franz Kafka', 'ফ্রানৎস কাফকা', 'Prague · 1883–1924', 'The writer of anxiety and alienation in the modern world. The English translations here are by David Wyllie, who gave them to Project Gutenberg to share free, and the audiobook uses Ian Johnston\'s translation, also shared free.', [
+      w('Metamorphosis', 'মেটামরফসিস: রূপান্তর', { pg: 5200 }, 'Gregor Samsa wakes up as a giant insect: the most famous story of the 20th century.', 'metamorphosis_librivox'),
+      w('The Trial', 'দ্য ট্রায়াল: বিচার', { pg: 7849 }, 'A man is arrested and never told his crime.'),
+    ], 'Kafka Metamorphosis audiobook'),
+    a('orwell', 'George Orwell', 'জর্জ অরওয়েল', 'Born in Motihari, India · 1903–1950', 'Animal Farm and Nineteen Eighty-Four made him the most famous political writer of the 20th century. He died in 1950, so his books are public domain in Bangladesh and India (and Canada and Australia), though not yet in the USA. They open as scans at the Internet Archive\'s Digital Library of India.', [
+      w('Animal Farm', 'অ্যানিমেল ফার্ম: পশুখামার', { ia: 'in.ernet.dli.2015.514280' }, '"All animals are equal, but some animals are more equal than others." 1946 edition.'),
+      w('Down and Out in Paris and London', 'প্যারিস ও লন্ডনের নিঃস্ব জীবন', { ia: 'in.ernet.dli.2015.208078' }, 'His first book: living among the poorest. 1933.'),
+      w('Homage to Catalonia', 'হোমেজ টু কাতালোনিয়া', { ia: 'in.ernet.dli.2015.458449' }, 'His own fight in the Spanish Civil War. 1938.'),
+      w('Coming Up for Air', 'কামিং আপ ফর এয়ার', { ia: 'in.ernet.dli.2015.449116' }, 'A man looks back at a vanished England. 1939.'),
+      w('Inside the Whale, and Other Essays', 'ইনসাইড দ্য হোয়েল: প্রবন্ধ', { ia: 'in.ernet.dli.2015.90853' }, 'His great essays on writers and politics. 1940.'),
+    ], 'George Orwell Animal Farm audiobook'),
     a('north', 'Ibsen, Andersen, the Grimms and Proust', 'ইবসেন, অ্যান্ডারসেন, গ্রিম ভাইয়েরা ও প্রুস্ত', 'Norway, Denmark, Germany, France', 'Plays, fairy tales and memory.', [
       w("A Doll's House (Ibsen)", 'পুতুলের সংসার', { pg: 2542 }, 'The play that shook the world in 1879.', 'dolls_house_0812_librivox'),
       w('Hedda Gabler (Ibsen)', 'হেডা গ্যাবলার', { pg: 4093 }, ''),
