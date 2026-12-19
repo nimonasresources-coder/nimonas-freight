@@ -3,7 +3,7 @@
    - Catalogue data (/data/*.json, /data/eb/*): served from cache instantly, refreshed in the background,
      so search and browsing work offline.
    - Site fonts: cache first. Covers and reading links are left to the browser. */
-const V = 'v4';
+const V = 'v5';
 const SHELL = 'nimonas-app-shell-' + V;
 const DATA = 'nimonas-app-data-' + V;
 const FONTS = 'nimonas-app-fonts-' + V;
