@@ -5,6 +5,7 @@ const out = require('os').tmpdir() + '/';
 const B = process.env.BASE || 'http://127.0.0.1:8788';
 const ok = (n, c) => console.log((c ? 'PASS ' : 'FAIL ') + n);
 (async () => {
+  process.on('unhandledRejection', (e) => { console.log('FAIL crashed: ' + e.message); process.exit(1); });
   const b = await chromium.launch();
   const c = await b.newContext({ viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const p = await c.newPage();
@@ -14,12 +15,12 @@ const ok = (n, c) => console.log((c ? 'PASS ' : 'FAIL ') + n);
   // 1. Back from a direct open goes to the book page
   await p.goto(B + '/read/?id=1342'); await p.waitForSelector('.reader-body h1, .reader-body h2', { timeout: 20000 });
   const href = await p.getAttribute('[data-r-back]', 'href'); ok('back href is book page (' + href + ')', href === '/ebook/1342/');
-  await p.tap('[data-r-back]'); await p.waitForLoadState('domcontentloaded'); await p.waitForTimeout(800);
+  await Promise.all([p.waitForURL((u) => !String(u).includes('/read/'), { timeout: 20000 }).catch(() => {}), p.tap('[data-r-back]')]);
   ok('back from direct open leaves reader (' + p.url() + ')', !p.url().includes('/read/'));
   // 2. Back after coming from a site page returns there
   await p.goto(B + '/browse/'); await p.evaluate(() => { location.href = '/read/?id=1342'; });
   await p.waitForSelector('.reader-body h2', { timeout: 20000 });
-  await p.tap('[data-r-back]'); await p.waitForTimeout(1200);
+  await Promise.all([p.waitForURL((u) => String(u).includes('/browse/'), { timeout: 20000 }).catch(() => {}), p.tap('[data-r-back]')]);
   ok('back returns to previous page (' + p.url() + ')', p.url().includes('/browse/'));
   await p.goto(B + '/read/?id=1342'); await p.waitForSelector('.reader-body h2', { timeout: 20000 });
   // 3. Text size
