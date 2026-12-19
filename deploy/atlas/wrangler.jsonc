@@ -1,0 +1,13 @@
+// NIMONAS Atlas (atlas.nimonas.net): the whole static site bundled into one Cloudflare Worker.
+// Deploy: bash deploy.sh  (needs CLOUDFLARE_API_TOKEN)   |   Remove: delete the Worker "nimonas-atlas" in the dashboard.
+{
+  "name": "nimonas-atlas",
+  "compatibility_date": "2026-12-01",
+  "account_id": "cae3eb58bbf7988a84112e30e4751fbe",
+  "workers_dev": false,
+  "main": "dist/worker.js",
+  "send_metrics": false,
+  "routes": [
+    { "pattern": "atlas.nimonas.net", "custom_domain": true }
+  ]
+}
