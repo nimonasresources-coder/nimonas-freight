@@ -267,3 +267,4 @@ list on /advertise/#halal). The build fails unless each booked ad in `scripts/li
   - The mobile footer and book-page meta are stacked.
   - Ayah of the Day uses curated complete passages.
   - Image URLs carry a content hash (`?v=`), so the new logo replaces the year-long cached one.
+- `/world-literature/` (same file, `WORLD`): Tolstoy, Dostoevsky, Chekhov, Turgenev, Pushkin, Gogol, Gorky, Hugo, Dumas, Verne, Balzac, Flaubert, Zola, Homer, Cervantes, Goethe, the Thousand and One Nights, Heine, Ibsen, Andersen, the Grimms, Proust. Kafka is not linked (the only free English text is a modern translation whose status we cannot confirm). Fixed: the audiobook filter `christian` no longer drops Hans Christian Andersen.

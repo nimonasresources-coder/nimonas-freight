@@ -203,4 +203,86 @@ export const MIND = {
   ],
 };
 
-export const GREAT_MINDS = [SUFI_MASTERS, NOBEL, MIND];
+
+// World literature in translation: the famous novels, stories, plays and poems of other languages.
+// Same rule as above. A translation published before 1900 counts as free even when the translator's death
+// year is not recorded (the translator would have had to live 65 years after it).
+const a = (id, h, bn, life, about, items, yt = '') => ({ id, h, bn, life, about, items, yt });
+export const WORLD = {
+  path: '/world-literature/',
+  eyebrow: 'NIMONAS LIBRARY · WORLD LITERATURE IN TRANSLATION',
+  h1: 'Tolstoy, Dostoevsky, Hugo and the great writers of the world',
+  bn: 'তলস্তয়, দস্তয়েভস্কি, হুগো: বিশ্বসাহিত্যের শ্রেষ্ঠ বই, ইংরেজি অনুবাদে',
+  title: 'World literature free: Tolstoy, Dostoevsky, Chekhov, Hugo, Dumas, Cervantes, Homer | বিশ্বসাহিত্য | NIMONAS LIBRARY',
+  desc: 'Read free and listen: War and Peace, Anna Karenina, Crime and Punishment, The Brothers Karamazov, Les Misérables, The Count of Monte Cristo, Don Quixote, the Iliad and Odyssey, Chekhov, Turgenev, Pushkin, Gogol, Verne, Goethe, Ibsen and more, in classic English translations.',
+  lead: 'The novels, stories, plays and poems that the whole world reads, in the classic English translations that are free for everyone. Most of them you can also listen to.',
+  leadBn: 'রুশ, ফরাসি, স্প্যানিশ, জার্মান, গ্রিক ও আরবি সাহিত্যের অমর বই: পড়ুন বা শুনুন, বিনামূল্যে।',
+  notice: '<b>Why Constance Garnett, Aylmer Maude and Isabel Hapgood?</b> Their translations made these books famous in English, and because the translators died long ago, they are free in Bangladesh, India and the USA. Newer translations (Pevear and Volokhonsky, the Muirs\' Kafka) are still under copyright, so we do not link them. <span lang="bn">পুরোনো, কপিরাইটমুক্ত অনুবাদগুলোই এখানে; নতুন অনুবাদ কপিরাইটের আওতায়।</span>',
+  sections: [
+    a('tolstoy', 'Leo Tolstoy', 'লিও তলস্তয়', 'Russia · 1828–1910', 'Called the greatest novelist of all. Late in life he wrote simple moral tales for ordinary people.', [
+      w('War and Peace', 'যুদ্ধ ও শান্তি', { pg: 2600 }, 'Five families through Napoleon\'s invasion of Russia. Maude translation.', 'war_and_peace_01_librivox'),
+      w('Anna Karenina', 'আনা কারেনিনা', { pg: 1399 }, '"All happy families are alike…" Garnett translation.', 'annakarenina_mas_1202_librivox'),
+      w('Resurrection', 'রেজারেকশন: পুনরুত্থান', { pg: 1938 }, 'A nobleman tries to atone for a wrong he did.'),
+      w('What Men Live By, and Other Tales', 'মানুষ কী নিয়ে বাঁচে', { pg: 6157 }, 'Short moral stories, perfect for young readers.', 'what_men_live_by_librivox'),
+      w('Master and Man', 'মালিক ও ভৃত্য', { pg: 986 }, 'A blizzard, a merchant and his servant.'),
+      w('The Cossacks', 'কসাক', { pg: 4761 }, 'Life in the Caucasus.'),
+      w('Childhood', 'শৈশব', { pg: 2142 }, 'His first book.', 'childhood_english_librivox'),
+    ], 'Tolstoy audiobook'),
+    a('dostoevsky', 'Fyodor Dostoevsky', 'ফিওদর দস্তয়েভস্কি', 'Russia · 1821–1881', 'The novelist of the human soul: guilt, faith, freedom and love. Psychologists still study his characters.', [
+      w('Crime and Punishment', 'অপরাধ ও শাস্তি', { pg: 2554 }, 'A student commits a murder and cannot escape his conscience.', 'crime_and_punishment_0902_librivox'),
+      w('The Brothers Karamazov', 'কারামাজভ ভাইয়েরা', { pg: 28054 }, 'Three brothers, a murdered father, and the question of God.', 'brothers_karamazov_1002_librivox'),
+      w('The Idiot', 'দ্য ইডিয়ট', { ia: 'in.ernet.dli.2015.549420' }, 'A truly good man in a cruel world. Constance Garnett, 1913.', 'idiot_mg_librivox'),
+      w('Notes from the Underground', 'পাতালঘরের কথা', { pg: 600 }, 'The first existential novel.', 'notes_from_the_underground'),
+      w('The Possessed (Demons)', 'দ্য পজেসড', { pg: 8117 }, ''),
+      w('White Nights, and Other Stories', 'শ্বেত রাত্রি', { pg: 36034 }, 'A lonely dreamer in St Petersburg.'),
+      w('Poor Folk', 'দরিদ্র মানুষ', { pg: 2302 }, 'His first novel, in letters.'),
+      w('The Gambler', 'জুয়াড়ি', { pg: 2197 }, 'Written in 26 days.', 'gambler_1011_librivox'),
+    ], 'Dostoevsky audiobook'),
+    a('russians', 'Chekhov, Turgenev, Pushkin, Gogol and Gorky', 'চেখভ, তুর্গেনেভ, পুশকিন, গোগোল ও গোর্কি', 'Russia', 'The golden age of Russian literature.', [
+      w('The Lady with the Dog, and Other Stories (Chekhov)', 'কুকুর হাতে মহিলা: চেখভের গল্প', { pg: 13415 }, 'The master of the short story.'),
+      w('The Darling, and Other Stories (Chekhov)', 'ডার্লিং: চেখভের গল্প', { pg: 13416 }, ''),
+      w('Uncle Vanya (Chekhov)', 'আঙ্কল ভানিয়া', { pg: 1756 }, ''),
+      w('Fathers and Sons (Turgenev)', 'পিতা ও পুত্র', { pg: 47935 }, 'The old generation and the new.'),
+      w("A Sportsman's Sketches (Turgenev)", 'শিকারির খাতা', { pg: 8597 }, 'The book that helped end serfdom.'),
+      w('First Love (Turgenev)', 'প্রথম প্রেম', { pg: 56878 }, '', 'first_love_mg_librivox'),
+      w('Eugene Onegin (Pushkin)', 'ইয়েভগেনি ওনেগিন', { pg: 23997 }, "Russia's national novel in verse."),
+      w('The Queen of Spades, and Other Stories (Pushkin)', 'ইস্কাপনের বিবি', { pg: 55024 }, ''),
+      w('Taras Bulba, and Other Tales (Gogol)', 'তারাস বুলবা', { pg: 1197 }, ''),
+      w('The Inspector-General (Gogol)', 'ইন্সপেক্টর জেনারেল', { pg: 3735 }, 'The funniest play in Russian.'),
+      w('Mother (Gorky)', 'মা', { pg: 3783 }, 'A simple woman awakens: read across Bengal in translation.'),
+    ], 'Chekhov short stories audiobook'),
+    a('french', 'Hugo, Dumas, Verne, Balzac, Flaubert and Zola', 'হুগো, দ্যুমা, ভের্ন, বালজাক, ফ্লোবের ও জোলা', 'France', 'Adventure, justice and the human heart, from the great French novelists.', [
+      w('Les Misérables (Hugo)', 'লে মিজারেবল', { pg: 135 }, 'Jean Valjean, mercy and justice: one of the greatest novels ever.', 'les_mis_vol01_0810_librivox'),
+      w('Notre-Dame de Paris (Hugo)', 'নটর ডেমের কুঁজো', { pg: 2610 }, '', 'hunchback_notre_dame_mn_libriox'),
+      w('Toilers of the Sea (Hugo)', 'সমুদ্রের শ্রমিক', { pg: 32338 }, ''),
+      w('The Count of Monte Cristo (Dumas)', 'কাউন্ট অব মন্টে ক্রিস্টো', { pg: 1184 }, 'Betrayal, prison, escape and revenge.', 'count_monte_cristo_0711_librivox'),
+      w('The Three Musketeers (Dumas)', 'থ্রি মাস্কেটিয়ার্স', { pg: 1257 }, '"All for one, one for all."', 'three_musketeers_0712_librivox'),
+      w('The Man in the Iron Mask (Dumas)', 'লৌহমুখোশধারী', { pg: 2759 }, '', 'man_iron_mask_ms_librivox'),
+      w('Around the World in Eighty Days (Verne)', 'আশি দিনে বিশ্বভ্রমণ', { pg: 103 }, '', 'around_world_80_days_mfs_librivox'),
+      w('Twenty Thousand Leagues under the Sea (Verne)', 'সমুদ্রের তলায় বিশ হাজার লিগ', { pg: 164 }, 'Captain Nemo and the Nautilus.', '20000_leagues_under_the_seas_librivox'),
+      w('The Mysterious Island (Verne)', 'রহস্যময় দ্বীপ', { pg: 1268 }, '', 'mysterious_island_ms_librivox'),
+      w('A Journey to the Centre of the Earth (Verne)', 'পৃথিবীর কেন্দ্রে যাত্রা', { pg: 18857 }, '', 'journey_verne_librivox'),
+      w('Father Goriot (Balzac)', 'ফাদার গোরিও', { pg: 1237 }, 'A father who gives everything to his daughters.'),
+      w('Madame Bovary (Flaubert)', 'মাদাম বোভারি', { pg: 2413 }, 'The novel that changed how novels are written.', 'madame_bovary_0809_librivox'),
+      w('Germinal (Zola)', 'জার্মিনাল', { pg: 56528 }, 'Coal miners rise up.'),
+    ], 'Les Miserables audiobook'),
+    a('ancients', 'Homer, Cervantes, Goethe and the epics', 'হোমার, সার্ভান্তেস, গ্যেটে ও মহাকাব্য', 'Greece, Spain, Germany, Arabia', 'The oldest and widest-read stories of all.', [
+      w('The Iliad (Homer)', 'ইলিয়াড', { pg: 2199 }, 'The war at Troy. Butler translation.', 'illiad_0801_librivox3'),
+      w('The Odyssey (Homer)', 'ওডিসি', { pg: 1727 }, 'Ten years to come home.', 'odyssey_butler_librivox'),
+      w('Don Quixote (Cervantes)', 'ডন কিহোতে', { pg: 996 }, 'The knight who tilts at windmills: called the first modern novel.', 'don_quixote_vol1_librivox'),
+      w('Faust, Part 1 (Goethe)', 'ফাউস্ট', { pg: 14591 }, "Germany's greatest poem: a scholar's hunger for knowledge."),
+      w('The Sorrows of Young Werther (Goethe)', 'তরুণ ভের্টারের দুঃখ', { pg: 2527 }, ''),
+      w('The Thousand and One Nights (Lane)', 'আলিফ লায়লা: আরব্য রজনী', { pg: 34206 }, 'Sindbad, Aladdin, Ali Baba and Shahrazad.', 'arabian_nights_01_0806'),
+      w('The Poems of Heine', 'হাইনের কবিতা', { pg: 52882 }, 'The great German lyric poet.'),
+    ], 'Iliad Odyssey audiobook'),
+    a('north', 'Ibsen, Andersen, the Grimms and Proust', 'ইবসেন, অ্যান্ডারসেন, গ্রিম ভাইয়েরা ও প্রুস্ত', 'Norway, Denmark, Germany, France', 'Plays, fairy tales and memory.', [
+      w("A Doll's House (Ibsen)", 'পুতুলের সংসার', { pg: 2542 }, 'The play that shook the world in 1879.', 'dolls_house_0812_librivox'),
+      w('Hedda Gabler (Ibsen)', 'হেডা গ্যাবলার', { pg: 4093 }, ''),
+      w("Andersen's Fairy Tales", 'অ্যান্ডারসেনের রূপকথা', { pg: 1597 }, 'The Ugly Duckling, The Little Match Girl…', 'andersensfairy_1307_librivox'),
+      w("Grimms' Fairy Tales", 'গ্রিম ভাইদের রূপকথা', { pg: 2591 }, 'Cinderella, Snow White, Hansel and Gretel…', 'grimms_english_librivox'),
+      w("Swann's Way (Proust)", 'সোয়ানের পথে', { pg: 7178 }, 'The famous madeleine, and the power of memory.'),
+    ], ''),
+  ],
+};
+
+export const GREAT_MINDS = [SUFI_MASTERS, WORLD, NOBEL, MIND];

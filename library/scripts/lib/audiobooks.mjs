@@ -31,7 +31,7 @@ export const AB_SHELVES = [
 
 // Devotional recordings of other faiths are left out of this curated collection, as are
 // works against religion; the general catalogue still lists such books for study.
-const LEAVE_OUT = /\bbible\b|\bsex\b|vampire|horror|book of jasher|\bkjv\b|\basv\b|summa theologica|virginity|christian|sermon|theolog|catholic|\bchurch\b|gospel|\bsaints?\b|\bprayers?\b|hymn|psalm|devotion|missionar|atheis|occult|witch|demon|ghost stor|lovecraft|cthulhu|augustine|kempis|brother lawrence|loyola|athanasius|mangasarian|nietzsche|mormon|coy mistress|king james|world english bible|american standard version|9\/11|gentlemen prefer blondes|beyond good and evil/;
+const LEAVE_OUT = /\bbible\b|\bsex\b|vampire|horror|book of jasher|\bkjv\b|\basv\b|summa theologica|virginity|(?<!hans )christian|sermon|theolog|catholic|\bchurch\b|gospel|\bsaints?\b|\bprayers?\b|hymn|psalm|devotion|missionar|atheis|occult|witch|demon|ghost stor|lovecraft|cthulhu|augustine|kempis|brother lawrence|loyola|athanasius|mangasarian|nietzsche|mormon|coy mistress|king james|world english bible|american standard version|9\/11|gentlemen prefer blondes|beyond good and evil/;
 
 // Copyright: LibriVox recordings are public domain in the USA, but in Bangladesh and India a book
 // stays protected until 60 years after its author's death. We keep only authors who died in 1965

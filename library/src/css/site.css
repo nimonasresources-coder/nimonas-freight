@@ -774,3 +774,5 @@ html.dark .tabbar { background:#0d1a15; }
 .gm-needs a, .gm-needs a b { color: var(--ink, #1d2a24); }
 .gm-needs a b { color: var(--green); font-size:1rem; }
 html.dark .gm-needs a, html.dark .gm-needs a b { color: #f3ecd9; }
+.room-world { background:linear-gradient(140deg,#2a1d3d,#4d3570 60%,#6a4c94); }
+@media (min-width:1100px){ .rooms-grid { grid-template-columns:repeat(5,1fr); } .room b { font-size:1.1rem; } }

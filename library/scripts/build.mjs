@@ -257,6 +257,7 @@ ${body}
       <a href="/world-classics/">50 World Classics</a><br>
       <a href="/modern-classics/">Modern Classics, now free</a><br>
       <a href="/masters/">Rumi, Ghazali, Hafiz &amp; Muslim masters</a><br>
+      <a href="/world-literature/">World literature: Tolstoy, Dostoevsky, Hugo</a><br>
       <a href="/nobel-laureates/">Nobel Prize writers</a><br>
       <a href="/mind-and-self/">Mind &amp; Self</a><br>
       <a href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><br>
@@ -1557,6 +1558,7 @@ for (const lang of ['en', 'bn', 'ar']) {
     <div class="sec-head"><h2>${lang === 'bn' ? 'পাঠকক্ষ' : lang === 'ar' ? 'قاعات القراءة' : 'Reading rooms'} <span lang="bn" class="muted">${lang === 'bn' ? 'Reading rooms' : 'পাঠকক্ষ'}</span></h2></div>
     <div class="rooms-grid">
       <a class="room room-masters" href="/masters/"><span class="room-ic" aria-hidden="true">۞</span><b>Rumi · Ghazali · Hafiz · Saadi</b><span lang="bn">সুফি ও মুসলিম মনীষীদের অমর বই</span><small>Masnavi, Alchemy of Happiness, Divan, Gulistan, Iqbal →</small></a>
+      <a class="room room-world" href="/world-literature/"><span class="room-ic" aria-hidden="true">✺</span><b>Tolstoy · Dostoevsky · Hugo</b><span lang="bn">বিশ্বসাহিত্যের শ্রেষ্ঠ বই</span><small>War and Peace, Crime and Punishment, Les Misérables, Don Quixote →</small></a>
       <a class="room room-nobel" href="/nobel-laureates/"><span class="room-ic" aria-hidden="true">✦</span><b>Nobel Prize writers</b><span lang="bn">নোবেলজয়ী লেখকদের বই</span><small>Tagore, Kipling, Hamsun, Yeats, Shaw, Hesse, Hemingway →</small></a>
       <a class="room room-mind" href="/mind-and-self/"><span class="room-ic" aria-hidden="true">❋</span><b>Mind &amp; Self</b><span lang="bn">মন ও আত্মউন্নয়ন</span><small>Calm, willpower, focus, psychology, success →</small></a>
       <a class="room room-modern" href="/modern-classics/"><span class="room-ic" aria-hidden="true">❧</span><b>Modern Classics</b><span lang="bn">আধুনিক ক্লাসিক</span><small>The Great Gatsby, The Prophet, Siddhartha →</small></a>
@@ -1600,7 +1602,7 @@ for (const lang of ['en', 'bn', 'ar']) {
   </section>
   <section class="free-band">
     <div><h2>${t.navFree}</h2><p>${lang === 'bn' ? 'আমাদের লাইব্রেরিতে নেই? একবার খুঁজলেই ১৪টি বৈধ ফ্রি বইয়ের সাইটে একই বই খুঁজে দেখুন।' : lang === 'ar' ? 'لم تجده هنا؟ ابحث مرة واحدة في ١٤ موقعًا قانونيًا للكتب المجانية.' : 'Not in our library? Search 14 legal free-book websites at once.'}</p></div>
-    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a><a class="chip" href="/masters/">Rumi · Ghazali · Hafiz</a><a class="chip" href="/nobel-laureates/">Nobel writers · <span lang="bn">নোবেলজয়ী</span></a><a class="chip" href="/mind-and-self/">Mind &amp; Self · <span lang="bn">আত্মউন্নয়ন</span></a><a class="chip" href="/modern-classics/">Modern Classics · <span lang="bn">আধুনিক ক্লাসিক</span></a><a class="chip" href="/world-classics/">50 World Classics</a><a class="chip" href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><a class="chip" href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a></div>
+    <div class="chips"><a class="chip" href="/free-books-online/"><b>→</b> ${t.navFree}</a><a class="chip" href="/collections/translated-into-bangla/" lang="bn">বাংলায় অনুবাদ</a><a class="chip" href="/authors/bn/" lang="bn">বাংলা লেখক</a><a class="chip" href="/magazines/" lang="bn">পত্রপত্রিকা</a><a class="chip" href="/masters/">Rumi · Ghazali · Hafiz</a><a class="chip" href="/world-literature/">Tolstoy · Dostoevsky · <span lang="bn">বিশ্বসাহিত্য</span></a><a class="chip" href="/nobel-laureates/">Nobel writers · <span lang="bn">নোবেলজয়ী</span></a><a class="chip" href="/mind-and-self/">Mind &amp; Self · <span lang="bn">আত্মউন্নয়ন</span></a><a class="chip" href="/modern-classics/">Modern Classics · <span lang="bn">আধুনিক ক্লাসিক</span></a><a class="chip" href="/world-classics/">50 World Classics</a><a class="chip" href="/famous-bangla-books/" lang="bn">বিখ্যাত বাংলা বই</a><a class="chip" href="/articles/">Articles &amp; Essays · <span lang="bn">প্রবন্ধ</span></a></div>
   </section>
   <a class="iqra" href="${p}/quran/96/">
     <span class="iqra-ar" lang="ar" dir="rtl">${esc(IQRA.ar)}</span>
