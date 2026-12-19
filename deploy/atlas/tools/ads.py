@@ -5,10 +5,11 @@ SITE = os.path.join(os.path.dirname(__file__), '..', 'site')
 WA = '8801708520940'                 # WhatsApp for bookings
 WA_SHOW = '+880 1708-520940'
 EMAIL = 'info@nimonas.net'           # invoices, bank details, questions
-BKASH = ''                           # merchant bKash number; empty = "sent with your confirmation"
-PRICES = [('Home page banner', 'The first sponsored spot on the Atlas home page, seen by every visitor who starts there.', 5000),
-          ('Guide and market box', 'A sponsored box at the end of guides, market sheets and playbooks: readers who are actively solving a trade problem.', 3000),
-          ('Featured link on Data and sources', 'Your service listed at the top of the sources directory, clearly marked as sponsored.', 1500)]
+BKASH = '01675771488'                # NIMONAS RESOURCES merchant bKash (Bangla QR in site/assets/bkash-qr.jpg)
+PRICES = [('Home page banner', 'The first sponsored spot on the Atlas home page, seen by every visitor who starts there. One advertiser at a time.', 3000, 30),
+          ('Guide and market box', 'A sponsored box at the end of 70+ guides, market sheets and playbooks: readers who are actively solving a trade problem.', 2000, 20),
+          ('Sector sponsor', 'Your ad on every page of one sector you choose, e.g. shipping, payments and LCs, or a commodity family. One advertiser per sector.', 1500, 15),
+          ('Featured link on Data and sources', 'Your service listed at the top of the sources directory, clearly marked as sponsored.', 800, 8)]
 
 def wa(text): return f'https://wa.me/{WA}?text=' + urllib.parse.quote(text)
 os.chdir(SITE)
@@ -25,16 +26,16 @@ def page(path, title, desc, body, crumb):
     os.makedirs(path, exist_ok=True)
     open(f'{path}/index.html', 'w', encoding='utf-8').write(s)
 
-book = wa('Assalamu alaikum. I would like to advertise on NIMONAS Atlas.\nCompany:\nWebsite:\nWhat we offer:\nAd spot (home banner / guide box / featured link):\nMonths:')
-rows = ''.join(f'<tr><td><b>{n}</b><br><span style="color:var(--muted);font-size:15px">{d}</span></td><td style="white-space:nowrap"><b>৳{p:,}</b> / month</td></tr>' for n, d, p in PRICES)
-bkash = (f'<b>bKash (merchant): {BKASH}</b> — use “Payment”, and put your company name in the reference.' if BKASH
+book = wa('Assalamu alaikum. I would like to advertise on NIMONAS Atlas.\nCompany:\nWebsite:\nWhat we offer:\nAd spot (home banner / guide box / sector sponsor / featured link):\nMonths:')
+rows = ''.join(f'<tr><td><b>{n}</b><br><span style="color:var(--muted);font-size:15px">{d}</span></td><td style="white-space:nowrap"><b>৳{p:,}</b> / month<br><span style="color:var(--muted);font-size:14px">US${u} abroad</span></td></tr>' for n, d, p, u in PRICES)
+bkash = (f'<b>bKash merchant: {BKASH}</b> (NIMONAS RESOURCES). In the bKash app choose <b>“Payment”</b> (not “Send Money”), or scan the QR code below, and put your company name in the reference.<div class="qrbox"><img src="/assets/bkash-qr.jpg" width="228" height="350" alt="bKash Bangla QR for NIMONAS RESOURCES, merchant number {BKASH}" loading="lazy"></div>' if BKASH
          else '<b>bKash (merchant)</b> — the merchant number comes with your booking confirmation on WhatsApp.')
 body = f'''
 <p>NIMONAS Atlas is read by importers, exporters, traders, bankers and students who come to solve real trade problems. You can reach them with a clear, honest ad.</p>
 <p><a class="btn" href="{book}" rel="noopener" target="_blank">Book on WhatsApp</a></p>
 <h2 id="spots">Ad spots and prices</h2>
 <table><thead><tr><th>Spot</th><th>Price</th></tr></thead><tbody>{rows}</tbody></table>
-<p>Book 3 months and get 10% off; 6 months, 15% off. Prices are in Bangladeshi taka. For foreign companies we can quote in US dollars.</p>
+<p><b>Launch prices</b>, valid for bookings made until 31 March 2027. Longer bookings save more: 3 months 10% off, 6 months 15% off, 12 months 25% off. Need a custom package or several spots? Ask us.</p>
 <h2 id="how">How it works</h2>
 <ol><li>Send us a message on <a href="{book}" rel="noopener" target="_blank">WhatsApp ({WA_SHOW})</a> with your company, website, what you offer and the spot you want.</li>
 <li>We check your ad against the rules below and confirm by WhatsApp, usually within one working day. <b>Please do not pay before we confirm.</b></li>
@@ -43,7 +44,7 @@ body = f'''
 <h2 id="pay">Payment</h2>
 <ul><li>{bkash}</li>
 <li><b>Bank transfer</b> — email <a href="mailto:{EMAIL}?subject=Atlas%20ad%20-%20bank%20details">{EMAIL}</a> for our bank details and an invoice.</li></ul>
-<div class="callout warn"><b>Protect yourself</b><p>We only take payment after confirming your booking from {WA_SHOW} or {EMAIL}. Payments go only to a NIMONAS merchant bKash account or a NIMONAS company bank account, never to a personal number. If anyone asks you to pay elsewhere in our name, do not pay and tell us.</p></div>
+<div class="callout warn"><b>Protect yourself</b><p>We only take payment after confirming your booking from {WA_SHOW} or {EMAIL}. Payments go only to our merchant bKash {BKASH} (NIMONAS RESOURCES) or a NIMONAS company bank account, never to a personal number. If anyone asks you to pay elsewhere in our name, do not pay and tell us.</p></div>
 <h2 id="rules">What we accept</h2>
 <p>Ads must be halal, honest and useful to people in trade. Welcome: logistics and freight, customs and C&amp;F agents, inspection and testing, packaging, warehousing, insurance (takaful welcome), Islamic banking and finance, trade software, training and courses, manufacturers and exporters with verifiable registration.</p>
 <p>We do not accept:</p>
@@ -58,9 +59,10 @@ page('advertise', 'Advertise on NIMONAS Atlas', 'Reach importers, exporters and 
 
 # --- the "Advertise here" spots (replaced by real ads later) ---
 SLOT = '<div class="adslot"><span class="tag">Sponsored</span><p><b>Your business here.</b> Reach importers, exporters and traders on Atlas.</p><a href="/advertise/">Advertise on Atlas →</a></div>'
-CSS = '\n.adslot{border:1px dashed var(--gold);border-radius:var(--radius);padding:18px 20px;margin:28px 0;background:linear-gradient(180deg,rgba(200,162,74,.06),transparent)}.adslot p{margin:6px 0 8px;color:var(--muted);font:15px/1.5 var(--sans)}.adslot p b{color:var(--ink)}.adslot a{font:600 14px var(--sans);color:var(--accent)}\n.prose table td{vertical-align:top}\n'
+CSS = '\n.adslot{border:1px dashed var(--gold);border-radius:var(--radius);padding:18px 20px;margin:28px 0;background:linear-gradient(180deg,rgba(200,162,74,.06),transparent)}.adslot p{margin:6px 0 8px;color:var(--muted);font:15px/1.5 var(--sans)}.adslot p b{color:var(--ink)}.adslot a{font:600 14px var(--sans);color:var(--accent)}\n.prose table td{vertical-align:top}\n.qrbox{margin:14px 0 6px}.qrbox img{display:block;border-radius:14px;box-shadow:var(--shadow);max-width:100%;height:auto;background:#fff}\n'
 css = open('assets/style.css', encoding='utf-8').read()
-if '.adslot' not in css: open('assets/style.css', 'w', encoding='utf-8').write(css + CSS)
+css = css.split('\n.adslot{')[0].rstrip('\n') + '\n'
+open('assets/style.css', 'w', encoding='utf-8').write(css + CSS.lstrip('\n'))
 for f in glob.glob('**/index.html', recursive=True):
     s = open(f, encoding='utf-8').read(); o = s
     if f.startswith(('guides/', 'markets/', 'playbooks/', 'economics/', 'countries/')) and f.count('/') == 2 and 'class="adslot"' not in s:
