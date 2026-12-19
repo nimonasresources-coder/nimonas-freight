@@ -11,7 +11,7 @@ import { WORLD_CLASSICS, WORLD_CLASSICS_REGIONS, BANGLA_EDITIONS, BANGLA_SHELF }
 import { FAMOUS_BANGLA } from './lib/famous-bangla.mjs';
 import { MODERN_CLASSICS } from './lib/modern-classics.mjs';
 import { GREAT_MINDS } from './lib/great-minds.mjs';
-import { heldBack, LAST_DEATH_YEAR } from './lib/rights.mjs';
+import { heldBack, LAST_DEATH_YEAR, noteBanglaFirstYears } from './lib/rights.mjs';
 import { ARTICLE_SHELVES, NIMONAS_PATHS, NIMONAS_GUIDES, OFFICIAL_READING } from './lib/articles.mjs';
 import { AD_SLOTS, AD_DISCOUNTS } from './lib/ads.mjs';
 import { AB_SHELVES, loadAudiobooks, deathYears, clock } from './lib/audiobooks.mjs';
@@ -47,7 +47,10 @@ const allowed = (b) => { const r = blockReason(b); if (r) BLOCKED.push({ origin:
 const HELD = [];
 const free = (b) => { const h = heldBack(b); if (h) HELD.push({ origin: b.origin, id: b.source_id || b.slug, title: b.title, pop: b.pop || 0, lang: (b.languages || [])[0] || '', slug: b.slug, author: ((b.agents || []).find((a) => a.role === 'author') || {}).name || '', ...h }); return !h; };
 const pgBooks = loadGutenberg(path.join(root, 'data', 'pg_catalog_extract.csv'), popularity).filter(allowed).filter(free);
-const bnBooks = loadWikisourceBn(path.join(root, 'data', 'bn_wikisource.json')).filter(allowed).filter(free);
+const bnAll = loadWikisourceBn(path.join(root, 'data', 'bn_wikisource.json'));
+noteBanglaFirstYears(bnAll);
+const bnBooks = bnAll.filter(allowed).filter(free);
+const heldBn = new Set(HELD.filter((x) => x.origin === 'bnws').map((x) => x.slug));
 const bnMeta = JSON.parse(readFileSync(path.join(root, 'data', 'bn_wikisource.json'), 'utf8'));
 const books = [...pgBooks, ...bnBooks];
 // Full catalogue: every other English text e-book on Project Gutenberg, rendered on demand at /ebook/<id>/
@@ -367,7 +370,7 @@ const compact = books.map((b) => ({
 }));
 write('data/catalog.json', JSON.stringify(compact));
 write('data/blocked-pg.json', JSON.stringify([...new Set([...BLOCKED, ...HELD].filter((x) => x.origin === 'pg').map((x) => Number(x.id)))].sort((a, b) => a - b)));
-console.log(`Copyright: ${HELD.length} records wait for their year (author or translator died after ${LAST_DEATH_YEAR}).`);
+console.log(`Copyright: ${HELD.filter((x) => x.freeFrom).length} records wait for their year (author or translator died after ${LAST_DEATH_YEAR}); ${HELD.filter((x) => x.unverified).length} Bangla records wait until a writer's dates are confirmed.`);
 console.log(`Content policy: left out ${BLOCKED.length} records (${BLOCKED.filter((x) => x.origin === 'pg').length} Gutenberg, ${BLOCKED.filter((x) => x.origin === 'bnws').length} Bangla, ${BLOCKED.filter((x) => x.origin === 'librivox').length} audiobooks).`);
 write('data/categories.json', JSON.stringify(CATEGORIES.map((c) => ({ ...c, count: (byCat.get(c.slug) || []).length, subs: (SUBCATEGORIES[c.slug] || []).map((x) => ({ key: x.key, en: x.en, bn: x.bn, n: (byCat.get(c.slug) || []).filter((b) => subcategoriesOf(b, c.slug).includes(x.key)).length })).filter((x) => x.n) }))));
 const surahIndex = chapters.chapters.map((c) => ({ n: c.id, ar: c.name, tr: c.transliteration, en: c.translation, v: c.total_verses, type: c.type }));
@@ -889,6 +892,7 @@ const IA_SEARCH = []; // old scans at Internet Archive, added to the site search
   const bnLink = (x) => {
     if (x.ia) return { ...x, href: `https://archive.org/details/${x.ia}`, ext: true };
     const b = bnById.get('bn/' + x.slug);
+    if (!b && heldBn.has('bn/' + x.slug)) return null; // waits for copyright or for its writer's dates (rights.mjs)
     if (!b) throw new Error('World Classics: Bangla edition not in the catalogue: ' + x.slug);
     return { ...x, href: `/book/${b.slug}/` };
   };
@@ -896,17 +900,13 @@ const IA_SEARCH = []; // old scans at Internet Archive, added to the site search
   const items = WORLD_CLASSICS.map((c) => {
     const rec = c.pg ? pgAll.get(String(c.pg)) : null;
     const href = rec ? (featuredPg.has(rec.source_id) ? `/book/${rec.slug}/` : `/ebook/${c.pg}/`) : c.alt?.url;
-    const bnEd = (BANGLA_EDITIONS[c.pg ?? c.title] || []).map((x) => {
-      return bnLink(x);
-    });
+    const bnEd = (BANGLA_EDITIONS[c.pg ?? c.title] || []).map((x) => bnLink(x)).filter(Boolean);
     return { ...c, rec, href, ext: !rec, bnEd };
   });
   const missing = items.filter((c) => c.pg && !c.rec).map((c) => c.pg);
   if (missing.length) throw new Error('World Classics: Gutenberg numbers not in the catalogue: ' + missing.join(', '));
   const died = (d) => (/^\d+$/.test(d) ? d : esc(d));
-  const shelf = BANGLA_SHELF.map((g) => ({ ...g, books: g.books.map((bk) => ({ ...bk, items: bk.items.map((x) => {
-    return bnLink(x);
-  }) })) }));
+  const shelf = BANGLA_SHELF.map((g) => ({ ...g, books: g.books.map((bk) => ({ ...bk, items: bk.items.map((x) => bnLink(x)).filter(Boolean) })).filter((bk) => bk.items.length) })).filter((g) => g.books.length);
   // Internet Archive scans also go into the site search (data/archive-bn.json).
   const iaDocs = [
     ...items.flatMap((c) => c.bnEd.filter((x) => x.ia).map((x) => [x, c.title, c.author])),
@@ -1079,7 +1079,7 @@ const ARTICLE_SEARCH = []; // NIMONAS lessons and official reading, added to the
   const bad = [];
   const shelves = ARTICLE_SHELVES.map((sh) => ({ ...sh,
     en_items: sh.en_items.map((x) => { const rec = pgAll.get(String(x.pg)); if (!rec) bad.push('Gutenberg #' + x.pg); return { ...x, rec, href: rec ? (featuredPg.has(rec.source_id) ? `/book/${rec.slug}/` : `/ebook/${x.pg}/`) : '' }; }),
-    bn_items: sh.bn_items.map((x) => { const rec = bnById.get('bn/' + x.slug); if (!rec) bad.push('Bangla ' + x.slug); return { ...x, rec, href: rec ? `/book/${rec.slug}/` : '' }; }),
+    bn_items: sh.bn_items.filter((x) => !heldBn.has('bn/' + x.slug)).map((x) => { const rec = bnById.get('bn/' + x.slug); if (!rec) bad.push('Bangla ' + x.slug); return { ...x, rec, href: rec ? `/book/${rec.slug}/` : '' }; }),
   }));
   if (bad.length) throw new Error('Articles: not in the catalogue: ' + bad.join(', '));
   const seen = new Set();
@@ -1428,7 +1428,9 @@ ${ROWS.map(([k, en, bnT, note]) => `<tr><td><b>${esc(en)}</b><br><span lang="bn"
 }
 // ---------- Copyright and rights (/about/rights/), see scripts/lib/rights.mjs ----------
 {
-  const held = [...new Map(HELD.map((x) => [x.origin + ':' + x.id, x])).values()];
+  const heldAll = [...new Map(HELD.map((x) => [x.origin + ':' + x.id, x])).values()];
+  const held = heldAll.filter((x) => x.freeFrom);
+  const checking = heldAll.filter((x) => x.unverified);
   const years = [...new Set(held.map((x) => x.freeFrom))].sort((a, b) => a - b);
   const soon = years.slice(0, 6);
   const later = held.filter((x) => x.freeFrom > soon[soon.length - 1]).length;
@@ -1454,9 +1456,11 @@ ${ROWS.map(([k, en, bnT, note]) => `<tr><td><b>${esc(en)}</b><br><span lang="bn"
 <p><b>${num(held.length)}</b> books on Project Gutenberg and Bangla Wikisource are free in the USA but still protected in Bangladesh, because an author or translator died after ${LAST_DEATH_YEAR}. They are not shown anywhere on this site, and each one appears here on the 1 January it becomes free. Here are the best-known writers of the next years:</p>
 ${soon.map((y) => `<section id="y${y}" class="rights-year"><h3>Free from 1 January ${y} <span class="muted small">${num(byYear(y).length)} books · writers who died in ${y - 61}</span></h3>
 <ul class="plain rights-list">${famous(y).map((x) => `<li><b>${esc(x.title.split(/[:\n]/)[0].slice(0, 80))}</b> <span class="muted">${esc(x.who || x.author)}</span></li>`).join('')}</ul></section>`).join('')}
+<h3 id="checking">Bangla books we are still checking <small lang="bn">যেসব বাংলা বইয়ের লেখকের তথ্য যাচাই চলছে</small></h3>
+<p>For <b>${num(checking.length)}</b> Bangla Wikisource editions we could not find when the writer died (in Wikidata, which Wikisource uses). Until we can confirm that every writer died in ${LAST_DEATH_YEAR} or earlier, these books are not shown. <span lang="bn">লেখকের মৃত্যুসাল নিশ্চিত না হওয়া পর্যন্ত এই বইগুলো দেখানো হচ্ছে না।</span> If you know a writer's dates, <a href="/about/report/">tell us</a>.</p>
 <p class="muted">And ${num(later)} more from ${soon[soon.length - 1] + 1} onwards${held.some((x) => /russell/i.test(x.who)) ? ' (Bertrand Russell, for example, in 2031)' : ''}.</p>
 <p><b>Do you hold the rights to a book here, or think we made a mistake?</b> <a href="/about/report/">Tell us</a> and we will check it within a week. <span lang="bn">কপিরাইট নিয়ে কোনো অভিযোগ থাকলে জানান।</span></p>
-<p class="muted small">Checked ${BUILT}. Rules in <code>scripts/lib/rights.mjs</code>; the death year of each writer comes from the Project Gutenberg and Wikisource catalogues.</p>
+<p class="muted small">Checked ${BUILT}. Rules in <code>scripts/lib/rights.mjs</code>; the death year of each writer comes from the Project Gutenberg catalogue and, for Bangla Wikisource, from Wikidata.</p>
 </div>`,
   }));
 }
@@ -1741,7 +1745,7 @@ write('data/eb/template.html', shell);
 // Old and alternate addresses forward to the canonical domain (same path), until a
 // Cloudflare redirect rule does it at the edge.
 write('host-redirect.js', `(function(){var c=${JSON.stringify(new URL(SITE).host)},h=location.hostname,o=['library.nimonas.com.bd','www.nimonaslibrary.com'];if(h!==c&&o.indexOf(h)>-1){location.replace('https://'+c+location.pathname+location.search+location.hash);}})();\n`);
-write('404.html', layout({ pathname: '/404', noindex: true, title: 'Page not found | NIMONAS LIBRARY', desc: 'Not found', body: `<div class="wrap narrow"><h1>Page not found</h1><p>Try searching the library instead.</p><form class="big-search" action="/search/"><input name="q" type="search" aria-label="Search"><button class="btn-gold">Search</button></form></div>` }));
+write('404.html', layout({ pathname: '/404', noindex: true, title: 'Page not found | NIMONAS LIBRARY', desc: 'Not found', body: `<div class="wrap narrow"><h1>Page not found</h1><p class="notice" data-bn-note hidden lang="bn">এই বাংলা বইটি এখন দেখানো হচ্ছে না: লেখক বা অনুবাদকের মৃত্যুসাল নিশ্চিত হওয়া পর্যন্ত, কিংবা কপিরাইটের মেয়াদ শেষ না হওয়া পর্যন্ত। <a href="/about/rights/#checking">কেন? ›</a><br><span lang="en">This Bangla book is not shown for now: it waits until its writer's dates are confirmed or its copyright ends. <a href="/about/rights/#checking">Why? ›</a></span></p><p>Try searching the library instead.</p><form class="big-search" action="/search/"><input name="q" type="search" aria-label="Search"><button class="btn-gold">Search</button></form></div>` }));
 write('robots.txt', `User-agent: *\nDisallow: /api/\nDisallow: /admin/\nDisallow: /search/\nDisallow: /account/\nDisallow: /library/\nDisallow: /read/\nSitemap: ${SITE}/sitemap.xml\n`);
 const urls = sitemap.filter((u) => !u.loc.endsWith('/404'));
 const chunk = 40000;

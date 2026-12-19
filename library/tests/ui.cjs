@@ -181,7 +181,7 @@ const OUT = (process.env.SHOTS || require('os').tmpdir()) + '/';
   check('Bangla search finds the 1863 Masnavi scan', (await page.locator('.result a[href="https://archive.org/details/in.ernet.dli.2015.291512"]').count()) === 1);
   await page.goto(BASE + '/world-classics/', { waitUntil: 'load' });
   check('50 World Classics: 50 cards, Persian section first, full table of 50 rows', (await page.locator('.wc-card').count()) === 50 && (await page.locator('.wc-region').first().getAttribute('id')) === 'persian' && (await page.locator('#table .wc-table tbody tr').count()) === 50);
-  check('World Classics lists old Bangla translations that open our Bangla book pages', (await page.locator('#bangla .wc-table tbody tr').count()) >= 25 && (await page.locator('.wc-shelf-book').count()) >= 25 && (await page.locator('.wc-bned a[href^="/book/bn/"]').count()) >= 25);
+  check('World Classics lists old Bangla translations that open our Bangla book pages', (await page.locator('#bangla .wc-table tbody tr').count()) >= 25 && (await page.locator('.wc-shelf-book').count()) >= 25 && (await page.locator('.wc-bned a[href^="/book/bn/"]').count()) >= 20);
   await page.locator('.wc-bned a[href^="/book/bn/"]').first().evaluate((a) => a.closest('details').open = true);
   await page.locator('.wc-bned a[href^="/book/bn/"]').first().click();
   await page.waitForLoadState('load');

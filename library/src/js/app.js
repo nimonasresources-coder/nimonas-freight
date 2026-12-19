@@ -140,3 +140,6 @@ addEventListener('keydown', (e) => {
     up.addEventListener('click', () => { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); document.querySelector('#main')?.focus({ preventScroll: true }); });
   }
 }
+
+// 404 page: explain Bangla books held back by the copyright check (scripts/lib/rights.mjs).
+if (location.pathname.startsWith('/book/bn/')) document.querySelector('[data-bn-note]')?.removeAttribute('hidden');
