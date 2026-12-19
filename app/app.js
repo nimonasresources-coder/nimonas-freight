@@ -11,7 +11,7 @@
   const S = {
     en: {
       home: 'Home', search: 'Search', categories: 'Categories', library: 'My Library', more: 'More', langBtn: 'বাং',
-      heroBn: 'জ্ঞানের দরজা সবার জন্য খোলা', heroEn: 'A Universe of Knowledge. Open to Everyone.',
+      heroBn: 'READ', heroEn: 'A Universe of Knowledge. Open to Everyone.',
       ph: 'Search books, authors, subjects…', stats: (n, b) => `${fmt(n)} free books · ${fmt(b)} in Bangla · read, download or save`,
       cont: 'Continue reading', saved: 'Saved books', popular: 'Most read classics', bangla: 'বাংলা বই · Bangla books', picks: "Today's picks",
       cats: 'Discover by subject', islamic: 'Quran & Islamic knowledge', explore: 'Explore the full library', seeAll: 'See all',
@@ -38,7 +38,7 @@
     },
     bn: {
       home: 'হোম', search: 'খুঁজুন', categories: 'বিষয়', library: 'আমার লাইব্রেরি', more: 'আরও', langBtn: 'EN',
-      heroBn: 'জ্ঞানের দরজা সবার জন্য খোলা', heroEn: 'জ্ঞানের এক মহাবিশ্ব, সবার জন্য উন্মুক্ত।',
+      heroBn: 'READ', heroEn: 'জ্ঞানের এক মহাবিশ্ব, সবার জন্য উন্মুক্ত।',
       ph: 'বই, লেখক বা বিষয় খুঁজুন…', stats: (n, b) => `${fmt(n)}টি বিনামূল্যের বই · ${fmt(b)}টি বাংলায় · পড়ুন, ডাউনলোড বা সংরক্ষণ করুন`,
       cont: 'যেখানে ছিলেন', saved: 'সংরক্ষিত বই', popular: 'সবচেয়ে বেশি পড়া ক্লাসিক', bangla: 'বাংলা বই', picks: 'আজকের বাছাই',
       cats: 'বিষয় অনুযায়ী খুঁজুন', islamic: 'কুরআন ও ইসলামি জ্ঞান', explore: 'পুরো লাইব্রেরি ঘুরে দেখুন', seeAll: 'সব দেখুন',
@@ -314,7 +314,7 @@
     const hints = lang === 'bn' ? ['রবীন্দ্রনাথ', 'নজরুল', 'Sherlock Holmes', 'ইতিহাস', 'কবিতা', 'Darwin'] : ['Sherlock Holmes', 'Tagore', 'Darwin', 'Pride and Prejudice', 'কবিতা', 'Philosophy'];
     return `
 <div class="hero"><div class="hero-in">
-  <p class="bn" lang="bn">${esc(t('heroBn'))}</p>
+  <p class="bn slogan" lang="en">${esc(t('heroBn'))}</p>
   <h1>${esc(t('heroEn'))}</h1>
   ${searchBox('', 'hq')}
   <div class="hints">${hints.map((h) => `<button type="button" data-q="${esc(h)}"${L(h)}>${esc(h)}</button>`).join('')}<button type="button" data-random>${esc(t('surprise'))}</button></div>
@@ -596,7 +596,7 @@ ${foot()}`;
   };
 
   function foot() {
-    return `<footer class="app-foot"><p>NIMONAS LIBRARY · <a href="/">nimonaslibrary.com</a> · <a href="/about/">${t('about')}</a></p><p lang="bn">জ্ঞানের দরজা সবার জন্য খোলা</p></footer>`;
+    return `<footer class="app-foot"><p>NIMONAS LIBRARY · <a href="/">nimonaslibrary.com</a> · <a href="/about/">${t('about')}</a></p><p class="slogan" lang="en">READ</p></footer>`;
   }
   function notFound() { return `<div class="empty"><div class="ic">📕</div><p>${t('notFound')}</p><a class="btn green" href="#/">${t('home')}</a></div>`; }
 

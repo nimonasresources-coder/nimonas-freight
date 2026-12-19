@@ -219,3 +219,4 @@ footer.app-foot { margin-top: 40px; text-align: center; font-size: .8rem; color:
 footer.app-foot a { color: var(--muted); }
 .skeleton { background: linear-gradient(90deg, var(--line), var(--chip), var(--line)); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: 8px; }
 @keyframes sk { to { background-position: -200% 0; } }
+.slogan{letter-spacing:.4em;font-weight:700}

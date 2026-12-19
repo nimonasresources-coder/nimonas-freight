@@ -2,7 +2,7 @@
   "id": "/app/",
   "name": "NIMONAS LIBRARY",
   "short_name": "NIMONAS",
-  "description": "13,000+ free books in English and Bangla. Search, save and read anywhere. জ্ঞানের দরজা সবার জন্য খোলা।",
+  "description": "78,000+ free books in English, Bangla and 30 languages. Search, save and read anywhere. READ.",
   "start_url": "/app/?source=pwa",
   "scope": "/",
   "display": "standalone",
