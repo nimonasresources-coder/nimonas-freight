@@ -811,3 +811,10 @@ html[lang="bn"] .footer-iqra, html[lang="ar"] .footer-iqra { font-style: normal;
 @keyframes pgturn { 0% { transform: scaleX(1); opacity: 0; } 8% { opacity: 1; } 50% { transform: scaleX(0) skewY(-3deg); } 92% { opacity: 1; } 100% { transform: scaleX(-1); opacity: 0; } }
 @keyframes pgturn2 { 0% { transform: scaleX(1); opacity: 0; } 8% { opacity: 1; } 50% { transform: scaleX(0) skewY(-3deg); } 92% { opacity: 1; } 100% { transform: scaleX(-1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .logo-mark .pg { animation: none !important; } }
+/* A small light of hope above the book: breathes gently. */
+.logo-mark .halo, .logo-mark .flame { transform-box: fill-box; }
+.logo-mark .halo { transform-origin: 50% 50%; animation: lhalo 3.2s ease-in-out infinite; }
+.logo-mark .flame { transform-origin: 50% 90%; animation: lflame 3.2s ease-in-out infinite; }
+@keyframes lhalo { 0%,100% { opacity: .7; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes lflame { 0%,100% { transform: scale(1,1); } 50% { transform: scale(.94,1.07); } }
+@media (prefers-reduced-motion: reduce) { .logo-mark .halo, .logo-mark .flame { animation: none !important; } }
