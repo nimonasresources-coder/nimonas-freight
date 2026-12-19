@@ -220,7 +220,7 @@ ${jsonld.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
 <header class="site-header">
   <div class="wrap header-row">
     <a class="logo" href="${p}/" aria-label="${esc(t.brand)}">
-      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--green)"/><g transform="translate(0 -4)"><path d="M7 15.5c5-1.4 9.4-.9 13 1.8c3.6-2.7 8-3.2 13-1.8v15c-5-1.4-9.4-.9-13 1.8c-3.6-2.7-8-3.2-13-1.8z" fill="none" stroke="#f6efdc" stroke-width="2" stroke-linejoin="round"/><path d="M20 17.3v15" stroke="#e0bd6e" stroke-width="1.8"/></g></svg>
+      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--green)"/><g transform="translate(0 -4)"><path d="M7 15.5c5-1.4 9.4-.9 13 1.8c3.6-2.7 8-3.2 13-1.8v15c-5-1.4-9.4-.9-13 1.8c-3.6-2.7-8-3.2-13-1.8z" fill="none" stroke="#f6efdc" stroke-width="2" stroke-linejoin="round"/><path d="M20 17.3v15" stroke="#f6efdc" stroke-width="1.8"/></g></svg>
 
       <span><b>NIMONAS</b><small>${lang === 'en' ? 'LIBRARY' : lang === 'bn' ? 'লাইব্রেরি' : 'مكتبة'}</small></span>
     </a>
