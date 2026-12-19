@@ -47,3 +47,26 @@
 .chat-intro[hidden]{display:none!important}
 .chat.started .chat-note{display:none}
 @media (max-width:640px){.chat.started .roles{display:none}.chat.started .composer .row2{margin-top:4px;justify-content:flex-end}.composer{padding-top:8px}}
+/* modes, document check, voice */
+.modes{display:flex;gap:6px;margin:0 0 8px}
+.modes button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:6px 13px;font:600 13.5px var(--sans);cursor:pointer}
+.modes button.on{background:var(--navy3);border-color:var(--navy3);color:#fff}
+.dochint{font:13.5px/1.5 var(--sans);color:var(--muted);margin:0 2px 8px}
+.chat.docmode .composer textarea{min-height:150px}
+.chat .docpill{border-color:var(--gold);font-weight:600!important}
+.composer button.mic{flex:none;width:44px;height:44px;border-radius:13px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.composer button.mic:hover{color:var(--ink);border-color:var(--gold)}
+.composer button.mic.on{background:#c0392b;border-color:#c0392b;color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(192,57,43,.5)}70%{box-shadow:0 0 0 10px rgba(192,57,43,0)}100%{box-shadow:0 0 0 0 rgba(192,57,43,0)}}
+.r2r{display:flex;align-items:center;gap:12px;margin-left:auto}
+.vlang{font:600 12.5px var(--sans);color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+.vlang select{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:3px 6px;font:600 12.5px var(--sans)}
+.vlang[hidden]{display:none}
+.msg-u.doc{display:flex;flex-direction:column;gap:4px;max-width:90%}
+.msg-u.doc span{font-size:14px;opacity:.85;white-space:normal}
+.msg-u.doc small{font-size:12px;opacity:.7}
+@media (max-width:640px){.modes button{padding:6px 11px;font-size:13px}.chat.started .composer .row2{justify-content:space-between}}
+.composer{background:linear-gradient(180deg,rgba(0,0,0,0),var(--paper) 16px);padding-top:18px}
+.chat.docmode .composer{position:static;background:none;padding-top:4px}
+.chat.docmode .chat-intro{display:none}
+@media (max-width:640px){.chat.started:not(.docmode) .modes button{padding:4px 10px;font-size:12.5px}.chat.started:not(.docmode) .modes{margin-bottom:6px}}

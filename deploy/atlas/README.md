@@ -19,3 +19,10 @@ Static site in `site/`. All of it is bundled into one Cloudflare Worker (`nimona
 - Optional: set the Worker secret `ANTHROPIC_API_KEY` (Cloudflare dashboard → Workers → nimonas-atlas → Settings → Variables) and the Worker uses Claude instead (paid).
 - Nothing is stored; rate limit 25 questions / 10 min per IP.
 - Deploy: `bash deploy.sh` (runs tools/ads.py, tools/ask_page.py, build.cjs, wrangler deploy). Bump `V` in tools/ask_page.py to bust asset caches.
+
+### Added Dec 2026
+- Check a document (`/ask/?mode=doc`): paste an LC, PI, contract, offer or email (up to 9,000 chars); `mode: "review"` in /api/ask returns verdict, red flags, missing items, fixes, next steps.
+- Voice input (browser speech recognition, English or বাংলা) and Listen (read answer aloud).
+- Every tool has "Ask Atlas AI to explain my result" (sends inputs + result to /ask/?q=).
+- Installable app + offline reading: `site/sw.js` (served no-cache), PNG icons in assets/, manifest shortcuts.
+- Reading progress bar on articles.

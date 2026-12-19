@@ -65,3 +65,29 @@ fl.addEventListener('click',function(e){var b=e.target.closest('[data-f]');if(!b
 var h=location.hash.slice(1);if(h)apply(h)})();
 
 (function(){var f=document.querySelector('[data-askfab]');if(f)f.href='/ask/?from='+encodeURIComponent(location.pathname);})();
+/*plus*/
+(function(){var d=document;
+// Offline reading + install as an app
+if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});
+var dp=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;var n=d.getElementById('nav');if(!n||d.getElementById('instbtn'))return;
+  var b=d.createElement('button');b.id='instbtn';b.className='ibtn inst';b.type='button';b.textContent='⤓ Install app';b.setAttribute('aria-label','Install Atlas as an app');
+  b.onclick=function(){if(!dp)return;dp.prompt();dp.userChoice.finally(function(){dp=null;b.remove()})};n.appendChild(b)});
+// Tools: send the inputs and result to Ask Atlas AI
+var tool=d.querySelector('.tool');
+if(tool){var btn=d.createElement('a');btn.className='toolai';btn.href='/ask/';btn.innerHTML='<span aria-hidden="true">◆</span> Ask Atlas AI to explain my result';
+  tool.parentNode.insertBefore(btn,tool.nextSibling);
+  btn.onclick=function(e){e.preventDefault();
+    var name=(d.querySelector('h1')||{}).textContent||'calculator',ins=[];
+    tool.querySelectorAll('label[for]').forEach(function(l){var f=d.getElementById(l.htmlFor);if(!f||f.type==='checkbox')return;var v=f.tagName==='SELECT'?(f.options[f.selectedIndex]||{}).text:f.value;if(v!=null&&String(v).trim())ins.push(l.textContent.trim()+': '+String(v).trim())});
+    tool.querySelectorAll('input[type=checkbox]:checked').forEach(function(c){var l=c.closest('label');if(l)ins.push('✓ '+l.textContent.trim())});
+    var on=tool.querySelector('.pill.on,.on[data-k],button.on');if(on)ins.push('Selected: '+on.textContent.trim());
+    var out=[].map.call(tool.querySelectorAll('[aria-live]'),function(o){return o.innerText.trim()}).join('\n').replace(/\n{2,}/g,'\n').slice(0,700);
+    var q='I used the Atlas "'+name.trim()+'".\nMy inputs: '+(ins.join('; ')||'default values').slice(0,600)+'\nResult: '+(out||'(no result shown)')+'\nPlease explain what this result means for me, check if anything looks wrong or risky, and tell me what to do next.';
+    location.href='/ask/?from='+encodeURIComponent(location.pathname)+'&q='+encodeURIComponent(q.slice(0,1450))}}
+// Reading progress on long articles
+var pr=d.querySelector('.prose h2[id]')&&d.querySelector('.prose');
+if(pr&&!tool){var bar=d.createElement('div');bar.className='rprog';d.body.appendChild(bar);var tick=0;
+  function upd(){tick=0;var r=pr.getBoundingClientRect(),h=r.height-innerHeight*0.6,p=h>0?Math.min(1,Math.max(0,-r.top/h)):0;bar.style.transform='scaleX('+p+')'}
+  addEventListener('scroll',function(){if(!tick){tick=1;requestAnimationFrame(upd)}},{passive:true});upd()}
+})();
+/*/plus*/
