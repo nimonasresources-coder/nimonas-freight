@@ -350,7 +350,7 @@
       const titles = (text.match(/\*\*([^*]{2,90})\*\*/g) || []).map((x) => x.slice(2, -2).replace(/^["“'‘]|["”'’]$/g, '').trim());
       for (const raw of titles) {
         const tt = raw.split(/\s+(?:by|—|–|-)\s+|[,(:]/)[0].replace(/["“”]/g, '').trim();
-        if (tt.length < 3 || /^(in one line|what it is about|main themes|style|why it matters|who will enjoy|if you like|spoiler)/i.test(tt)) continue;
+        if (tt.length < 3 || /^(in one line|what it is about|main themes|style|why it matters|who will enjoy|if you like|spoiler|এক কথায়|বইটি কী নিয়ে|মূল বিষয়|লেখার ধরন|কেন গুরুত্বপূর্ণ|কার ভালো লাগবে|এটি ভালো লাগলে)/i.test(tt)) continue;
         const nt = Search.norm(tt);
         const hit = Search.run(tt).slice(0, 5).find((b) => { const bt = Search.norm(b.t); return bt === nt || bt.startsWith(nt + ' ') || bt.startsWith(nt) && nt.length > 8 || (nt.startsWith(bt) && bt.length > 6); });
         if (hit && !seen.has(hit.i) && hit !== exclude) { seen.add(hit.i); out.push(hit); }
